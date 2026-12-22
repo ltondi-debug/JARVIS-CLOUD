@@ -6,7 +6,7 @@ app = Flask(__name__)
 
 # Legge la chiave API dalle variabili d'ambiente di Render
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-MODELLO = "llama-3.1-8b-instant"
+MODELLO = "openai/gpt-oss-20b"
 
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
 FILE_APPUNTI = os.path.join(CARTELLA_BASE, "appunti.txt")
