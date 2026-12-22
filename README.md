@@ -1,48 +1,30 @@
+J.A.R.V.I.S. Cloud
 
-J.A.R.V.I.S. Cloud — Assistente IA Web
+Web app di intelligenza artificiale realizzata in Python con Flask e pensata per funzionare su PC, tablet e telefono.
+Demo online: https://jarvis-cloud-0en9.onrender.com
 
-Applicazione web basata su intelligenza artificiale sviluppata in Python (Flask) e collegata alle API di Groq, progettata per offrire un assistente personale di studio accessibile da browser, smartphone e iPad ovunque ci si trovi.
-Demo Live: onrender.com
-(Nota: ospitato su piano gratuito Render — dopo 15 minuti di inattività l'istanza va in sospensione e richiede circa 40–50 secondi per riavviarsi alla prima richiesta).
+Funzioni principali
 
-Funzionalità principali
+• Risposte progressive: testo mostrato in tempo reale durante la generazione con supporto Markdown e blocchi di codice.
+• Gestione conversazioni: elenco delle chat salvate nel browser con possibilità di creare, riaprire, rinominare ed eliminare ogni sessione.
+• Scelta del modello: passaggio rapido tra modalità veloce e modalità avanzata.
+• Modalità Tutor: interrogazioni guidate a 5 domande con valutazione finale basata sul materiale di studio.
+• Appunti integrati: area dedicata nel browser per scrivere e conservare gli appunti senza modificare il codice.
+• Allegati e creazione PDF: lettura di documenti PDF, analisi di foto caricate dal dispositivo, esportazione della chat e generazione di nuovi PDF su richiesta.
+• Comandi vocali e ricerca web: input tramite microfono, lettura vocale delle risposte e strumenti Python per ricerche online e calcoli.
+• Accesso protetto: blocco opzionale tramite variabile d'ambiente APP_PASSWORD.
 
-• Streaming in tempo reale: risposte generate parola per parola con formattazione Markdown completa (grassetti, elenchi puntati e blocchi di codice tramite marked.js).
-• Doppia modalità di intelligenza: selettore rapido nell'interfaccia per alternare tra il modello veloce (openai/gpt-oss-20b) e il modello avanzato per il ragionamento (openai/gpt-oss-120b).
-• Gestione Appunti personale: pannello integrato "I miei Appunti" che salva il materiale di studio nella memoria locale del browser (localStorage), permettendo di aggiornare gli argomenti direttamente da iPad o telefono senza modificare il codice.
-• Comandi rapidi per lo studio: pulsanti dedicati per interrogazioni, riassunti e creazione di quiz a risposta multipla basati sugli appunti caricati.
-• Design responsivo: interfaccia ottimizzata sia per desktop che per dispositivi mobili/iPad (aggiungibile alla Schermata Home come Web App).
+Struttura del progetto
 
-Struttura del repository
+• app.py: server Flask, API streaming, estrazione PDF e strumenti Python.
+• templates/index.html: interfaccia web responsiva e gestione dati nel browser.
+• requirements.txt: pacchetti Python richiesti (flask, groq, gunicorn, pypdf, ddgs).
+• appunti.txt: testo di base caricato quando il browser non ha appunti salvati.
+• README.md: descrizione del progetto.
 
-Mostra codice
-Scarica SVG del diagramma
+Avvio in locale
 
-Tecnologie utilizzate
-
-• Backend: Python 3, Flask, Gunicorn
-• Intelligenza Artificiale: Groq Cloud API (openai/gpt-oss-20b, openai/gpt-oss-120b)
-• Frontend: HTML5, CSS3, JavaScript (Fetch API Streams, localStorage, marked.js)
-• Deploy & Versioning: GitHub, Render
-
-Configurazione e Avvio in locale
-
-1. Clona il repository:bash
-git clone https://github.com
-cd JARVIS-CLOUD
-Usa il codice con cautela.
-2. Installa le dipendenze:bash
-pip install -r requirements.txt
-Usa il codice con cautela.
-3. Imposta la chiave API di Groq come variabile d'ambiente:bash
-# Su Windows PowerShell
-$env:GROQ_API_KEY="la_tua_chiave_groq"
-Usa il codice con cautela.
-4. Avvia il server:bash
-python app.py
-Usa il codice con cautela.
-Apri il browser su http://127.0.0.1:5000.
-
-Obiettivi del progetto
-
-Progetto realizzato durante il primo anno di scuola superiore per approfondire lo sviluppo web full-stack con Python, l'integrazione di API REST in streaming, la gestione delle variabili d'ambiente in cloud e il deploy continuo tramite GitHub e Render.
+1. Scarica il progetto da GitHub ed entra nella cartella principale.
+2. Installa le librerie con pip install -r requirements.txt.
+3. Imposta GROQ_API_KEY (e opzionalmente APP_PASSWORD) nelle variabili d'ambiente.
+4. Avvia il server con python app.py e apri http://127.0.0.1:5000.
