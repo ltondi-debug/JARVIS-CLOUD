@@ -3,29 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. — IA Cloud</title>
-<script src="https://jsdelivr.net"></script>
-<script src="https://cloudflare.com"></script>
+<title>J.A.R.V.I.S. — IA Cloud v4</title>
+<script defer src="https://jsdelivr.net"></script>
+<script defer src="https://cloudflare.com"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;background:radial-gradient(circle at top left,#1e1b4b,#0f172a 50%,#020617 100%);color:#f8fafc;display:flex;justify-content:center;align-items:center;padding:10px}
-.box{width:100%;max-width:900px;height:94vh;max-height:840px;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.25);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;position:relative}
-.top{padding:12px 16px;background:rgba(30,41,59,.8);border-bottom:1px solid rgba(148,163,184,.15);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+body{font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;background:radial-gradient(circle at top left,#1e1b4b,#0f172a 50%,#020617 100%);color:#f8fafc;display:flex;justify-content:center;align-items:center;padding:8px}
+.box{width:100%;max-width:920px;height:95vh;max-height:860px;background:rgba(15,23,42,.9);border:1px solid rgba(56,189,248,.25);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.top{padding:10px 14px;background:rgba(30,41,59,.85);border-bottom:1px solid rgba(148,163,184,.15);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:8px}
 .led{width:10px;height:10px;background:#34d399;border-radius:50%;box-shadow:0 0 10px #34d399}
-h1{font-size:17px;letter-spacing:1.5px;color:#38bdf8}
-.azioni{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);padding:6px 8px;border-radius:8px;font-size:12px;outline:none;max-width:155px}
-.btn-top{background:#334155;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+h1{font-size:16px;letter-spacing:1.5px;color:#38bdf8}
+.azioni{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);padding:5px 7px;border-radius:8px;font-size:12px;outline:none;max-width:135px}
+.btn-top{background:#334155;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:5px 9px;border-radius:8px;font-size:12px;cursor:pointer}
 .btn-accent{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.45);color:#bae6fd}
-#chat{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
-.welcome{text-align:center;margin:auto;color:#94a3b8;max-width:450px;line-height:1.6}
-.welcome h2{color:#e2e8f0;font-size:20px;margin-bottom:6px}
+.btn-tutor{background:#1e293b;border:1px solid #f59e0b;color:#fcd34d}
+.btn-tutor.attivo{background:#d97706;color:#fff;font-weight:600}
+#chat{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.welcome{text-align:center;margin:auto;color:#94a3b8;max-width:460px;line-height:1.6;font-size:14px}
+.welcome h2{color:#e2e8f0;font-size:19px;margin-bottom:6px}
 .wrap{display:flex;flex-direction:column;max-width:86%}
 .wrap.utente{align-self:flex-end;align-items:flex-end}
 .wrap.ia{align-self:flex-start;align-items:flex-start}
-.autore{font-size:11px;color:#94a3b8;margin-bottom:4px}
-.msg{padding:12px 15px;border-radius:14px;line-height:1.55;font-size:14.5px;word-wrap:break-word}
+.autore{font-size:11px;color:#94a3b8;margin-bottom:3px}
+.msg{padding:11px 14px;border-radius:14px;line-height:1.55;font-size:14.5px;word-wrap:break-word}
 .utente .msg{background:linear-gradient(135deg,#2563eb,#0284c7);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
 .ia .msg{background:#1e293b;color:#f1f5f9;border:1px solid rgba(148,163,184,.2);border-bottom-left-radius:4px}
 .ia .msg p{margin-bottom:8px}
@@ -33,22 +35,24 @@ select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);pa
 .ia .msg code{background:#0f172a;color:#38bdf8;padding:2px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:13px}
 .ia .msg pre{background:#020617;border:1px solid #334155;padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0}
 .ia .msg pre code{background:transparent;color:#e2e8f0;padding:0}
-.msg-actions{display:flex;gap:10px;margin-top:5px;align-items:center}
-.copia{background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer}
+.msg-actions{display:flex;gap:12px;margin-top:4px;align-items:center}
+.mini-btn{background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer}
+.mini-btn:hover{color:#38bdf8}
 .btn-pdf-gen{background:#059669;color:#fff;border:none;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-top:8px}
-.allegato-bar{display:none;padding:6px 16px;background:rgba(56,189,248,.12);border-top:1px solid rgba(56,189,248,.25);font-size:12px;color:#7dd3fc;justify-content:space-between;align-items:center}
+.allegato-bar{display:none;padding:6px 14px;background:rgba(56,189,248,.12);border-top:1px solid rgba(56,189,248,.25);font-size:12px;color:#7dd3fc;justify-content:space-between;align-items:center}
 .allegato-bar.attivo{display:flex}
-.chips{padding:8px 16px 0;display:flex;gap:8px;overflow-x:auto}
-.chip{background:#1e293b;border:1px solid rgba(56,189,248,.25);color:#bae6fd;padding:6px 12px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
-.foot{padding:10px 16px 14px;background:rgba(15,23,42,.92);border-top:1px solid rgba(148,163,184,.12)}
-.barra{display:flex;gap:8px;align-items:center}
-.btn-plus{width:40px;height:42px;background:#1e293b;border:1px solid rgba(56,189,248,.35);color:#38bdf8;border-radius:12px;font-size:20px;cursor:pointer;flex-shrink:0}
-input[type="text"]{flex:1;padding:11px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:#1e293b;color:#fff;font-size:15px;outline:none}
-.invia{padding:0 18px;height:42px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px}
-.modale{display:none;position:absolute;inset:0;background:rgba(2,6,23,.85);backdrop-filter:blur(6px);z-index:20;justify-content:center;align-items:center;padding:16px}
+.chips{padding:7px 14px 0;display:flex;gap:7px;overflow-x:auto}
+.chip{background:#1e293b;border:1px solid rgba(56,189,248,.25);color:#bae6fd;padding:5px 11px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
+.foot{padding:10px 14px 12px;background:rgba(15,23,42,.95);border-top:1px solid rgba(148,163,184,.12)}
+.barra{display:flex;gap:7px;align-items:center}
+.btn-icon{width:38px;height:40px;background:#1e293b;border:1px solid rgba(56,189,248,.35);color:#38bdf8;border-radius:11px;font-size:17px;cursor:pointer;flex-shrink:0}
+.btn-icon.rec{background:#dc2626;color:#fff;border-color:#f87171}
+input[type="text"],input[type="password"]{flex:1;padding:10px 13px;border-radius:11px;border:1px solid rgba(148,163,184,.25);background:#1e293b;color:#fff;font-size:15px;outline:none}
+.invia{padding:0 16px;height:40px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:11px;cursor:pointer;font-weight:600;font-size:14px}
+.modale{display:none;position:absolute;inset:0;background:rgba(2,6,23,.92);backdrop-filter:blur(8px);z-index:30;justify-content:center;align-items:center;padding:16px}
 .modale.attiva{display:flex}
-.modale-box{background:#1e293b;border:1px solid rgba(56,189,248,.35);border-radius:16px;width:100%;max-width:540px;padding:18px;display:flex;flex-direction:column;gap:12px}
-textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:10px;font-size:14px;resize:none;outline:none;font-family:inherit}
+.modale-box{background:#1e293b;border:1px solid rgba(56,189,248,.35);border-radius:16px;width:100%;max-width:480px;padding:20px;display:flex;flex-direction:column;gap:12px}
+textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:10px;font-size:14px;resize:none;outline:none;font-family:inherit}
 </style>
 </head>
 <body>
@@ -62,31 +66,39 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
         <option value="openai/gpt-oss-120b">Prof (120B)</option>
       </select>
+      <button class="btn-top btn-tutor" id="btnTutor" type="button" onclick="toggleTutor()">Tutor: OFF</button>
       <button class="btn-top btn-accent" type="button" onclick="apriAppunti()">Appunti</button>
-      <button class="btn-top" type="button" onclick="esportaChatPDF()">Esporta PDF</button>
+      <button class="btn-top" type="button" onclick="esportaChatPDF()">PDF</button>
     </div>
   </div>
+
   <div id="chat"></div>
+
   <div class="allegato-bar" id="allegatoBar">
     <span id="allegatoNome">Nessun allegato</span>
-    <button class="copia" style="color:#f87171" type="button" onclick="rimuoviAllegato()">Rimuovi</button>
+    <button class="mini-btn" style="color:#f87171" type="button" onclick="rimuoviAllegato()">Rimuovi</button>
   </div>
+
   <div class="chips">
-    <button class="chip" type="button" onclick="usaPrompt('Fammi una domanda sui miei appunti o sul PDF allegato per interrogarmi')">Interrogami</button>
-    <button class="chip" type="button" onclick="usaPrompt('Crea un quiz con 3 domande a risposta multipla sui miei appunti')">Quiz 3 domande</button>
-    <button class="chip" type="button" onclick="usaPrompt('Fammi un PDF con il riassunto schematico di questo argomento')">Crea PDF Riassunto</button>
+    <button class="chip" type="button" onclick="avviaInterrogazione()">Avvia Interrogazione (5 domande)</button>
+    <button class="chip" type="button" onclick="usaPrompt('Cerca sul web le ultime notizie di tecnologia di oggi')">Notizie Web</button>
+    <button class="chip" type="button" onclick="usaPrompt('Fammi un PDF con il riassunto schematico dei miei appunti')">Crea PDF Riassunto</button>
   </div>
+
   <div class="foot">
-    <form class="barra" onsubmit="event.preventDefault(); invia();">
-      <button class="btn-plus" type="button" onclick="document.getElementById('fileInput').click()">+</button>
+    <div class="barra">
+      <button class="btn-icon" type="button" onclick="document.getElementById('fileInput').click()" title="Allega PDF o Foto">+</button>
       <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none" onchange="gestisciFile(event)">
-      <input type="text" id="inputMsg" placeholder="Scrivi a JARVIS o allega PDF/foto (+)..." enterkeyhint="send">
-      <button class="invia" type="submit">Invia</button>
-    </form>
+      <button class="btn-icon" id="btnMic" type="button" onclick="toggleVoce()" title="Parla con JARVIS">🎤</button>
+      <input type="text" id="inputMsg" placeholder="Scrivi, parla o allega PDF/foto..." enterkeyhint="send">
+      <button class="invia" type="button" onclick="invia()">Invia</button>
+    </div>
   </div>
+
+  <!-- Modale Appunti -->
   <div class="modale" id="modaleAppunti">
     <div class="modale-box">
-      <h3 style="color:#38bdf8">I miei Appunti (salvati sul browser)</h3>
+      <h3 style="color:#38bdf8">I miei Appunti (salvati sull'iPad)</h3>
       <textarea id="testoAppunti" placeholder="Incolla qui i tuoi appunti..."></textarea>
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button class="btn-top" type="button" onclick="document.getElementById('modaleAppunti').classList.remove('attiva')">Chiudi</button>
@@ -94,97 +106,184 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
       </div>
     </div>
   </div>
+
+  <!-- Modale Password (attiva solo se impostata su Render) -->
+  <div class="modale" id="modaleLogin">
+    <div class="modale-box">
+      <h3 style="color:#38bdf8">Accesso Protetto J.A.R.V.I.S.</h3>
+      <p style="color:#94a3b8;font-size:13px">Inserisci la password impostata su Render per sbloccare l'assistente.</p>
+      <input type="password" id="inputPwd" placeholder="Password...">
+      <button class="invia" type="button" onclick="confermaPassword()">Sblocca</button>
+    </div>
+  </div>
 </div>
+
 <script>
-const KEY_APPUNTI = "jarvis_appunti_v3";
-const KEY_CHATS = "jarvis_storico_chats_v3";
+const RICHIEDE_PWD = {{ "true" if richiede_password else "false" }};
+const KEY_PWD = "jarvis_app_pwd";
+const KEY_APPUNTI = "jarvis_appunti_v4";
+const KEY_CHATS = "jarvis_storico_chats_v4";
+
 let chats = {};
-try {
-  chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}");
-} catch (e) {
-  chats = {};
-}
+try { chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}"); } catch (e) { chats = {}; }
 let chatCorrenteId = null;
 let allegatoPdfTesto = "";
 let allegatoImmagineB64 = "";
+let modoTutor = false;
+let riconoscimento = null;
 
-function salvaStorage() {
-  localStorage.setItem(KEY_CHATS, JSON.stringify(chats));
-  aggiornaMenuChat();
+if (RICHIEDE_PWD && !localStorage.getItem(KEY_PWD)) {
+  document.getElementById("modaleLogin").classList.add("attiva");
 }
 
-function aggiornaMenuChat() {
-  const sel = document.getElementById("selectChat");
-  sel.innerHTML = "";
-  const chiavi = Object.keys(chats).sort((a, b) => Number(b) - Number(a));
-  for (let i = 0; i < chiavi.length; i++) {
-    const id = chiavi[i];
-    const opt = document.createElement("option");
-    opt.value = id;
-    opt.textContent = chats[id].titolo || "Nuova chat";
-    if (id === chatCorrenteId) opt.selected = true;
-    sel.appendChild(opt);
+async function confermaPassword() {
+  const pwd = document.getElementById("inputPwd").value.trim();
+  const res = await fetch("/verifica-accesso", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: pwd })
+  });
+  if (res.ok) {
+    localStorage.setItem(KEY_PWD, pwd);
+    document.getElementById("modaleLogin").classList.remove("attiva");
+  } else {
+    alert("Password errata!");
   }
 }
 
-function nuovaChat() {
-  const id = String(Date.now());
-  chats[id] = {
-    titolo: "Chat " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    messaggi: []
-  };
-  chatCorrenteId = id;
-  salvaStorage();
-  renderChat();
-}
-
-function cambiaChat(id) {
-  chatCorrenteId = id;
-  renderChat();
-}
-
-function renderChat() {
-  const box = document.getElementById("chat");
-  box.innerHTML = "";
-  const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
-  if (msgs.length === 0) {
-    box.innerHTML = '<div class="welcome"><h2>J.A.R.V.I.S. Cloud</h2><p>Cronologia salvata sul browser, allegati <b>PDF e Foto (+)</b> e generazione diretta di <b>file PDF</b>.</p></div>';
-    return;
+document.getElementById("inputMsg").addEventListener("keydown", function(e) {
+  if (e.key === "Enter" || e.keyCode === 13) {
+    e.preventDefault();
+    invia();
   }
-  for (let i = 0; i < msgs.length; i++) {
-    const m = msgs[i];
-    creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content);
-  }
+});
+
+function toggleTutor() {
+  modoTutor = !modoTutor;
+  const btn = document.getElementById("btnTutor");
+  btn.textContent = modoTutor ? "Tutor: ON" : "Tutor: OFF";
+  btn.classList.toggle("attivo", modoTutor);
 }
 
-function creaBollaDOM(classe, autore, testo) {
-  const box = document.getElementById("chat");
-  const w = box.querySelector(".welcome");
-  if (w) w.remove();
-  const wrap = document.createElement("div");
-  wrap.className = "wrap " + classe;
-  const aut = document.createElement("div");
-  aut.className = "autore";
-  aut.textContent = autore;
-  const msg = document.createElement("div");
-  msg.className = "msg";
-  wrap.appendChild(aut);
-  wrap.appendChild(msg);
+function avviaInterrogazione() {
+  if (!modoTutor) toggleTutor();
+  usaPrompt("Inizia l'interrogazione (domanda 1/5) sui miei appunti o sul PDF allegato.");
+}
 
-  if (classe === "ia") {
-    aggiornaContenutoIA(msg, wrap, testo);
-    const acts = document.createElement("div");
-    acts.className = "msg-actions";
-    const btn = document.createElement("button");
-    btn.className = "copia";
-    btn.type = "button";
-    btn.textContent = "Copia";
-btn.onclick = function() {
-navigator.clipboard.writeText(msg.innerText);
-btn.textContent = "Copiato!";
-setTimeout(function() { btn.textContent = "Copia"; }, 1500);
+function toggleVoce() {
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRec) {
+alert("Riconoscimento vocale non supportato su questo browser.");
+return;
+}
+const btnMic = document.getElementById("btnMic");
+if (riconoscimento) {
+riconoscimento.stop();
+riconoscimento = null;
+btnMic.classList.remove("rec");
+return;
+}
+riconoscimento = new SpeechRec();
+riconoscimento.lang = "it-IT";
+riconoscimento.interimResults = false;
+btnMic.classList.add("rec");
+riconoscimento.onresult = function(event) {
+const trascritto = event.results[0][0].transcript;
+document.getElementById("inputMsg").value = trascritto;
 };
-acts.appendChild(btn);
+riconoscimento.onend = function() {
+btnMic.classList.remove("rec");
+riconoscimento = null;
+};
+riconoscimento.start();
+}
+function leggiAdAltaVoce(testo) {
+if (!window.speechSynthesis) return;
+window.speechSynthesis.cancel();
+const frase = new SpeechSynthesisUtterance(testo);
+frase.lang = "it-IT";
+frase.rate = 1.05;
+window.speechSynthesis.speak(frase);
+}
+function salvaStorage() {
+localStorage.setItem(KEY_CHATS, JSON.stringify(chats));
+aggiornaMenuChat();
+}
+function aggiornaMenuChat() {
+const sel = document.getElementById("selectChat");
+sel.innerHTML = "";
+const chiavi = Object.keys(chats).sort(function(a, b) { return Number(b) - Number(a); });
+for (let i = 0; i < chiavi.length; i++) {
+const id = chiavi[i];
+const opt = document.createElement("option");
+opt.value = id;
+opt.textContent = chats[id].titolo || "Nuova chat";
+if (id === chatCorrenteId) opt.selected = true;
+sel.appendChild(opt);
+}
+}
+function nuovaChat() {
+const id = String(Date.now());
+chats[id] = {
+titolo: "Chat " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+messaggi: []
+};
+chatCorrenteId = id;
+salvaStorage();
+renderChat();
+}
+function cambiaChat(id) {
+chatCorrenteId = id;
+renderChat();
+}
+function renderChat() {
+const box = document.getElementById("chat");
+box.innerHTML = "";
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+if (msgs.length === 0) {
+box.innerHTML = 'J.A.R.V.I.S. Cloud v4Ricerca Web live, Calcolatrice Python, Comandi Vocali (🎤), Modalita Tutor con voto e PDF.';
+return;
+}
+for (let i = 0; i < msgs.length; i++) {
+const m = msgs[i];
+creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content);
+}
+}
+function creaBollaDOM(classe, autore, testo) {
+const box = document.getElementById("chat");
+const w = box.querySelector(".welcome");
+if (w) w.remove();
+const wrap = document.createElement("div");
+wrap.className = "wrap " + classe;
+const aut = document.createElement("div");
+aut.className = "autore";
+aut.textContent = autore;
+const msg = document.createElement("div");
+msg.className = "msg";
+wrap.appendChild(aut);
+wrap.appendChild(msg);
+if (classe === "ia") {
+aggiornaContenutoIA(msg, wrap, testo);
+const acts = document.createElement("div");
+acts.className = "msg-actions";
+const btnCopia = document.createElement("button");
+btnCopia.className = "mini-btn";
+btnCopia.type = "button";
+btnCopia.textContent = "Copia";
+btnCopia.onclick = function() {
+navigator.clipboard.writeText(msg.innerText);
+btnCopia.textContent = "Copiato!";
+setTimeout(function() { btnCopia.textContent = "Copia"; }, 1500);
+};
+const btnVoce = document.createElement("button");
+btnVoce.className = "mini-btn";
+btnVoce.type = "button";
+btnVoce.textContent = "Ascolta";
+btnVoce.onclick = function() {
+leggiAdAltaVoce(msg.innerText);
+};
+acts.appendChild(btnCopia);
+acts.appendChild(btnVoce);
 wrap.appendChild(acts);
 } else {
 msg.textContent = testo;
@@ -215,7 +314,7 @@ wrapDiv.appendChild(btnPdf);
 }
 function generaPdfDaTesto(titolo, testo) {
 if (!window.jspdf) {
-alert("Libreria PDF non caricata, riprova tra un secondo.");
+alert("Libreria PDF in caricamento, riprova tra 2 secondi.");
 return;
 }
 const jsPDF = window.jspdf.jsPDF;
@@ -258,7 +357,11 @@ nomeSpan.textContent = "Lettura PDF in corso...";
 bar.classList.add("attivo");
 const formData = new FormData();
 formData.append("file", file);
-const res = await fetch("/estrai-pdf", { method: "POST", body: formData });
+const res = await fetch("/estrai-pdf", {
+method: "POST",
+headers: { "X-App-Password": localStorage.getItem(KEY_PWD) || "" },
+body: formData
+});
 const data = await res.json();
 if (data.testo) {
 allegatoPdfTesto = data.testo;
@@ -274,12 +377,12 @@ reader.onload = function(e) {
 const img = new Image();
 img.onload = function() {
 const canvas = document.createElement("canvas");
-const maxW = 1024;
+const maxW = 768;
 const scale = Math.min(1, maxW / img.width);
 canvas.width = img.width * scale;
 canvas.height = img.height * scale;
 canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-allegatoImmagineB64 = canvas.toDataURL("image/jpeg", 0.8);
+allegatoImmagineB64 = canvas.toDataURL("image/jpeg", 0.7);
 allegatoPdfTesto = "";
 nomeSpan.textContent = "Foto pronta: " + file.name;
 bar.classList.add("attivo");
@@ -333,13 +436,21 @@ const res = await fetch("/chat", {
 method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({
+password: localStorage.getItem(KEY_PWD) || "",
 cronologia: chatObj.messaggi,
 modello: document.getElementById("selectModello").value,
 appunti: localStorage.getItem(KEY_APPUNTI) || "",
 pdf_testo: pdfDaInviare,
-immagine: imgDaInviare
+immagine: imgDaInviare,
+tutor: modoTutor
 })
 });
+if (res.status === 401) {
+localStorage.removeItem(KEY_PWD);
+document.getElementById("modaleLogin").classList.add("attiva");
+bollaObj.msg.textContent = "Password richiesta o errata.";
+return;
+}
 const reader = res.body.getReader();
 const decoder = new TextDecoder();
 let testoCompleto = "";
@@ -360,7 +471,7 @@ const chiaviEsistenti = Object.keys(chats);
 if (chiaviEsistenti.length === 0) {
 nuovaChat();
 } else {
-chatCorrenteId = chiaviEsistenti.sort((a, b) => Number(b) - Number(a))[0];
+chatCorrenteId = chiaviEsistenti.sort(function(a, b) { return Number(b) - Number(a); })[0];
 aggiornaMenuChat();
 renderChat();
 }
