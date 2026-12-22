@@ -95,10 +95,9 @@ textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px sol
     </div>
   </div>
 
-  <!-- Modale Appunti -->
   <div class="modale" id="modaleAppunti">
     <div class="modale-box">
-      <h3 style="color:#38bdf8">I miei Appunti (salvati sull'iPad)</h3>
+      <h3 style="color:#38bdf8">I miei Appunti (salvati sul browser)</h3>
       <textarea id="testoAppunti" placeholder="Incolla qui i tuoi appunti..."></textarea>
       <div style="display:flex;justify-content:flex-end;gap:10px">
         <button class="btn-top" type="button" onclick="document.getElementById('modaleAppunti').classList.remove('attiva')">Chiudi</button>
@@ -107,7 +106,6 @@ textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px sol
     </div>
   </div>
 
-  <!-- Modale Password (attiva solo se impostata su Render) -->
   <div class="modale" id="modaleLogin">
     <div class="modale-box">
       <h3 style="color:#38bdf8">Accesso Protetto J.A.R.V.I.S.</h3>
@@ -171,8 +169,8 @@ function avviaInterrogazione() {
 }
 
 function toggleVoce() {
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SpeechRec) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
 alert("Riconoscimento vocale non supportato su questo browser.");
 return;
 }
