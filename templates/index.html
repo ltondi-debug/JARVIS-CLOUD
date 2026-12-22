@@ -249,6 +249,29 @@ footer {
 }
 .scheda textarea { height: 42vh; min-height: 120px; resize: vertical; }
 .scheda .pulsanti { display: flex; justify-content: flex-end; gap: 8px; }
+.schermo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--bg2), var(--bg));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.testata, #elencoChat { width: 100%; max-width: 860px; margin: 0 auto; padding: 14px; }
+.testata { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.testata h2 { color: var(--neon); font-size: 1.2rem; }
+#elencoChat { flex: 1; min-height: 0; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+#elencoChat li { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--bordo); border-radius: 14px; background: var(--vetro); }
+#elencoChat li.corrente { border-color: var(--neon); }
+#elencoChat button { min-height: 44px; }
+#elencoChat .nome, #elencoChat input { flex: 1 1 220px; min-width: 0; text-align: left; }
+#elencoChat .nome { overflow-wrap: anywhere; padding: 8px 14px; }
+#elencoChat input { min-height: 44px; padding: 0 12px; color: var(--testo); background: var(--bg); border: 1px solid var(--neon); border-radius: 12px; }
+#elencoChat .elimina { color: var(--rosso); }
 .messaggio-errore { color: var(--rosso); font-size: .9rem; min-height: 1.2em; }
 .avviso {
   position: fixed;
@@ -269,7 +292,7 @@ footer {
   .logo { width: 100%; }
   .controlli { width: 100%; gap: 6px; }
   .controlli button { padding: 0 10px; font-size: .85rem; }
-  .controlli select { flex: 1; min-width: 120px; }
+  .controlli select, #listaChat { flex: 1; min-width: 100px; }
   .bolla { max-width: 96%; }
   .barra { gap: 6px; }
   .barra button { min-width: 42px; padding: 0 10px; }
@@ -282,7 +305,7 @@ footer {
   <header class="vetro">
     <div class="logo"><span class="pallino" id="stato" title="Stato"></span>J.A.R.V.I.S.</div>
     <div class="controlli">
-      <select id="listaChat" aria-label="Chat salvate"></select>
+      <button type="button" id="listaChat" aria-haspopup="dialog">Chat ▾</button>
       <button type="button" id="nuovaChat">+ Chat</button>
       <select id="modello" aria-label="Modello">
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
@@ -317,6 +340,14 @@ footer {
       <button type="button" id="invia">Invia</button>
     </div>
   </footer>
+</div>
+
+<div class="schermo" id="schermoChat" role="dialog" aria-modal="true" aria-labelledby="titoloChat" hidden>
+  <div class="testata">
+    <h2 id="titoloChat">Le tue chat</h2>
+    <button type="button" id="chiudiChat">Chiudi</button>
+  </div>
+  <ul id="elencoChat"></ul>
 </div>
 
 <div class="modale" id="modaleAppunti" hidden>
@@ -422,9 +453,78 @@ document.addEventListener("DOMContentLoaded", () => {
     mostraAllegato();
   }
 
+  let idInModifica = "";
+
+  function apriChat(id) {
+    idAttiva = id;
+    salvaChat();
+    chiudiElenco();
+    disegnaChat();
+    mostraAllegato();
+  }
+
+  function chiudiElenco() {
+    idInModifica = "";
+    $("schermoChat").hidden = true;
+  }
+
+  function rinomina(chat, nuovoTitolo) {
+    const titolo = nuovoTitolo.trim();
+    if (titolo) {
+      chat.titolo = titolo.slice(0, 80);
+      chat.rinominata = true;
+      salvaChat();
+    }
+    idInModifica = "";
+    aggiornaListaChat();
+  }
+
+  function elimina(chat) {
+    if (!window.confirm('Eliminare la chat "' + chat.titolo + '"? Non si può annullare.')) return;
+    chats = chats.filter((c) => c.id !== chat.id);
+    allegati.delete(chat.id);
+    if (chat.id === idAttiva) {
+      if (chats.length) idAttiva = chats[0].id;
+      else creaChat();
+      disegnaChat();
+      mostraAllegato();
+    }
+    salvaChat();
+    aggiornaListaChat();
+  }
+
   function aggiornaListaChat() {
-    $("listaChat").replaceChildren(...chats.map((c) => new Option(c.titolo, c.id)));
-    $("listaChat").value = idAttiva;
+    $("elencoChat").replaceChildren(...chats.map((chat) => {
+      const voce = document.createElement("li");
+      if (chat.id === idAttiva) voce.className = "corrente";
+      if (chat.id === idInModifica) {
+        const campo = document.createElement("input");
+        campo.value = chat.titolo;
+        campo.maxLength = 80;
+        campo.setAttribute("aria-label", "Nuovo nome della chat");
+        campo.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.isComposing) rinomina(chat, campo.value);
+        });
+        voce.append(
+          campo,
+          pulsante("Salva", () => rinomina(chat, campo.value), "attivo"),
+          pulsante("Annulla", () => rinomina(chat, ""))
+        );
+      } else {
+        voce.append(
+          pulsante(chat.titolo, () => apriChat(chat.id), "nome"),
+          pulsante("Rinomina", () => {
+            idInModifica = chat.id;
+            aggiornaListaChat();
+            const campo = $("elencoChat").querySelector("input");
+            campo.focus();
+            campo.select();
+          }),
+          pulsante("Elimina", () => elimina(chat), "elimina")
+        );
+      }
+      return voce;
+    }));
   }
 
   function impostaTutor(valore) {
@@ -621,7 +721,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (immagine) domanda.miniatura = allegato.miniatura;
       allegato.mostrato = true;
     }
-    if (!chat.messaggi.length) {
+    if (!chat.messaggi.length && !chat.rinominata) {
       chat.titolo = testo.length > 32 ? testo.slice(0, 32) + "…" : testo;
     }
     chat.messaggi.push(domanda);
@@ -1090,13 +1190,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   $("testo").addEventListener("input", adattaAltezza);
-  $("listaChat").addEventListener("change", () => {
+  $("listaChat").addEventListener("click", () => {
     fermaDettatura();
-    idAttiva = $("listaChat").value;
-    salvaChat();
-    disegnaChat();
-    mostraAllegato();
+    idInModifica = "";
+    aggiornaListaChat();
+    $("schermoChat").hidden = false;
   });
+  $("chiudiChat").addEventListener("click", chiudiElenco);
   $("nuovaChat").addEventListener("click", () => {
     fermaDettatura();
     creaChat();
@@ -1116,7 +1216,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   document.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape") $("modaleAppunti").hidden = true;
+    if (evento.key !== "Escape") return;
+    $("modaleAppunti").hidden = true;
+    chiudiElenco();
   });
 
   $("esportaPdf").addEventListener("click", esportaConversazione);
