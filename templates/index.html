@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. — IA Cloud v3</title>
+<title>J.A.R.V.I.S. — IA Cloud</title>
 <script src="https://jsdelivr.net"></script>
 <script src="https://cloudflare.com"></script>
 <style>
@@ -17,7 +17,6 @@ h1{font-size:17px;letter-spacing:1.5px;color:#38bdf8}
 .azioni{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);padding:6px 8px;border-radius:8px;font-size:12px;outline:none;max-width:155px}
 .btn-top{background:#334155;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
-.btn-top:hover{border-color:#38bdf8}
 .btn-accent{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.45);color:#bae6fd}
 #chat{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 .welcome{text-align:center;margin:auto;color:#94a3b8;max-width:450px;line-height:1.6}
@@ -36,13 +35,11 @@ select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);pa
 .ia .msg pre code{background:transparent;color:#e2e8f0;padding:0}
 .msg-actions{display:flex;gap:10px;margin-top:5px;align-items:center}
 .copia{background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer}
-.copia:hover{color:#38bdf8}
 .btn-pdf-gen{background:#059669;color:#fff;border:none;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-top:8px}
 .allegato-bar{display:none;padding:6px 16px;background:rgba(56,189,248,.12);border-top:1px solid rgba(56,189,248,.25);font-size:12px;color:#7dd3fc;justify-content:space-between;align-items:center}
 .allegato-bar.attivo{display:flex}
 .chips{padding:8px 16px 0;display:flex;gap:8px;overflow-x:auto}
 .chip{background:#1e293b;border:1px solid rgba(56,189,248,.25);color:#bae6fd;padding:6px 12px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
-.chip:active{background:rgba(56,189,248,.3)}
 .foot{padding:10px 16px 14px;background:rgba(15,23,42,.92);border-top:1px solid rgba(148,163,184,.12)}
 .barra{display:flex;gap:8px;align-items:center}
 .btn-plus{width:40px;height:42px;background:#1e293b;border:1px solid rgba(56,189,248,.35);color:#38bdf8;border-radius:12px;font-size:20px;cursor:pointer;flex-shrink:0}
@@ -80,12 +77,12 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
     <button class="chip" type="button" onclick="usaPrompt('Fammi un PDF con il riassunto schematico di questo argomento')">Crea PDF Riassunto</button>
   </div>
   <div class="foot">
-    <div class="barra">
+    <form class="barra" onsubmit="event.preventDefault(); invia();">
       <button class="btn-plus" type="button" onclick="document.getElementById('fileInput').click()">+</button>
       <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none" onchange="gestisciFile(event)">
-      <input type="text" id="inputMsg" placeholder="Scrivi a JARVIS o allega PDF/foto (+)..." onkeydown="if(event.key==='Enter') invia()">
-      <button class="invia" type="button" onclick="invia()">Invia</button>
-    </div>
+      <input type="text" id="inputMsg" placeholder="Scrivi a JARVIS o allega PDF/foto (+)..." enterkeyhint="send">
+      <button class="invia" type="submit">Invia</button>
+    </form>
   </div>
   <div class="modale" id="modaleAppunti">
     <div class="modale-box">
@@ -102,7 +99,11 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
 const KEY_APPUNTI = "jarvis_appunti_v3";
 const KEY_CHATS = "jarvis_storico_chats_v3";
 let chats = {};
-try { chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}"); } catch (e) { chats = {}; }
+try {
+  chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}");
+} catch (e) {
+  chats = {};
+}
 let chatCorrenteId = null;
 let allegatoPdfTesto = "";
 let allegatoImmagineB64 = "";
@@ -111,38 +112,51 @@ function salvaStorage() {
   localStorage.setItem(KEY_CHATS, JSON.stringify(chats));
   aggiornaMenuChat();
 }
+
 function aggiornaMenuChat() {
   const sel = document.getElementById("selectChat");
   sel.innerHTML = "";
-  Object.keys(chats).sort((a, b) => Number(b) - Number(a)).forEach(id => {
+  const chiavi = Object.keys(chats).sort((a, b) => Number(b) - Number(a));
+  for (let i = 0; i < chiavi.length; i++) {
+    const id = chiavi[i];
     const opt = document.createElement("option");
     opt.value = id;
     opt.textContent = chats[id].titolo || "Nuova chat";
     if (id === chatCorrenteId) opt.selected = true;
     sel.appendChild(opt);
-  });
+  }
 }
+
 function nuovaChat() {
   const id = String(Date.now());
-  chats[id] = { titolo: "Chat " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}), messaggi: [] };
+  chats[id] = {
+    titolo: "Chat " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    messaggi: []
+  };
   chatCorrenteId = id;
   salvaStorage();
   renderChat();
 }
+
 function cambiaChat(id) {
   chatCorrenteId = id;
   renderChat();
 }
+
 function renderChat() {
   const box = document.getElementById("chat");
   box.innerHTML = "";
-  const msgs = (chats[chatCorrenteId] && chats[chatCorrenteId].messaggi) ? chats[chatCorrenteId].messaggi : [];
+  const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
   if (msgs.length === 0) {
-    box.innerHTML = '<div class="welcome"><h2>J.A.R.V.I.S. Cloud v3</h2><p>Cronologia salvata sul browser, allegati <b>PDF e Foto (+)</b> e generazione diretta di <b>file PDF</b>.</p></div>';
+    box.innerHTML = '<div class="welcome"><h2>J.A.R.V.I.S. Cloud</h2><p>Cronologia salvata sul browser, allegati <b>PDF e Foto (+)</b> e generazione diretta di <b>file PDF</b>.</p></div>';
     return;
   }
-  msgs.forEach(m => creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content));
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content);
+  }
 }
+
 function creaBollaDOM(classe, autore, testo) {
   const box = document.getElementById("chat");
   const w = box.querySelector(".welcome");
@@ -156,6 +170,7 @@ function creaBollaDOM(classe, autore, testo) {
   msg.className = "msg";
   wrap.appendChild(aut);
   wrap.appendChild(msg);
+
   if (classe === "ia") {
     aggiornaContenutoIA(msg, wrap, testo);
     const acts = document.createElement("div");
@@ -164,7 +179,11 @@ function creaBollaDOM(classe, autore, testo) {
     btn.className = "copia";
     btn.type = "button";
     btn.textContent = "Copia";
-btn.onclick = () => { navigator.clipboard.writeText(msg.innerText); btn.textContent = "Copiato!"; setTimeout(() => { btn.textContent = "Copia"; }, 1500); };
+btn.onclick = function() {
+navigator.clipboard.writeText(msg.innerText);
+btn.textContent = "Copiato!";
+setTimeout(function() { btn.textContent = "Copia"; }, 1500);
+};
 acts.appendChild(btn);
 wrap.appendChild(acts);
 } else {
@@ -172,12 +191,14 @@ msg.textContent = testo;
 }
 box.appendChild(wrap);
 box.scrollTop = box.scrollHeight;
-return { msg, wrap };
+return { msg: msg, wrap: wrap };
 }
 function aggiornaContenutoIA(msgDiv, wrapDiv, testoGrezzo) {
-const regexPdf = /\(CREA_{P}DF:(.*?)\)([\s\S]*?)\/CREA_PDF/;
+const regexPdf = new RegExp("\CREA_PDF:(.*?)\\[\/CREA_PDF\]");
 const match = testoGrezzo.match(regexPdf);
-const testoVisibile = testoGrezzo.replace(/\(CREA_{P}DF:.*?\)/g, "").replace(/\/CREA_PDF/g, "");
+const testoVisibile = testoGrezzo
+.replace(new RegExp("\[CREA_PDF:.*?\]", "g"), "")
+.replace(new RegExp("\[\/CREA_PDF\]", "g"), "");
 msgDiv.innerHTML = (typeof marked !== "undefined") ? marked.parse(testoVisibile) : testoVisibile;
 if (match && !wrapDiv.querySelector(".btn-pdf-gen")) {
 const titoloDoc = (match[1] || "Documento_JARVIS").trim();
@@ -186,35 +207,49 @@ const btnPdf = document.createElement("button");
 btnPdf.className = "btn-pdf-gen";
 btnPdf.type = "button";
 btnPdf.textContent = "Scarica PDF: " + titoloDoc + ".pdf";
-btnPdf.onclick = () => generaPdfDaTesto(titoloDoc, contenutoDoc);
+btnPdf.onclick = function() {
+generaPdfDaTesto(titoloDoc, contenutoDoc);
+};
 wrapDiv.appendChild(btnPdf);
 }
 }
 function generaPdfDaTesto(titolo, testo) {
-if (!window.jspdf) { alert("Libreria PDF non caricata, riprova tra un secondo."); return; }
-const { jsPDF } = window.jspdf;
+if (!window.jspdf) {
+alert("Libreria PDF non caricata, riprova tra un secondo.");
+return;
+}
+const jsPDF = window.jspdf.jsPDF;
 const doc = new jsPDF({ unit: "mm", format: "a4" });
 doc.setFontSize(16);
 doc.text(titolo, 15, 20);
 doc.setFontSize(11);
 const righe = doc.splitTextToSize(testo, 180);
 let y = 32;
-righe.forEach(riga => {
-if (y > 280) { doc.addPage(); y = 20; }
-doc.text(riga, 15, y);
+for (let i = 0; i < righe.length; i++) {
+if (y > 280) {
+doc.addPage();
+y = 20;
+}
+doc.text(righe[i], 15, y);
 y += 6;
-});
+}
 doc.save(titolo.replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf");
 }
 function esportaChatPDF() {
-const msgs = (chats[chatCorrenteId] && chats[chatCorrenteId].messaggi) ? chats[chatCorrenteId].messaggi : [];
-if (msgs.length === 0) { alert("La chat attuale è vuota!"); return; }
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+if (msgs.length === 0) {
+alert("La chat attuale e vuota!");
+return;
+}
 let testoTotale = "";
-msgs.forEach(m => { testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n"; });
+for (let i = 0; i < msgs.length; i++) {
+const m = msgs[i];
+testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n";
+}
 generaPdfDaTesto("Conversazione_JARVIS", testoTotale);
 }
 async function gestisciFile(event) {
-const file = event.target.files[0];
+const file = event.target.files ? event.target.files[0] : null;
 if (!file) return;
 const bar = document.getElementById("allegatoBar");
 const nomeSpan = document.getElementById("allegatoNome");
@@ -273,7 +308,9 @@ document.getElementById("inputMsg").value = t;
 invia();
 }
 async function invia() {
-if (!chatCorrenteId || !chats[chatCorrenteId]) nuovaChat();
+if (!chatCorrenteId || !chats[chatCorrenteId]) {
+nuovaChat();
+}
 const input = document.getElementById("inputMsg");
 const testo = input.value.trim();
 if (!testo && !allegatoImmagineB64 && !allegatoPdfTesto) return;
@@ -289,7 +326,7 @@ input.value = "";
 const imgDaInviare = allegatoImmagineB64;
 const pdfDaInviare = allegatoPdfTesto;
 rimuoviAllegato();
-const { msg, wrap } = creaBollaDOM("ia", "J.A.R.V.I.S.", "Elaborazione...");
+const bollaObj = creaBollaDOM("ia", "J.A.R.V.I.S.", "Elaborazione...");
 const box = document.getElementById("chat");
 try {
 const res = await fetch("/chat", {
@@ -310,15 +347,20 @@ while (true) {
 const { done, value } = await reader.read();
 if (done) break;
 testoCompleto += decoder.decode(value, { stream: true });
-aggiornaContenutoIA(msg, wrap, testoCompleto);
+aggiornaContenutoIA(bollaObj.msg, bollaObj.wrap, testoCompleto);
 box.scrollTop = box.scrollHeight;
 }
 chatObj.messaggi.push({ role: "assistant", content: testoCompleto });
 salvaStorage();
 } catch (e) {
-msg.textContent = "Errore di connessione con il server.";
+bollaObj.msg.textContent = "Errore di connessione con il server.";
 }
 }
 const chiaviEsistenti = Object.keys(chats);
-if (chiaviEsistenti.length === 0) { nuovaChat(); }
-else { chatCorrenteId = chiaviEsistenti.sort((a, b) => Number(b) - Number(a))[0]; aggiornaMenuChat(); renderChat(); }
+if (chiaviEsistenti.length === 0) {
+nuovaChat();
+} else {
+chatCorrenteId = chiaviEsistenti.sort((a, b) => Number(b) - Number(a))[0];
+aggiornaMenuChat();
+renderChat();
+}
