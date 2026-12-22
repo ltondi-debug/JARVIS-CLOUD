@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. — IA Cloud v4</title>
+<title>J.A.R.V.I.S. — IA Cloud</title>
 <script defer src="https://jsdelivr.net"></script>
 <script defer src="https://cloudflare.com"></script>
 <style>
@@ -87,9 +87,9 @@ textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px sol
 
   <div class="foot">
     <div class="barra">
-      <button class="btn-icon" type="button" onclick="document.getElementById('fileInput').click()" title="Allega PDF o Foto">+</button>
+      <button class="btn-icon" type="button" onclick="document.getElementById('fileInput').click()">+</button>
       <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none" onchange="gestisciFile(event)">
-      <button class="btn-icon" id="btnMic" type="button" onclick="toggleVoce()" title="Parla con JARVIS">🎤</button>
+      <button class="btn-icon" id="btnMic" type="button" onclick="toggleVoce()">🎤</button>
       <input type="text" id="inputMsg" placeholder="Scrivi, parla o allega PDF/foto..." enterkeyhint="send">
       <button class="invia" type="button" onclick="invia()">Invia</button>
     </div>
@@ -117,13 +117,17 @@ textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px sol
 </div>
 
 <script>
-const RICHIEDE_PWD = {{ "true" if richiede_password else "false" }};
+const RICHIEDE_PWD = {{ richiede_password | tojson }};
 const KEY_PWD = "jarvis_app_pwd";
 const KEY_APPUNTI = "jarvis_appunti_v4";
 const KEY_CHATS = "jarvis_storico_chats_v4";
 
 let chats = {};
-try { chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}"); } catch (e) { chats = {}; }
+try {
+  chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}");
+} catch (e) {
+  chats = {};
+}
 let chatCorrenteId = null;
 let allegatoPdfTesto = "";
 let allegatoImmagineB64 = "";
@@ -171,9 +175,9 @@ function avviaInterrogazione() {
 function toggleVoce() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-alert("Riconoscimento vocale non supportato su questo browser.");
-return;
-}
+    alert("Riconoscimento vocale non supportato su questo browser.");
+    return;
+  }
 const btnMic = document.getElementById("btnMic");
 if (riconoscimento) {
 riconoscimento.stop();
@@ -239,7 +243,7 @@ const box = document.getElementById("chat");
 box.innerHTML = "";
 const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
 if (msgs.length === 0) {
-box.innerHTML = 'J.A.R.V.I.S. Cloud v4Ricerca Web live, Calcolatrice Python, Comandi Vocali (🎤), Modalita Tutor con voto e PDF.';
+box.innerHTML = 'J.A.R.V.I.S. Cloud v4Ricerca Web live, Calcolatrice Python, Comandi Vocali, Modalita Tutor con voto e PDF.';
 return;
 }
 for (let i = 0; i < msgs.length; i++) {
@@ -291,11 +295,11 @@ box.scrollTop = box.scrollHeight;
 return { msg: msg, wrap: wrap };
 }
 function aggiornaContenutoIA(msgDiv, wrapDiv, testoGrezzo) {
-const regexPdf = new RegExp("\CREA_PDF:(.*?)\\[\/CREA_PDF\]");
+const regexPdf = /\(CREA_{P}DF:(.*?)\)([\s\S]*?)\/CREA_PDF/;
 const match = testoGrezzo.match(regexPdf);
 const testoVisibile = testoGrezzo
-.replace(new RegExp("\[CREA_PDF:.*?\]", "g"), "")
-.replace(new RegExp("\[\/CREA_PDF\]", "g"), "");
+.replace(/\(CREA_{P}DF:.*?\)/g, "")
+.replace(/\/CREA_PDF/g, "");
 msgDiv.innerHTML = (typeof marked !== "undefined") ? marked.parse(testoVisibile) : testoVisibile;
 if (match && !wrapDiv.querySelector(".btn-pdf-gen")) {
 const titoloDoc = (match[1] || "Documento_JARVIS").trim();
