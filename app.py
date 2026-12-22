@@ -26,6 +26,10 @@ cronologia = []
 def home():
     return render_template("index.html")
 
+@app.route("/ping", methods=["GET", "HEAD"])
+def ping():
+    return "ok", 200
+
 @app.route("/chat", methods=["POST"])
 def chat():
     dati = request.get_json(silent=True) or {}
@@ -80,4 +84,3 @@ def reset():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
-
