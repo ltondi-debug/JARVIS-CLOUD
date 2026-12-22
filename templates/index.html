@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. — IA Cloud v4</title>
+<title>J.A.R.V.I.S. — IA Cloud</title>
 <script defer src="https://jsdelivr.net"></script>
 <script defer src="https://cloudflare.com"></script>
 <style>
@@ -178,7 +178,7 @@ function toggleVoce() {
     alert("Riconoscimento vocale non supportato su questo browser.");
     return;
   }
-const btnMic = document.getElementById("btnMic");
+  const btnMic = document.getElementById("btnMic");
 if (riconoscimento) {
 riconoscimento.stop();
 riconoscimento = null;
@@ -190,8 +190,10 @@ riconoscimento.lang = "it-IT";
 riconoscimento.interimResults = false;
 btnMic.classList.add("rec");
 riconoscimento.onresult = function(event) {
-const trascritto = event.results[0][0].transcript;
-document.getElementById("inputMsg").value = trascritto;
+const lista = event.results;
+if (lista && lista.length > 0 && lista.item(0).length > 0) {
+document.getElementById("inputMsg").value = lista.item(0).item(0).transcript;
+}
 };
 riconoscimento.onend = function() {
 btnMic.classList.remove("rec");
@@ -216,7 +218,7 @@ const sel = document.getElementById("selectChat");
 sel.innerHTML = "";
 const chiavi = Object.keys(chats).sort(function(a, b) { return Number(b) - Number(a); });
 for (let i = 0; i < chiavi.length; i++) {
-const id = chiavi[i];
+const id = chiavi.at(i);
 const opt = document.createElement("option");
 opt.value = id;
 opt.textContent = chats[id].titolo || "Nuova chat";
@@ -226,9 +228,10 @@ sel.appendChild(opt);
 }
 function nuovaChat() {
 const id = String(Date.now());
+const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 chats[id] = {
-titolo: "Chat " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-messaggi: []
+titolo: "Chat " + ora,
+messaggi: new Array()
 };
 chatCorrenteId = id;
 salvaStorage();
@@ -241,13 +244,13 @@ renderChat();
 function renderChat() {
 const box = document.getElementById("chat");
 box.innerHTML = "";
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
 if (msgs.length === 0) {
 box.innerHTML = 'J.A.R.V.I.S. Cloud v4Ricerca Web live, Calcolatrice Python, Comandi Vocali, Modalita Tutor con voto e PDF.';
 return;
 }
 for (let i = 0; i < msgs.length; i++) {
-const m = msgs[i];
+const m = msgs.at(i);
 creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content);
 }
 }
@@ -295,21 +298,34 @@ box.scrollTop = box.scrollHeight;
 return { msg: msg, wrap: wrap };
 }
 function aggiornaContenutoIA(msgDiv, wrapDiv, testoGrezzo) {
-const regexPdf = /\(CREA_{P}DF:(.*?)\)([\s\S]*?)\/CREA_PDF/;
-const match = testoGrezzo.match(regexPdf);
-const testoVisibile = testoGrezzo
-.replace(/\(CREA_{P}DF:.*?\)/g, "")
-.replace(/\/CREA_PDF/g, "");
+const startTag = "[CREA_PDF:";
+const endTag = "[/CREA_PDF]";
+const idxStart = testoGrezzo.indexOf(startTag);
+const idxEnd = testoGrezzo.indexOf(endTag);
+let titoloDoc = "";
+let contenutoDoc = "";
+let testoVisibile = testoGrezzo;
+if (idxStart !== -1) {
+const idxCloseBracket = testoGrezzo.indexOf("]", idxStart);
+if (idxCloseBracket !== -1) {
+titoloDoc = testoGrezzo.slice(idxStart + startTag.length, idxCloseBracket).trim();
+if (idxEnd !== -1 && idxEnd > idxCloseBracket) {
+contenutoDoc = testoGrezzo.slice(idxCloseBracket + 1, idxEnd).trim();
+testoVisibile = (testoGrezzo.slice(0, idxStart) + testoGrezzo.slice(idxEnd + endTag.length)).trim();
+} else {
+testoVisibile = testoGrezzo.slice(0, idxStart).trim() + "\n\nGenerazione documento PDF in corso...";
+}
+}
+}
 msgDiv.innerHTML = (typeof marked !== "undefined") ? marked.parse(testoVisibile) : testoVisibile;
-if (match && !wrapDiv.querySelector(".btn-pdf-gen")) {
-const titoloDoc = (match[1] || "Documento_JARVIS").trim();
-const contenutoDoc = (match[2] || "").trim();
+if (contenutoDoc && !wrapDiv.querySelector(".btn-pdf-gen")) {
+const nomeFinale = titoloDoc || "Documento_JARVIS";
 const btnPdf = document.createElement("button");
 btnPdf.className = "btn-pdf-gen";
 btnPdf.type = "button";
-btnPdf.textContent = "Scarica PDF: " + titoloDoc + ".pdf";
+btnPdf.textContent = "Scarica PDF: " + nomeFinale + ".pdf";
 btnPdf.onclick = function() {
-generaPdfDaTesto(titoloDoc, contenutoDoc);
+generaPdfDaTesto(nomeFinale, contenutoDoc);
 };
 wrapDiv.appendChild(btnPdf);
 }
@@ -331,26 +347,27 @@ if (y > 280) {
 doc.addPage();
 y = 20;
 }
-doc.text(righe[i], 15, y);
+doc.text(righe.at(i), 15, y);
 y += 6;
 }
 doc.save(titolo.replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf");
 }
 function esportaChatPDF() {
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
 if (msgs.length === 0) {
 alert("La chat attuale e vuota!");
 return;
 }
 let testoTotale = "";
 for (let i = 0; i < msgs.length; i++) {
-const m = msgs[i];
+const m = msgs.at(i);
 testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n";
 }
 generaPdfDaTesto("Conversazione_JARVIS", testoTotale);
 }
 async function gestisciFile(event) {
-const file = event.target.files ? event.target.files[0] : null;
+const listaFile = event.target.files;
+const file = (listaFile && listaFile.length > 0) ? listaFile.item(0) : null;
 if (!file) return;
 const bar = document.getElementById("allegatoBar");
 const nomeSpan = document.getElementById("allegatoNome");
@@ -473,7 +490,7 @@ const chiaviEsistenti = Object.keys(chats);
 if (chiaviEsistenti.length === 0) {
 nuovaChat();
 } else {
-chatCorrenteId = chiaviEsistenti.sort(function(a, b) { return Number(b) - Number(a); })[0];
+chatCorrenteId = chiaviEsistenti.sort(function(a, b) { return Number(b) - Number(a); }).at(0);
 aggiornaMenuChat();
 renderChat();
 }
