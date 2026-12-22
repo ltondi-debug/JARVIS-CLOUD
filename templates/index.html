@@ -37,11 +37,12 @@ select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);pa
 .msg-actions{display:flex;gap:10px;margin-top:5px;align-items:center}
 .copia{background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer}
 .copia:hover{color:#38bdf8}
-.btn-pdf-gen{background:#059669;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-top:6px}
+.btn-pdf-gen{background:#059669;color:#fff;border:none;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-top:8px}
 .allegato-bar{display:none;padding:6px 16px;background:rgba(56,189,248,.12);border-top:1px solid rgba(56,189,248,.25);font-size:12px;color:#7dd3fc;justify-content:space-between;align-items:center}
 .allegato-bar.attivo{display:flex}
 .chips{padding:8px 16px 0;display:flex;gap:8px;overflow-x:auto}
 .chip{background:#1e293b;border:1px solid rgba(56,189,248,.25);color:#bae6fd;padding:6px 12px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
+.chip:active{background:rgba(56,189,248,.3)}
 .foot{padding:10px 16px 14px;background:rgba(15,23,42,.92);border-top:1px solid rgba(148,163,184,.12)}
 .barra{display:flex;gap:8px;align-items:center}
 .btn-plus{width:40px;height:42px;background:#1e293b;border:1px solid rgba(56,189,248,.35);color:#38bdf8;border-radius:12px;font-size:20px;cursor:pointer;flex-shrink:0}
@@ -56,14 +57,11 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
 <body>
 <div class="box">
   <div class="top">
-    <div class="brand">
-      <span class="led"></span>
-      <h1>J.A.R.V.I.S.</h1>
-    </div>
+    <div class="brand"><span class="led"></span><h1>J.A.R.V.I.S.</h1></div>
     <div class="azioni">
-      <select id="selectChat" onchange="cambiaChat(this.value)" title="Cronologia Chat"></select>
+      <select id="selectChat" onchange="cambiaChat(this.value)"></select>
       <button class="btn-top" type="button" onclick="nuovaChat()">+ Chat</button>
-      <select id="selectModello" title="Modello IA">
+      <select id="selectModello">
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
         <option value="openai/gpt-oss-120b">Prof (120B)</option>
       </select>
@@ -71,29 +69,24 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
       <button class="btn-top" type="button" onclick="esportaChatPDF()">Esporta PDF</button>
     </div>
   </div>
-
   <div id="chat"></div>
-
   <div class="allegato-bar" id="allegatoBar">
     <span id="allegatoNome">Nessun allegato</span>
     <button class="copia" style="color:#f87171" type="button" onclick="rimuoviAllegato()">Rimuovi</button>
   </div>
-
   <div class="chips">
-    <button class="chip" type="button" onclick="usaPrompt('Fammi una domanda sui miei appunti o sul PDF allegato')">Interrogami</button>
+    <button class="chip" type="button" onclick="usaPrompt('Fammi una domanda sui miei appunti o sul PDF allegato per interrogarmi')">Interrogami</button>
+    <button class="chip" type="button" onclick="usaPrompt('Crea un quiz con 3 domande a risposta multipla sui miei appunti')">Quiz 3 domande</button>
     <button class="chip" type="button" onclick="usaPrompt('Fammi un PDF con il riassunto schematico di questo argomento')">Crea PDF Riassunto</button>
-    <button class="chip" type="button" onclick="usaPrompt('Spiegami cosa vedi nella foto allegata')">Analizza Foto</button>
   </div>
-
   <div class="foot">
     <div class="barra">
-      <button class="btn-plus" type="button" onclick="document.getElementById('fileInput').click()" title="Allega PDF o Foto">+</button>
+      <button class="btn-plus" type="button" onclick="document.getElementById('fileInput').click()">+</button>
       <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none" onchange="gestisciFile(event)">
       <input type="text" id="inputMsg" placeholder="Scrivi a JARVIS o allega PDF/foto (+)..." onkeydown="if(event.key==='Enter') invia()">
       <button class="invia" type="button" onclick="invia()">Invia</button>
     </div>
   </div>
-
   <div class="modale" id="modaleAppunti">
     <div class="modale-box">
       <h3 style="color:#38bdf8">I miei Appunti (salvati sul browser)</h3>
@@ -105,11 +98,11 @@ textarea{width:100%;height:200px;background:#0f172a;color:#f8fafc;border:1px sol
     </div>
   </div>
 </div>
-
 <script>
 const KEY_APPUNTI = "jarvis_appunti_v3";
 const KEY_CHATS = "jarvis_storico_chats_v3";
-let chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}");
+let chats = {};
+try { chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}"); } catch (e) { chats = {}; }
 let chatCorrenteId = null;
 let allegatoPdfTesto = "";
 let allegatoImmagineB64 = "";
@@ -118,12 +111,10 @@ function salvaStorage() {
   localStorage.setItem(KEY_CHATS, JSON.stringify(chats));
   aggiornaMenuChat();
 }
-
 function aggiornaMenuChat() {
   const sel = document.getElementById("selectChat");
   sel.innerHTML = "";
-  const ids = Object.keys(chats).sort((a, b) => b - a);
-  ids.forEach(id => {
+  Object.keys(chats).sort((a, b) => Number(b) - Number(a)).forEach(id => {
     const opt = document.createElement("option");
     opt.value = id;
     opt.textContent = chats[id].titolo || "Nuova chat";
@@ -131,36 +122,31 @@ function aggiornaMenuChat() {
     sel.appendChild(opt);
   });
 }
-
 function nuovaChat() {
   const id = String(Date.now());
-  chats[id] = { titolo: "Chat " + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), messaggi: [] };
+  chats[id] = { titolo: "Chat " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}), messaggi: [] };
   chatCorrenteId = id;
   salvaStorage();
   renderChat();
 }
-
 function cambiaChat(id) {
   chatCorrenteId = id;
   renderChat();
 }
-
 function renderChat() {
   const box = document.getElementById("chat");
   box.innerHTML = "";
-  const msgs = chats[chatCorrenteId]?.messaggi || [];
+  const msgs = (chats[chatCorrenteId] && chats[chatCorrenteId].messaggi) ? chats[chatCorrenteId].messaggi : [];
   if (msgs.length === 0) {
-    box.innerHTML = '<div class="welcome"><h2>J.A.R.V.I.S. Cloud v3</h2><p>Multi-utente (cronologia sul tuo browser), supporto <b>PDF e Foto (+)</b> e generazione diretta di <b>file PDF</b>.</p></div>';
+    box.innerHTML = '<div class="welcome"><h2>J.A.R.V.I.S. Cloud v3</h2><p>Cronologia salvata sul browser, allegati <b>PDF e Foto (+)</b> e generazione diretta di <b>file PDF</b>.</p></div>';
     return;
   }
   msgs.forEach(m => creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content));
 }
-
 function creaBollaDOM(classe, autore, testo) {
   const box = document.getElementById("chat");
   const w = box.querySelector(".welcome");
   if (w) w.remove();
-
   const wrap = document.createElement("div");
   wrap.className = "wrap " + classe;
   const aut = document.createElement("div");
@@ -168,10 +154,8 @@ function creaBollaDOM(classe, autore, testo) {
   aut.textContent = autore;
   const msg = document.createElement("div");
   msg.className = "msg";
-
   wrap.appendChild(aut);
   wrap.appendChild(msg);
-
   if (classe === "ia") {
     aggiornaContenutoIA(msg, wrap, testo);
     const acts = document.createElement("div");
@@ -180,7 +164,7 @@ function creaBollaDOM(classe, autore, testo) {
     btn.className = "copia";
     btn.type = "button";
     btn.textContent = "Copia";
-btn.onclick = () => { navigator.clipboard.writeText(msg.innerText); btn.textContent = "Copiato!"; setTimeout(()=>btn.textContent="Copia", 1500); };
+btn.onclick = () => { navigator.clipboard.writeText(msg.innerText); btn.textContent = "Copiato!"; setTimeout(() => { btn.textContent = "Copia"; }, 1500); };
 acts.appendChild(btn);
 wrap.appendChild(acts);
 } else {
@@ -193,11 +177,11 @@ return { msg, wrap };
 function aggiornaContenutoIA(msgDiv, wrapDiv, testoGrezzo) {
 const regexPdf = /\(CREA_{P}DF:(.*?)\)([\s\S]*?)\/CREA_PDF/;
 const match = testoGrezzo.match(regexPdf);
-let testoVisibile = testoGrezzo.replace(/\(CREA_{P}DF:.*?\)/g, "").replace(/\/CREA_PDF/g, "");
+const testoVisibile = testoGrezzo.replace(/\(CREA_{P}DF:.*?\)/g, "").replace(/\/CREA_PDF/g, "");
 msgDiv.innerHTML = (typeof marked !== "undefined") ? marked.parse(testoVisibile) : testoVisibile;
 if (match && !wrapDiv.querySelector(".btn-pdf-gen")) {
-const titoloDoc = match[1].trim() || "Documento_JARVIS";
-const contenutoDoc = match[2].trim();
+const titoloDoc = (match[1] || "Documento_JARVIS").trim();
+const contenutoDoc = (match[2] || "").trim();
 const btnPdf = document.createElement("button");
 btnPdf.className = "btn-pdf-gen";
 btnPdf.type = "button";
@@ -207,6 +191,7 @@ wrapDiv.appendChild(btnPdf);
 }
 }
 function generaPdfDaTesto(titolo, testo) {
+if (!window.jspdf) { alert("Libreria PDF non caricata, riprova tra un secondo."); return; }
 const { jsPDF } = window.jspdf;
 const doc = new jsPDF({ unit: "mm", format: "a4" });
 doc.setFontSize(16);
@@ -222,12 +207,10 @@ y += 6;
 doc.save(titolo.replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf");
 }
 function esportaChatPDF() {
-const msgs = chats[chatCorrenteId]?.messaggi || [];
-if (msgs.length === 0) return alert("La chat attuale è vuota!");
+const msgs = (chats[chatCorrenteId] && chats[chatCorrenteId].messaggi) ? chats[chatCorrenteId].messaggi : [];
+if (msgs.length === 0) { alert("La chat attuale è vuota!"); return; }
 let testoTotale = "";
-msgs.forEach(m => {
-testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n";
-});
+msgs.forEach(m => { testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n"; });
 generaPdfDaTesto("Conversazione_JARVIS", testoTotale);
 }
 async function gestisciFile(event) {
@@ -290,6 +273,7 @@ document.getElementById("inputMsg").value = t;
 invia();
 }
 async function invia() {
+if (!chatCorrenteId || !chats[chatCorrenteId]) nuovaChat();
 const input = document.getElementById("inputMsg");
 const testo = input.value.trim();
 if (!testo && !allegatoImmagineB64 && !allegatoPdfTesto) return;
@@ -335,10 +319,6 @@ salvaStorage();
 msg.textContent = "Errore di connessione con il server.";
 }
 }
-if (Object.keys(chats).length === 0) {
-nuovaChat();
-} else {
-chatCorrenteId = Object.keys(chats).sort((a, b) => b - a)[0];
-aggiornaMenuChat();
-renderChat();
-}
+const chiaviEsistenti = Object.keys(chats);
+if (chiaviEsistenti.length === 0) { nuovaChat(); }
+else { chatCorrenteId = chiaviEsistenti.sort((a, b) => Number(b) - Number(a))[0]; aggiornaMenuChat(); renderChat(); }
