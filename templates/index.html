@@ -2,511 +2,1170 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>J.A.R.V.I.S. — IA Cloud</title>
-<script defer src="https://jsdelivr.net"></script>
-<script defer src="https://cloudflare.com"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>J.A.R.V.I.S. Cloud</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100dvh;background:radial-gradient(circle at top left,#1e1b4b,#0f172a 50%,#020617 100%);color:#f8fafc;display:flex;justify-content:center;align-items:center;padding:8px}
-.box{width:100%;max-width:920px;height:95dvh;max-height:860px;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.25);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;position:relative}
-.top{padding:10px 14px;background:rgba(30,41,59,.88);border-bottom:1px solid rgba(148,163,184,.15);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px}
-.led{width:10px;height:10px;background:#34d399;border-radius:50%;box-shadow:0 0 10px #34d399}
-h1{font-size:16px;letter-spacing:1.5px;color:#38bdf8}
-.azioni{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-button,select{touch-action:manipulation;cursor:pointer;transition:transform .08s,opacity .15s,background .15s}
-button:active{transform:scale(.95);opacity:.85}
-select{background:#1e293b;color:#7dd3fc;border:1px solid rgba(56,189,248,.35);padding:6px 8px;border-radius:8px;font-size:12px;outline:none;max-width:135px}
-.btn-top{background:#334155;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:6px 10px;border-radius:8px;font-size:12px}
-.btn-accent{background:rgba(14,165,233,.25);border-color:rgba(56,189,248,.5);color:#bae6fd;font-weight:600}
-.btn-tutor{background:#1e293b;border:1px solid #f59e0b;color:#fcd34d}
-.btn-tutor.attivo{background:#d97706;color:#fff;font-weight:600}
-#chat{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
-.welcome{text-align:center;margin:auto;color:#94a3b8;max-width:460px;line-height:1.6;font-size:14px}
-.welcome h2{color:#e2e8f0;font-size:19px;margin-bottom:6px}
-.wrap{display:flex;flex-direction:column;max-width:86%}
-.wrap.utente{align-self:flex-end;align-items:flex-end}
-.wrap.ia{align-self:flex-start;align-items:flex-start}
-.autore{font-size:11px;color:#94a3b8;margin-bottom:3px}
-.msg{padding:11px 14px;border-radius:14px;line-height:1.55;font-size:14.5px;word-wrap:break-word}
-.utente .msg{background:linear-gradient(135deg,#2563eb,#0284c7);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
-.ia .msg{background:#1e293b;color:#f1f5f9;border:1px solid rgba(148,163,184,.2);border-bottom-left-radius:4px}
-.ia .msg p{margin-bottom:8px}
-.ia .msg ul,.ia .msg ol{margin:6px 0 8px 20px}
-.ia .msg code{background:#0f172a;color:#38bdf8;padding:2px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:13px}
-.ia .msg pre{background:#020617;border:1px solid #334155;padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0}
-.ia .msg pre code{background:transparent;color:#e2e8f0;padding:0}
-.msg-actions{display:flex;gap:12px;margin-top:4px;align-items:center}
-.mini-btn{background:transparent;border:none;color:#64748b;font-size:11px;padding:3px 6px}
-.mini-btn:hover{color:#38bdf8}
-.btn-pdf-gen{background:#059669;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;margin-top:8px}
-.allegato-bar{display:none;padding:6px 14px;background:rgba(56,189,248,.12);border-top:1px solid rgba(56,189,248,.25);font-size:12px;color:#7dd3fc;justify-content:space-between;align-items:center}
-.allegato-bar.attivo{display:flex}
-.chips{padding:8px 14px 2px;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.chip{background:#1e293b;border:1px solid rgba(56,189,248,.3);color:#bae6fd;padding:7px 12px;border-radius:20px;font-size:12px;white-space:nowrap;flex-shrink:0}
-.foot{padding:10px 14px 12px;background:rgba(15,23,42,.95);border-top:1px solid rgba(148,163,184,.12)}
-.barra{display:flex;gap:7px;align-items:center}
-.btn-icon{width:40px;height:42px;background:#1e293b;border:1px solid rgba(56,189,248,.35);color:#38bdf8;border-radius:11px;font-size:18px;flex-shrink:0;display:flex;justify-content:center;align-items:center}
-.btn-icon.rec{background:#dc2626;color:#fff;border-color:#f87171}
-input[type="text"],input[type="password"]{flex:1;padding:10px 13px;border-radius:11px;border:1px solid rgba(148,163,184,.25);background:#1e293b;color:#fff;font-size:15px;outline:none;min-width:0}
-.invia{padding:0 18px;height:42px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:11px;font-weight:600;font-size:14px;flex-shrink:0}
-.modale{display:none;position:absolute;inset:0;background:rgba(2,6,23,.92);backdrop-filter:blur(8px);z-index:30;justify-content:center;align-items:center;padding:16px}
-.modale.attiva{display:flex}
-.modale-box{background:#1e293b;border:1px solid rgba(56,189,248,.35);border-radius:16px;width:100%;max-width:480px;padding:20px;display:flex;flex-direction:column;gap:12px}
-textarea{width:100%;height:190px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:10px;font-size:14px;resize:none;outline:none;font-family:inherit}
+:root {
+  --bg: #020617;
+  --bg2: #0f172a;
+  --neon: #38bdf8;
+  --testo: #e2e8f0;
+  --muto: #94a3b8;
+  --bordo: rgba(56, 189, 248, 0.18);
+  --vetro: rgba(15, 23, 42, 0.65);
+  --verde: #22c55e;
+  --rosso: #f87171;
+  --app-h: 100dvh;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--testo);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+button, select, input, textarea, a { font: inherit; touch-action: manipulation; }
+input, textarea, select { font-size: 16px; }
+button {
+  cursor: pointer;
+  color: var(--testo);
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 40px;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+button:hover { border-color: var(--neon); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+.app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h);
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14), transparent 45%),
+    radial-gradient(circle at 90% 100%, rgba(99, 102, 241, 0.12), transparent 45%),
+    linear-gradient(180deg, var(--bg2), var(--bg));
+}
+.vetro {
+  background: var(--vetro);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--bordo);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--neon);
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+  white-space: nowrap;
+}
+.pallino {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--verde);
+  box-shadow: 0 0 10px var(--verde);
+}
+.pallino.occupato { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation: pulsa 1s infinite; }
+.pallino.errore { background: var(--rosso); box-shadow: 0 0 10px var(--rosso); }
+@keyframes pulsa { 50% { opacity: .35; } }
+.controlli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+select {
+  color: var(--testo);
+  background: var(--bg2);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  height: 40px;
+  padding: 0 8px;
+  max-width: 190px;
+}
+.attivo {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--neon);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 16px calc(14px + env(safe-area-inset-right)) 16px calc(14px + env(safe-area-inset-left));
+}
+.colonna { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.benvenuto { text-align: center; color: var(--muto); margin-top: 12vh; line-height: 1.6; }
+.benvenuto strong { display: block; color: var(--neon); font-size: 1.4rem; margin-bottom: 6px; }
+.riga { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.riga.utente { align-items: flex-end; }
+.bolla {
+  max-width: min(90%, 720px);
+  padding: 12px 15px;
+  border-radius: 18px;
+  border: 1px solid var(--bordo);
+  background: var(--vetro);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.utente .bolla {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.55), rgba(30, 64, 175, 0.45));
+  white-space: pre-wrap;
+  border-bottom-right-radius: 6px;
+}
+.assistente .bolla { border-bottom-left-radius: 6px; }
+.bolla.errore { border-color: var(--rosso); color: #fecaca; }
+.bolla > * + * { margin-top: 10px; }
+.bolla h1, .bolla h2, .bolla h3, .bolla h4 { color: var(--neon); font-size: 1.1rem; line-height: 1.35; }
+.bolla ul, .bolla ol { padding-left: 22px; }
+.bolla a { color: var(--neon); }
+.bolla code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .9em;
+  background: rgba(2, 6, 23, 0.7);
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.bolla pre { background: rgba(2, 6, 23, 0.85); padding: 12px; border-radius: 10px; overflow-x: auto; }
+.bolla pre code { background: none; padding: 0; overflow-wrap: normal; }
+.bolla table { display: block; overflow-x: auto; border-collapse: collapse; }
+.bolla th, .bolla td { border: 1px solid var(--bordo); padding: 6px 10px; text-align: left; overflow-wrap: normal; }
+.bolla blockquote { border-left: 3px solid var(--neon); padding-left: 10px; color: var(--muto); }
+.etichetta { display: inline-block; font-size: .8rem; color: #bae6fd; margin-bottom: 4px; }
+.miniatura { display: block; max-width: 220px; max-height: 220px; border-radius: 10px; margin-bottom: 8px; }
+.azioni { display: flex; flex-wrap: wrap; gap: 6px; }
+.azioni button { min-height: 34px; font-size: .85rem; color: var(--muto); }
+.azioni button.scarica {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: var(--verde);
+  color: #bbf7d0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.puntini::after { content: "●●●"; color: var(--neon); letter-spacing: 3px; animation: pulsa 1s infinite; }
+
+footer {
+  border-top: 1px solid var(--bordo);
+  padding: 8px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.chips, .anteprima, .barra { max-width: 860px; margin: 0 auto; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: 0 0 auto; border-radius: 999px; font-size: .85rem; min-height: 36px; }
+.anteprima {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 1px dashed var(--neon);
+  border-radius: 12px;
+}
+.anteprima img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.anteprima span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.barra { display: flex; align-items: flex-end; gap: 8px; }
+.barra button { flex: 0 0 auto; height: 46px; min-width: 46px; }
+.barra textarea {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  max-height: 140px;
+  resize: none;
+  line-height: 22px;
+  padding: 11px 14px;
+  color: var(--testo);
+  background: rgba(2, 6, 23, 0.7);
+  border: 1px solid var(--bordo);
+  border-radius: 14px;
+}
+.barra textarea:focus { border-color: var(--neon); outline: none; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+#invia { background: var(--neon); color: #04111f; font-weight: 700; }
+#microfono.ascolto { background: rgba(248, 113, 113, 0.3); border-color: var(--rosso); animation: pulsa 1s infinite; }
+
+.modale {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.75);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.scheda {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--bordo);
+  border-radius: 20px;
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.2);
+}
+.scheda h2 { color: var(--neon); font-size: 1.15rem; }
+.scheda input, .scheda textarea {
+  width: 100%;
+  color: var(--testo);
+  background: var(--bg);
+  border: 1px solid var(--bordo);
+  border-radius: 12px;
+  padding: 12px;
+}
+.scheda textarea { height: 42vh; min-height: 120px; resize: vertical; }
+.scheda .pulsanti { display: flex; justify-content: flex-end; gap: 8px; }
+.messaggio-errore { color: var(--rosso); font-size: .9rem; min-height: 1.2em; }
+.avviso {
+  position: fixed;
+  left: 50%;
+  top: calc(70px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 20;
+  width: max-content;
+  max-width: 90%;
+  padding: 10px 16px;
+  background: var(--bg2);
+  border: 1px solid var(--neon);
+  border-radius: 12px;
+  font-size: .9rem;
+}
+
+@media (max-width: 600px) {
+  .logo { width: 100%; }
+  .controlli { width: 100%; gap: 6px; }
+  .controlli button { padding: 0 10px; font-size: .85rem; }
+  .controlli select { flex: 1; min-width: 120px; }
+  .bolla { max-width: 96%; }
+  .barra { gap: 6px; }
+  .barra button { min-width: 42px; padding: 0 10px; }
+}
 </style>
 </head>
 <body>
-<div class="box">
-  <div class="top">
-    <div class="brand"><span class="led"></span><h1>J.A.R.V.I.S.</h1></div>
-    <div class="azioni">
-      <select id="selectChat"></select>
-      <button class="btn-top" id="btnNuovaChat" type="button">+ Chat</button>
-      <select id="selectModello">
+
+<div class="app">
+  <header class="vetro">
+    <div class="logo"><span class="pallino" id="stato" title="Stato"></span>J.A.R.V.I.S.</div>
+    <div class="controlli">
+      <select id="listaChat" aria-label="Chat salvate"></select>
+      <button type="button" id="nuovaChat">+ Chat</button>
+      <select id="modello" aria-label="Modello">
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
         <option value="openai/gpt-oss-120b">Prof (120B)</option>
       </select>
-      <button class="btn-top btn-tutor" id="btnTutor" type="button">Tutor: OFF</button>
-      <button class="btn-top btn-accent" id="btnAppunti" type="button">Appunti</button>
-      <button class="btn-top" id="btnEsportaPdf" type="button">PDF</button>
+      <button type="button" id="tutor" aria-pressed="false">Tutor: OFF</button>
+      <button type="button" id="apriAppunti">Appunti</button>
+      <button type="button" id="esportaPdf">PDF</button>
     </div>
-  </div>
+  </header>
 
-  <div id="chat"></div>
+  <main id="scorri">
+    <div class="colonna" id="messaggi" aria-live="polite"></div>
+  </main>
 
-  <div class="allegato-bar" id="allegatoBar">
-    <span id="allegatoNome">Nessun allegato</span>
-    <button class="mini-btn" id="btnRimuoviAllegato" style="color:#f87171" type="button">Rimuovi</button>
-  </div>
-
-  <div class="chips">
-    <button class="chip" id="chipInterrogazione" type="button">Avvia Interrogazione (5 domande)</button>
-    <button class="chip" id="chipWeb" type="button">Notizie Web</button>
-    <button class="chip" id="chipCreaPdf" type="button">Crea PDF Riassunto</button>
-  </div>
-
-  <div class="foot">
+  <footer class="vetro">
+    <div class="chips">
+      <button type="button" id="chipInterrogazione">Avvia Interrogazione (5 domande)</button>
+      <button type="button" id="chipNotizie">Notizie Web</button>
+      <button type="button" id="chipRiassunto">Crea PDF Riassunto</button>
+    </div>
+    <div class="anteprima" id="anteprima" hidden>
+      <img id="anteprimaImg" alt="Anteprima allegato" hidden>
+      <span id="anteprimaNome"></span>
+      <button type="button" id="rimuovi">Rimuovi</button>
+    </div>
     <div class="barra">
-      <button class="btn-icon" id="btnAllega" type="button" title="Allega PDF o Foto">+</button>
-      <input type="file" id="fileInput" accept=".pdf,image/*" style="display:none">
-      <button class="btn-icon" id="btnMic" type="button" title="Parla con JARVIS">🎤</button>
-      <input type="text" id="inputMsg" placeholder="Scrivi, parla o allega PDF/foto..." enterkeyhint="send">
-      <button class="invia" id="btnInvia" type="button">Invia</button>
+      <button type="button" id="allega" aria-label="Allega PDF o immagine">+</button>
+      <input type="file" id="file" accept="application/pdf,.pdf,image/*" hidden>
+      <button type="button" id="microfono" aria-label="Dettatura vocale">🎤</button>
+      <textarea id="testo" rows="1" placeholder="Scrivi a J.A.R.V.I.S." enterkeyhint="send" aria-label="Messaggio"></textarea>
+      <button type="button" id="invia">Invia</button>
     </div>
-  </div>
+  </footer>
+</div>
 
-  <div class="modale" id="modaleAppunti">
-    <div class="modale-box">
-      <h3 style="color:#38bdf8">I miei Appunti (salvati sul browser)</h3>
-      <textarea id="testoAppunti" placeholder="Incolla qui i tuoi appunti..."></textarea>
-      <div style="display:flex;justify-content:flex-end;gap:10px">
-        <button class="btn-top" id="btnChiudiAppunti" type="button">Chiudi</button>
-        <button class="invia" id="btnSalvaAppunti" style="height:36px" type="button">Salva</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modale" id="modaleLogin">
-    <div class="modale-box">
-      <h3 style="color:#38bdf8">Accesso Protetto J.A.R.V.I.S.</h3>
-      <p style="color:#94a3b8;font-size:13px">Inserisci la password impostata su Render per sbloccare l'assistente.</p>
-      <input type="password" id="inputPwd" placeholder="Password...">
-      <button class="invia" id="btnSblocca" type="button">Sblocca</button>
+<div class="modale" id="modaleAppunti" hidden>
+  <div class="scheda" role="dialog" aria-modal="true" aria-labelledby="titoloAppunti">
+    <h2 id="titoloAppunti">Appunti personali</h2>
+    <textarea id="appunti" placeholder="Scrivi qui i tuoi appunti..."></textarea>
+    <div class="pulsanti">
+      <button type="button" id="chiudiAppunti">Annulla</button>
+      <button type="button" id="salvaAppunti" class="attivo">Salva</button>
     </div>
   </div>
 </div>
 
+<div class="modale" id="modalePassword" hidden>
+  <form class="scheda" id="formPassword" role="dialog" aria-modal="true" aria-labelledby="titoloPassword">
+    <h2 id="titoloPassword">Accesso J.A.R.V.I.S.</h2>
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+    <div class="messaggio-errore" id="errorePassword" role="alert"></div>
+    <div class="pulsanti">
+      <button type="submit" id="entra" class="attivo">Entra</button>
+    </div>
+  </form>
+</div>
+
+<div class="avviso" id="avviso" role="status" hidden></div>
+
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-  const RICHIEDE_PWD = {{ richiede_password | tojson }};
-  const KEY_PWD = "jarvis_app_pwd";
-  const KEY_APPUNTI = "jarvis_appunti_v4";
-  const KEY_CHATS = "jarvis_storico_chats_v4";
+const RICHIEDE_PWD = {{ richiede_password | tojson }};
 
-  let chats = {};
+document.addEventListener("DOMContentLoaded", () => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const CHIAVI = {
+    chat: "jarvis_chat",
+    attiva: "jarvis_chat_attiva",
+    password: "jarvis_password",
+    appunti: "jarvis_appunti",
+    modello: "jarvis_modello",
+    tutor: "jarvis_tutor"
+  };
+  const MAX_CRONOLOGIA = 24;
+  const Riconoscimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const leggi = (chiave, predefinito) => {
+    try {
+      const valore = localStorage.getItem(chiave);
+      return valore === null ? predefinito : valore;
+    } catch (e) {
+      return predefinito;
+    }
+  };
+  const scrivi = (chiave, valore) => {
+    try {
+      localStorage.setItem(chiave, valore);
+      return true;
+    } catch (e) {
+      avvisa("Spazio del browser esaurito o bloccato: dato non salvato.");
+      return false;
+    }
+  };
+  const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  let timerAvviso;
+  function avvisa(testo) {
+    $("avviso").textContent = testo;
+    $("avviso").hidden = false;
+    clearTimeout(timerAvviso);
+    timerAvviso = setTimeout(() => { $("avviso").hidden = true; }, 4000);
+  }
+
+  let chats = [];
   try {
-    chats = JSON.parse(localStorage.getItem(KEY_CHATS) || "{}");
+    const salvate = JSON.parse(leggi(CHIAVI.chat, "[]"));
+    if (Array.isArray(salvate)) chats = salvate;
   } catch (e) {
-    chats = {};
+    chats = [];
   }
-  let chatCorrenteId = null;
-  let allegatoPdfTesto = "";
-  let allegatoImmagineB64 = "";
-  let modoTutor = false;
-  let riconoscimento = null;
+  let idAttiva = leggi(CHIAVI.attiva, "");
+  let tutor = leggi(CHIAVI.tutor, "false") === "true";
+  let generazione = null;
+  let caricamento = false;
+  const allegati = new Map();
 
-  if (RICHIEDE_PWD && !localStorage.getItem(KEY_PWD)) {
-    document.getElementById("modaleLogin").classList.add("attiva");
+  const chatAttiva = () => chats.find((c) => c.id === idAttiva);
+  const salvaChat = () => {
+    scrivi(CHIAVI.chat, JSON.stringify(chats));
+    scrivi(CHIAVI.attiva, idAttiva);
+  };
+
+  function creaChat() {
+    const vuota = chats.find((c) => c.messaggi.length === 0);
+    if (vuota) {
+      idAttiva = vuota.id;
+    } else {
+      const chat = { id: nuovoId(), titolo: "Nuova chat", messaggi: [] };
+      chats.unshift(chat);
+      idAttiva = chat.id;
+    }
+    salvaChat();
+    aggiornaListaChat();
+    disegnaChat();
+    mostraAllegato();
   }
 
-  function salvaStorage() {
-    localStorage.setItem(KEY_CHATS, JSON.stringify(chats));
-    aggiornaMenuChat();
+  function aggiornaListaChat() {
+    $("listaChat").replaceChildren(...chats.map((c) => new Option(c.titolo, c.id)));
+    $("listaChat").value = idAttiva;
   }
 
-  function aggiornaMenuChat() {
-    const sel = document.getElementById("selectChat");
-    sel.innerHTML = "";
-    const chiavi = Object.keys(chats).sort(function(a, b) { return Number(b) - Number(a); });
-    for (let i = 0; i < chiavi.length; i++) {
-      const id = chiavi.at(i);
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = chats[id].titolo || "Nuova chat";
-      if (id === chatCorrenteId) opt.selected = true;
-      sel.appendChild(opt);
+  function impostaTutor(valore) {
+    tutor = valore;
+    scrivi(CHIAVI.tutor, String(valore));
+    $("tutor").textContent = valore ? "Tutor: ON" : "Tutor: OFF";
+    $("tutor").setAttribute("aria-pressed", String(valore));
+    $("tutor").classList.toggle("attivo", valore);
+  }
+
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const TAG_PERMESSI = new Set("A P BR HR STRONG B EM I DEL S CODE PRE BLOCKQUOTE UL OL LI H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD SUP SUB".split(" "));
+
+  function pulisciNodo(nodo) {
+    Array.from(nodo.childNodes).forEach((figlio) => {
+      if (figlio.nodeType === Node.TEXT_NODE) return;
+      if (figlio.nodeType !== Node.ELEMENT_NODE || /^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|MATH|TEMPLATE)$/i.test(figlio.tagName)) {
+        figlio.remove();
+        return;
+      }
+      pulisciNodo(figlio);
+      if (!TAG_PERMESSI.has(figlio.tagName)) {
+        figlio.replaceWith(...figlio.childNodes);
+        return;
+      }
+      Array.from(figlio.attributes).forEach((attr) => {
+        const linkSicuro = figlio.tagName === "A" && attr.name === "href" && /^(https?:|mailto:)/i.test(attr.value.trim());
+        const inizioLista = figlio.tagName === "OL" && attr.name === "start";
+        if (!linkSicuro && !inizioLista) figlio.removeAttribute(attr.name);
+      });
+      if (figlio.tagName === "A") {
+        figlio.target = "_blank";
+        figlio.rel = "noopener noreferrer";
+      }
+    });
+  }
+
+  function markdown(testo) {
+    if (!window.marked) return "<p>" + escapeHtml(testo).replace(/\n/g, "<br>") + "</p>";
+    const documento = new DOMParser().parseFromString(window.marked.parse(testo, { gfm: true, breaks: true }), "text/html");
+    pulisciNodo(documento.body);
+    return documento.body.innerHTML;
+  }
+
+  function analizzaPdf(testo, completo) {
+    const documenti = [];
+    const regex = /\[CREA_PDF:\s*([^\]\n]+?)\s*\]([\s\S]*?)\[\/CREA_PDF\]/g;
+    let trovato;
+    let fine = 0;
+    while ((trovato = regex.exec(testo)) !== null) {
+      documenti.push({ titolo: trovato[1], contenuto: trovato[2].trim() });
+      fine = regex.lastIndex;
+    }
+    if (completo) {
+      const aperto = /\[CREA_PDF:\s*([^\]\n]+?)\s*\]([\s\S]*)$/.exec(testo.slice(fine));
+      if (aperto && aperto[2].trim()) documenti.push({ titolo: aperto[1], contenuto: aperto[2].trim() });
+    }
+    let visibile = testo
+      .replace(/\[CREA_PDF:[^\]\n]*\]/g, "\n\n")
+      .replace(/\[\/CREA_PDF\]/g, "\n\n");
+    if (!completo) {
+      const inizio = visibile.lastIndexOf("[");
+      if (inizio !== -1) {
+        const coda = visibile.slice(inizio);
+        if ("[CREA_PDF:".startsWith(coda) || "[/CREA_PDF]".startsWith(coda) || /^\[CREA_PDF:[^\]\n]*$/.test(coda)) {
+          visibile = visibile.slice(0, inizio);
+        }
+      }
+    }
+    return { visibile: visibile.trim(), documenti };
+  }
+
+  function pulsante(testo, azione, classe) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = testo;
+    if (classe) b.className = classe;
+    b.addEventListener("click", () => azione(b));
+    return b;
+  }
+
+  function riempiRiga(riga, messaggio, completo) {
+    riga.className = "riga " + (messaggio.role === "user" ? "utente" : "assistente");
+    riga.replaceChildren();
+    const bolla = document.createElement("div");
+    bolla.className = "bolla" + (messaggio.errore ? " errore" : "");
+    riga.appendChild(bolla);
+
+    if (messaggio.role === "user") {
+      if (messaggio.miniatura) {
+        const img = document.createElement("img");
+        img.className = "miniatura";
+        img.src = messaggio.miniatura;
+        img.alt = "Foto allegata";
+        bolla.appendChild(img);
+      }
+      if (messaggio.allegato) {
+        const etichetta = document.createElement("div");
+        etichetta.className = "etichetta";
+        etichetta.textContent = "📎 " + messaggio.allegato;
+        bolla.appendChild(etichetta);
+      }
+      bolla.appendChild(document.createTextNode(messaggio.content));
+      return;
+    }
+
+    if (!messaggio.content) {
+      bolla.innerHTML = '<span class="puntini" aria-label="Sto elaborando"></span>';
+      return;
+    }
+    const { visibile, documenti } = analizzaPdf(messaggio.content, completo);
+    bolla.innerHTML = markdown(visibile);
+    if (messaggio.errore) return;
+
+    const azioni = document.createElement("div");
+    azioni.className = "azioni";
+    documenti.forEach((d) => {
+      const nome = nomeFile(d.titolo);
+      azioni.appendChild(pulsante("Scarica PDF: " + nome, () => generaPdf(d.titolo, [{ testo: d.contenuto }], nome), "scarica"));
+    });
+    if (completo) {
+      azioni.appendChild(pulsante("Ascolta", (b) => ascolta(visibile, b)));
+      azioni.appendChild(pulsante("Copia", (b) => copia(visibile, b)));
+    }
+    if (azioni.childElementCount) riga.appendChild(azioni);
+  }
+
+  function disegnaChat() {
+    fermaVoce();
+    const contenitore = $("messaggi");
+    contenitore.replaceChildren();
+    const chat = chatAttiva();
+    if (!chat.messaggi.length) {
+      const benvenuto = document.createElement("div");
+      benvenuto.className = "benvenuto";
+      benvenuto.innerHTML = "<strong>Ciao, sono J.A.R.V.I.S.</strong>Scrivi un messaggio, allega un file o usa i pulsanti rapidi.";
+      contenitore.appendChild(benvenuto);
+      return;
+    }
+    chat.messaggi.forEach((m) => {
+      const riga = document.createElement("div");
+      riempiRiga(riga, m, true);
+      contenitore.appendChild(riga);
+    });
+    scendi();
+  }
+
+  const scendi = () => { $("scorri").scrollTop = $("scorri").scrollHeight; };
+  const vicinoAlFondo = () => $("scorri").scrollHeight - $("scorri").scrollTop - $("scorri").clientHeight < 100;
+
+  function aggiornaStato() {
+    const occupato = Boolean(generazione) || caricamento;
+    $("invia").textContent = generazione ? "Stop" : "Invia";
+    $("invia").disabled = caricamento;
+    ["listaChat", "nuovaChat", "allega", "rimuovi", "chipInterrogazione", "chipNotizie", "chipRiassunto"].forEach((id) => {
+      $(id).disabled = occupato;
+    });
+    $("stato").classList.toggle("occupato", occupato);
+  }
+
+  function richiediPassword(messaggio) {
+    $("errorePassword").textContent = messaggio || "";
+    $("password").value = "";
+    $("modalePassword").hidden = false;
+    $("password").focus();
+  }
+
+  function accessoScaduto() {
+    try { localStorage.removeItem(CHIAVI.password); } catch (e) { avvisa("Impossibile cancellare la password salvata."); }
+    richiediPassword("Password non valida, inseriscila di nuovo.");
+  }
+
+  async function invia(testoForzato) {
+    if (generazione || caricamento) return;
+    if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) {
+      richiediPassword();
+      return;
+    }
+    const chat = chatAttiva();
+    const allegato = allegati.get(chat.id);
+    let testo = (testoForzato || $("testo").value).trim();
+    const immagine = allegato && allegato.tipo === "immagine" ? allegato.dati : "";
+    const pdfTesto = allegato && allegato.tipo === "pdf" ? allegato.dati : "";
+    if (!testo && !allegato) return;
+    if (!testo) testo = immagine ? "Analizza l'immagine allegata." : "Riassumi il documento allegato.";
+
+    fermaDettatura();
+    fermaVoce();
+
+    const domanda = { role: "user", content: testo };
+    if (allegato && !allegato.mostrato) {
+      domanda.allegato = allegato.nome;
+      if (immagine) domanda.miniatura = allegato.miniatura;
+      allegato.mostrato = true;
+    }
+    if (!chat.messaggi.length) {
+      chat.titolo = testo.length > 32 ? testo.slice(0, 32) + "…" : testo;
+    }
+    chat.messaggi.push(domanda);
+
+    const cronologia = chat.messaggi
+      .filter((m) => !m.errore)
+      .slice(-MAX_CRONOLOGIA)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    const risposta = { role: "assistant", content: "" };
+    chat.messaggi.push(risposta);
+    salvaChat();
+    aggiornaListaChat();
+    if (!testoForzato) {
+      $("testo").value = "";
+      adattaAltezza();
+    }
+    if (immagine) {
+      allegati.delete(chat.id);
+      mostraAllegato();
+    }
+    disegnaChat();
+    const riga = $("messaggi").lastElementChild;
+    riempiRiga(riga, risposta, false);
+
+    generazione = new AbortController();
+    aggiornaStato();
+    $("stato").classList.remove("errore");
+
+    let inAttesa = false;
+    let terminato = false;
+    const ridisegna = () => {
+      inAttesa = false;
+      if (terminato) return;
+      const segui = vicinoAlFondo();
+      riempiRiga(riga, risposta, false);
+      if (segui) scendi();
+    };
+    let messaggioErrore = "";
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: generazione.signal,
+        body: JSON.stringify({
+          password: leggi(CHIAVI.password, ""),
+          cronologia: cronologia,
+          modello: $("modello").value,
+          appunti: leggi(CHIAVI.appunti, ""),
+          pdf_testo: pdfTesto,
+          immagine: immagine,
+          tutor: tutor
+        })
+      });
+      if (res.status === 401) {
+        accessoScaduto();
+        throw new Error("Accesso non autorizzato.");
+      }
+      if (!res.ok || !res.body) throw new Error("Errore del server (" + res.status + ").");
+
+      const lettore = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { value, done } = await lettore.read();
+        if (done) break;
+        risposta.content += decoder.decode(value, { stream: true });
+        if (!inAttesa) {
+          inAttesa = true;
+          requestAnimationFrame(ridisegna);
+        }
+      }
+      risposta.content += decoder.decode();
+      if (!risposta.content.trim()) throw new Error("Risposta vuota dal server.");
+    } catch (e) {
+      if (e.name === "AbortError") {
+        if (!risposta.content) {
+          risposta.content = "Risposta interrotta.";
+          risposta.errore = true;
+        }
+      } else {
+        messaggioErrore = e instanceof TypeError ? "Connessione non riuscita o interrotta." : e.message;
+        $("stato").classList.add("errore");
+      }
+    }
+
+    terminato = true;
+    if (messaggioErrore) {
+      if (risposta.content.trim()) {
+        risposta.content += "\n\n*" + messaggioErrore + "*";
+      } else {
+        risposta.content = messaggioErrore;
+        risposta.errore = true;
+      }
+    }
+    const segui = vicinoAlFondo();
+    riempiRiga(riga, risposta, true);
+    if (segui) scendi();
+    generazione = null;
+    salvaChat();
+    aggiornaStato();
+  }
+
+  function adattaAltezza() {
+    const campo = $("testo");
+    campo.style.height = "46px";
+    if (campo.value) campo.style.height = Math.min(campo.scrollHeight + 2, 140) + "px";
+  }
+
+  function mostraAllegato() {
+    const allegato = allegati.get(idAttiva);
+    $("anteprima").hidden = !allegato;
+    if (!allegato) return;
+    const foto = allegato.tipo === "immagine";
+    $("anteprimaImg").hidden = !foto;
+    if (foto) $("anteprimaImg").src = allegato.dati;
+    $("anteprimaNome").textContent = (foto ? "Foto: " : "PDF: ") + allegato.nome;
+  }
+
+  function ridimensiona(file) {
+    return new Promise((risolvi, rifiuta) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const disegna = (lato) => {
+          const scala = Math.min(1, lato / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scala));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scala));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/jpeg", 0.7);
+        };
+        const risultato = { dati: disegna(768), miniatura: disegna(220) };
+        URL.revokeObjectURL(url);
+        risolvi(risultato);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        rifiuta(new Error("Immagine non leggibile."));
+      };
+      img.src = url;
+    });
+  }
+
+  async function allegaFile(file) {
+    const chatId = idAttiva;
+    const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!pdf && !file.type.startsWith("image/")) {
+      avvisa("Puoi allegare solo PDF o immagini.");
+      return;
+    }
+    if (pdf && RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) {
+      richiediPassword();
+      return;
+    }
+    caricamento = true;
+    aggiornaStato();
+    avvisa(pdf ? "Leggo il PDF..." : "Preparo l'immagine...");
+    try {
+      if (pdf) {
+        const dati = new FormData();
+        dati.append("file", file);
+        const res = await fetch("/estrai-pdf", {
+          method: "POST",
+          headers: { "X-App-Password": leggi(CHIAVI.password, "") },
+          body: dati
+        });
+        if (res.status === 401) {
+          accessoScaduto();
+          return;
+        }
+        if (!res.ok) throw new Error("Lettura del PDF fallita (" + res.status + ").");
+        const json = await res.json();
+        if (!json.testo || !json.testo.trim()) throw new Error("Nel PDF non c'è testo estraibile (forse è una scansione).");
+        allegati.set(chatId, { tipo: "pdf", nome: json.nome || file.name, dati: json.testo });
+      } else {
+        const foto = await ridimensiona(file);
+        allegati.set(chatId, { tipo: "immagine", nome: file.name || "foto.jpg", dati: foto.dati, miniatura: foto.miniatura });
+      }
+      avvisa("Allegato pronto.");
+    } catch (e) {
+      avvisa(e instanceof TypeError ? "Connessione non riuscita." : e.message);
+    } finally {
+      caricamento = false;
+      aggiornaStato();
+      mostraAllegato();
     }
   }
 
-  function nuovaChat() {
-    const id = String(Date.now());
-    const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-    chats[id] = { titolo: "Chat " + ora, messaggi: new Array() };
-    chatCorrenteId = id;
-    salvaStorage();
-    renderChat();
+  function nomeFile(titolo) {
+    const pulito = titolo.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80);
+    return (pulito || "Documento") + ".pdf";
   }
 
-  function renderChat() {
-    const box = document.getElementById("chat");
-    box.innerHTML = "";
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
-if (msgs.length === 0) {
-box.innerHTML = 'J.A.R.V.I.S. CloudRicerca Web live, Calcolatrice Python, Comandi Vocali, Modalita Tutor e generazione PDF.';
-return;
-}
-for (let i = 0; i < msgs.length; i++) {
-const m = msgs.at(i);
-creaBollaDOM(m.role === "user" ? "utente" : "ia", m.role === "user" ? "Tu" : "J.A.R.V.I.S.", m.content);
-}
-}
-function creaBollaDOM(classe, autore, testo) {
-const box = document.getElementById("chat");
-const w = box.querySelector(".welcome");
-if (w) w.remove();
-const wrap = document.createElement("div");
-wrap.className = "wrap " + classe;
-const aut = document.createElement("div");
-aut.className = "autore";
-aut.textContent = autore;
-const msg = document.createElement("div");
-msg.className = "msg";
-wrap.appendChild(aut);
-wrap.appendChild(msg);
-if (classe === "ia") {
-aggiornaContenutoIA(msg, wrap, testo);
-const acts = document.createElement("div");
-acts.className = "msg-actions";
-const btnCopia = document.createElement("button");
-btnCopia.className = "mini-btn";
-btnCopia.type = "button";
-btnCopia.textContent = "Copia";
-btnCopia.addEventListener("click", function() {
-navigator.clipboard.writeText(msg.innerText);
-btnCopia.textContent = "Copiato!";
-setTimeout(function() { btnCopia.textContent = "Copia"; }, 1500);
+  function testoPerPdf(s) {
+    return s
+      .replace(/[\u2018\u2019\u02BC]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2010-\u2015\u2212]/g, "-")
+      .replace(/\u2026/g, "...")
+      .replace(/\u2022/g, "-")
+      .replace(/\u20AC/g, "EUR")
+      .replace(/\u2192/g, "->")
+      .replace(/\u2190/g, "<-")
+      .replace(/\u2264/g, "<=")
+      .replace(/\u2265/g, ">=")
+      .replace(/\u2260/g, "!=")
+      .replace(/[\u00A0\u2000-\u200A\u202F]/g, " ")
+      .replace(/\t/g, "    ")
+      .replace(/[^\n\x20-\x7E\xA1-\xFF]/g, "");
+  }
+
+  function generaPdf(titolo, sezioni, nome) {
+    if (!window.jspdf) {
+      avvisa("Libreria PDF non caricata: controlla la connessione e ricarica.");
+      return;
+    }
+    const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const margine = 18;
+    const larghezza = doc.internal.pageSize.getWidth() - margine * 2;
+    const limite = doc.internal.pageSize.getHeight() - margine;
+    let y = margine;
+
+    function paragrafo(testo, opzioni) {
+      const o = Object.assign({ dimensione: 11, stile: "normal", font: "helvetica", rientro: 0, colore: [20, 20, 20], dopo: 1.5 }, opzioni);
+      doc.setFont(o.font, o.stile);
+      doc.setFontSize(o.dimensione);
+      doc.setTextColor(...o.colore);
+      const interlinea = o.dimensione * 0.48;
+      doc.splitTextToSize(testo, larghezza - o.rientro).forEach((riga) => {
+        if (y + interlinea > limite) {
+          doc.addPage();
+          y = margine;
+        }
+        doc.text(riga, margine + o.rientro, y, { baseline: "top" });
+        y += interlinea;
+      });
+      y += o.dopo;
+    }
+
+    const inLinea = (s) => s
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/__(.+?)__/g, "$1")
+      .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?![*\w])/g, "$1$2")
+      .replace(/~~(.+?)~~/g, "$1")
+      .replace(/`([^`]+)`/g, "$1");
+
+    paragrafo(testoPerPdf(titolo.replace(/_/g, " ")), { dimensione: 18, stile: "bold", colore: [3, 105, 161], dopo: 5 });
+
+    sezioni.forEach((sezione) => {
+      if (sezione.intestazione) {
+        y += 3;
+        paragrafo(sezione.intestazione, { dimensione: 12, stile: "bold", colore: [3, 105, 161] });
+      }
+      let inCodice = false;
+      testoPerPdf(sezione.testo).split("\n").forEach((riga) => {
+        if (/^\s*```/.test(riga)) {
+          inCodice = !inCodice;
+          y += 1.5;
+          return;
+        }
+        if (inCodice) {
+          paragrafo(riga || " ", { font: "courier", dimensione: 9.5, rientro: 4, dopo: 0 });
+          return;
+        }
+        const pulita = riga.trim();
+        if (!pulita) {
+          y += 2.5;
+          return;
+        }
+        if (/^\|?[\s:|-]+\|[\s:|-]*$/.test(pulita)) return;
+        let m;
+        if ((m = /^(#{1,6})\s+(.*)$/.exec(pulita))) {
+          y += 2;
+          paragrafo(inLinea(m[2]), { dimensione: m[1].length === 1 ? 15 : 13, stile: "bold" });
+        } else if (/^([-*_])\1{2,}$/.test(pulita)) {
+          y += 3;
+        } else if (/^\|.*\|$/.test(pulita)) {
+          paragrafo(pulita.slice(1, -1).split("|").map((c) => inLinea(c.trim())).join("  |  "), { dimensione: 10 });
+        } else if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(riga))) {
+          const segno = /\d/.test(m[2]) ? m[2] : "-";
+          paragrafo(segno + " " + inLinea(m[3]), { rientro: 4 + Math.min(m[1].length, 8) * 1.5 });
+        } else {
+          paragrafo(inLinea(pulita.replace(/^>\s?/, "")));
+        }
+      });
+    });
+
+    const pagine = doc.getNumberOfPages();
+    for (let i = 1; i <= pagine; i++) {
+      doc.setPage(i);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(120, 120, 120);
+      doc.text("J.A.R.V.I.S. Cloud - pagina " + i + " di " + pagine, doc.internal.pageSize.getWidth() / 2, doc.internal.pageSize.getHeight() - 8, { align: "center" });
+    }
+    doc.save(nome);
+  }
+
+  function esportaConversazione() {
+    const chat = chatAttiva();
+    const messaggi = chat.messaggi.filter((m) => !m.errore && m.content);
+    if (!messaggi.length) {
+      avvisa("La chat è vuota: niente da esportare.");
+      return;
+    }
+    const sezioni = messaggi.map((m) => ({
+      intestazione: m.role === "user" ? "Tu" : "J.A.R.V.I.S.",
+      testo: (m.allegato ? "Allegato: " + m.allegato + "\n" : "") + analizzaPdf(m.content, true).visibile
+    }));
+    generaPdf(chat.titolo, sezioni, nomeFile(chat.titolo));
+  }
+
+  let pulsanteVoce = null;
+  function fermaVoce() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (pulsanteVoce) pulsanteVoce.textContent = "Ascolta";
+    pulsanteVoce = null;
+  }
+
+  function ascolta(testo, bottone) {
+    if (!window.speechSynthesis) {
+      avvisa("Sintesi vocale non supportata da questo browser.");
+      return;
+    }
+    const eraAttivo = pulsanteVoce === bottone;
+    fermaVoce();
+    if (eraAttivo) return;
+    const parlato = testo
+      .replace(/```[\s\S]*?```/g, " blocco di codice. ")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[*_#`|>~]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const pezzi = parlato.match(/.{1,220}(?:[.!?;:](?=\s|$)|\s|$)|.{1,220}/g) || [];
+    if (!pezzi.length) return;
+    const voce = window.speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith("it"));
+    pulsanteVoce = bottone;
+    bottone.textContent = "Ferma";
+    pezzi.forEach((pezzo, i) => {
+      const frase = new SpeechSynthesisUtterance(pezzo.trim());
+      frase.lang = "it-IT";
+      if (voce) frase.voice = voce;
+      if (i === pezzi.length - 1) {
+        frase.onend = () => {
+          if (pulsanteVoce === bottone) {
+            bottone.textContent = "Ascolta";
+            pulsanteVoce = null;
+          }
+        };
+      }
+      window.speechSynthesis.speak(frase);
+    });
+  }
+
+  async function copia(testo, bottone) {
+    let riuscito = false;
+    try {
+      await navigator.clipboard.writeText(testo);
+      riuscito = true;
+    } catch (e) {
+      const area = document.createElement("textarea");
+      area.value = testo;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      area.setSelectionRange(0, testo.length);
+      riuscito = document.execCommand("copy");
+      area.remove();
+    }
+    bottone.textContent = riuscito ? "Copiato ✓" : "Non copiato";
+    setTimeout(() => { bottone.textContent = "Copia"; }, 1500);
+  }
+
+  let riconoscitore = null;
+  function fermaDettatura() {
+    if (!riconoscitore) return;
+    const attuale = riconoscitore;
+    riconoscitore = null;
+    attuale.onresult = null;
+    attuale.abort();
+    $("microfono").classList.remove("ascolto");
+  }
+
+  function alternaDettatura() {
+    if (riconoscitore) {
+      riconoscitore.stop();
+      return;
+    }
+    if (!Riconoscimento) {
+      avvisa("Dettatura non supportata: usa Safari, Chrome o Edge.");
+      return;
+    }
+    fermaVoce();
+    const attuale = new Riconoscimento();
+    attuale.lang = "it-IT";
+    attuale.interimResults = true;
+    attuale.continuous = false;
+    const base = $("testo").value.trim();
+    attuale.onresult = (evento) => {
+      const dettato = Array.from(evento.results).map((r) => r[0].transcript).join("");
+      $("testo").value = (base ? base + " " : "") + dettato;
+      adattaAltezza();
+    };
+    attuale.onerror = (evento) => {
+      if (evento.error === "not-allowed" || evento.error === "service-not-allowed") {
+        avvisa("Consenti microfono e dettatura nelle impostazioni del dispositivo.");
+      } else if (evento.error !== "aborted") {
+        avvisa("Dettatura non riuscita: " + evento.error);
+      }
+    };
+    attuale.onend = () => {
+      if (riconoscitore === attuale) riconoscitore = null;
+      $("microfono").classList.remove("ascolto");
+    };
+    try {
+      attuale.start();
+      riconoscitore = attuale;
+      $("microfono").classList.add("ascolto");
+    } catch (e) {
+      avvisa("Impossibile avviare il microfono.");
+    }
+  }
+
+  $("formPassword").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const password = $("password").value;
+    if (!password) return;
+    $("entra").disabled = true;
+    $("errorePassword").textContent = "";
+    try {
+      const res = await fetch("/verifica-accesso", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: password })
+      });
+      const json = res.ok ? await res.json() : null;
+      if (json && json.ok) {
+        if (scrivi(CHIAVI.password, password)) $("modalePassword").hidden = true;
+      } else {
+        $("errorePassword").textContent = res.status === 401 ? "Password errata." : "Errore del server (" + res.status + ").";
+      }
+    } catch (e) {
+      $("errorePassword").textContent = "Connessione non riuscita, riprova.";
+    } finally {
+      $("entra").disabled = false;
+    }
+  });
+
+  $("invia").addEventListener("click", () => {
+    if (generazione) generazione.abort();
+    else invia();
+  });
+  $("testo").addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && !evento.shiftKey && !evento.isComposing) {
+      evento.preventDefault();
+      invia();
+    }
+  });
+  $("testo").addEventListener("input", adattaAltezza);
+  $("listaChat").addEventListener("change", () => {
+    fermaDettatura();
+    idAttiva = $("listaChat").value;
+    salvaChat();
+    disegnaChat();
+    mostraAllegato();
+  });
+  $("nuovaChat").addEventListener("click", () => {
+    fermaDettatura();
+    creaChat();
+  });
+  $("modello").addEventListener("change", () => scrivi(CHIAVI.modello, $("modello").value));
+  $("tutor").addEventListener("click", () => impostaTutor(!tutor));
+
+  $("apriAppunti").addEventListener("click", () => {
+    $("appunti").value = leggi(CHIAVI.appunti, "");
+    $("modaleAppunti").hidden = false;
+  });
+  $("chiudiAppunti").addEventListener("click", () => { $("modaleAppunti").hidden = true; });
+  $("salvaAppunti").addEventListener("click", () => {
+    if (scrivi(CHIAVI.appunti, $("appunti").value)) {
+      $("modaleAppunti").hidden = true;
+      avvisa("Appunti salvati.");
+    }
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") $("modaleAppunti").hidden = true;
+  });
+
+  $("esportaPdf").addEventListener("click", esportaConversazione);
+  $("allega").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", () => {
+    const file = $("file").files[0];
+    $("file").value = "";
+    if (file) allegaFile(file);
+  });
+  $("rimuovi").addEventListener("click", () => {
+    allegati.delete(idAttiva);
+    mostraAllegato();
+  });
+  $("microfono").addEventListener("click", alternaDettatura);
+
+  $("chipInterrogazione").addEventListener("click", () => {
+    impostaTutor(true);
+    invia("Avvia un'interrogazione di 5 domande sull'argomento dei miei appunti, del documento allegato o di questa chat (se non ce n'è nessuno, chiedimi prima l'argomento). Fammi una sola domanda alla volta, aspetta la mia risposta, correggila e poi passa alla successiva. Inizia con la domanda 1/5.");
+  });
+  $("chipNotizie").addEventListener("click", () => invia("Cerca sul web le ultime notizie di tecnologia di oggi"));
+  $("chipRiassunto").addEventListener("click", () => invia("Fammi un PDF con il riassunto schematico dei miei appunti"));
+
+  if (window.visualViewport) {
+    const vista = window.visualViewport;
+    const adattaVista = () => {
+      if (Math.abs(vista.scale - 1) > 0.01) return;
+      const segui = vicinoAlFondo();
+      document.documentElement.style.setProperty("--app-h", vista.height + "px");
+      window.scrollTo(0, 0);
+      if (segui) scendi();
+    };
+    vista.addEventListener("resize", adattaVista);
+    vista.addEventListener("scroll", () => { if (vista.scale <= 1.01) window.scrollTo(0, 0); });
+    adattaVista();
+  }
+
+  if (window.marked) window.marked.use({ async: false });
+  $("modello").value = leggi(CHIAVI.modello, "openai/gpt-oss-20b");
+  if (!$("modello").value) $("modello").value = "openai/gpt-oss-20b";
+  impostaTutor(tutor);
+  if (!chatAttiva()) {
+    if (chats.length) idAttiva = chats[0].id;
+    else creaChat();
+  }
+  aggiornaListaChat();
+  disegnaChat();
+  aggiornaStato();
+  if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
 });
-const btnVoce = document.createElement("button");
-btnVoce.className = "mini-btn";
-btnVoce.type = "button";
-btnVoce.textContent = "Ascolta";
-btnVoce.addEventListener("click", function() {
-if (!window.speechSynthesis) return;
-window.speechSynthesis.cancel();
-const frase = new SpeechSynthesisUtterance(msg.innerText);
-frase.lang = "it-IT";
-frase.rate = 1.05;
-window.speechSynthesis.speak(frase);
-});
-acts.appendChild(btnCopia);
-acts.appendChild(btnVoce);
-wrap.appendChild(acts);
-} else {
-msg.textContent = testo;
-}
-box.appendChild(wrap);
-box.scrollTop = box.scrollHeight;
-return { msg: msg, wrap: wrap };
-}
-function aggiornaContenutoIA(msgDiv, wrapDiv, testoGrezzo) {
-const startTag = "[CREA_PDF:";
-const endTag = "[/CREA_PDF]";
-const idxStart = testoGrezzo.indexOf(startTag);
-const idxEnd = testoGrezzo.indexOf(endTag);
-let titoloDoc = "";
-let contenutoDoc = "";
-let testoVisibile = testoGrezzo;
-if (idxStart !== -1) {
-const idxClose = testoGrezzo.indexOf("]", idxStart);
-if (idxClose !== -1) {
-titoloDoc = testoGrezzo.slice(idxStart + startTag.length, idxClose).trim();
-if (idxEnd !== -1 && idxEnd > idxClose) {
-contenutoDoc = testoGrezzo.slice(idxClose + 1, idxEnd).trim();
-testoVisibile = (testoGrezzo.slice(0, idxStart) + testoGrezzo.slice(idxEnd + endTag.length)).trim();
-} else {
-testoVisibile = testoGrezzo.slice(0, idxStart).trim() + "\n\nGenerazione documento PDF in corso...";
-}
-}
-}
-msgDiv.innerHTML = (typeof marked !== "undefined") ? marked.parse(testoVisibile) : testoVisibile;
-if (contenutoDoc && !wrapDiv.querySelector(".btn-pdf-gen")) {
-const nomeFinale = titoloDoc || "Documento_JARVIS";
-const btnPdf = document.createElement("button");
-btnPdf.className = "btn-pdf-gen";
-btnPdf.type = "button";
-btnPdf.textContent = "Scarica PDF: " + nomeFinale + ".pdf";
-btnPdf.addEventListener("click", function() {
-generaPdfDaTesto(nomeFinale, contenutoDoc);
-});
-wrapDiv.appendChild(btnPdf);
-}
-}
-function generaPdfDaTesto(titolo, testo) {
-if (!window.jspdf) {
-alert("Libreria PDF in caricamento, riprova tra 2 secondi.");
-return;
-}
-const jsPDF = window.jspdf.jsPDF;
-const doc = new jsPDF({ unit: "mm", format: "a4" });
-doc.setFontSize(16);
-doc.text(titolo, 15, 20);
-doc.setFontSize(11);
-const righe = doc.splitTextToSize(testo, 180);
-let y = 32;
-for (let i = 0; i < righe.length; i++) {
-if (y > 280) {
-doc.addPage();
-y = 20;
-}
-doc.text(righe.at(i), 15, y);
-y += 6;
-}
-doc.save(titolo.replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf");
-}
-function rimuoviAllegato() {
-allegatoPdfTesto = "";
-allegatoImmagineB64 = "";
-document.getElementById("allegatoBar").classList.remove("attivo");
-}
-function usaPrompt(t) {
-document.getElementById("inputMsg").value = t;
-invia();
-}
-async function invia() {
-if (!chatCorrenteId || !chats[chatCorrenteId]) {
-nuovaChat();
-}
-const input = document.getElementById("inputMsg");
-const testo = input.value.trim();
-if (!testo && !allegatoImmagineB64 && !allegatoPdfTesto) return;
-const domandaFinale = testo || (allegatoImmagineB64 ? "Analizza questa immagine." : "Riassumi questo documento PDF.");
-const chatObj = chats[chatCorrenteId];
-if (chatObj.messaggi.length === 0) {
-chatObj.titolo = domandaFinale.slice(0, 24) + (domandaFinale.length > 24 ? "..." : "");
-}
-const labelUtente = domandaFinale + (allegatoImmagineB64 ? " [Foto allegata]" : allegatoPdfTesto ? " [PDF allegato]" : "");
-chatObj.messaggi.push({ role: "user", content: domandaFinale });
-creaBollaDOM("utente", "Tu", labelUtente);
-input.value = "";
-const imgDaInviare = allegatoImmagineB64;
-const pdfDaInviare = allegatoPdfTesto;
-rimuoviAllegato();
-const bollaObj = creaBollaDOM("ia", "J.A.R.V.I.S.", "Elaborazione...");
-const box = document.getElementById("chat");
-try {
-const res = await fetch("/chat", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-password: localStorage.getItem(KEY_PWD) || "",
-cronologia: chatObj.messaggi,
-modello: document.getElementById("selectModello").value,
-appunti: localStorage.getItem(KEY_APPUNTI) || "",
-pdf_testo: pdfDaInviare,
-immagine: imgDaInviare,
-tutor: modoTutor
-})
-});
-if (res.status === 401) {
-localStorage.removeItem(KEY_PWD);
-document.getElementById("modaleLogin").classList.add("attiva");
-bollaObj.msg.textContent = "Password richiesta o errata.";
-return;
-}
-const reader = res.body.getReader();
-const decoder = new TextDecoder();
-let testoCompleto = "";
-while (true) {
-const { done, value } = await reader.read();
-if (done) break;
-testoCompleto += decoder.decode(value, { stream: true });
-aggiornaContenutoIA(bollaObj.msg, bollaObj.wrap, testoCompleto);
-box.scrollTop = box.scrollHeight;
-}
-chatObj.messaggi.push({ role: "assistant", content: testoCompleto });
-salvaStorage();
-} catch (e) {
-bollaObj.msg.textContent = "Errore di connessione con il server.";
-}
-}
-document.getElementById("btnInvia").addEventListener("click", invia);
-document.getElementById("inputMsg").addEventListener("keydown", function(e) {
-if (e.key === "Enter" || e.keyCode === 13) {
-e.preventDefault();
-invia();
-}
-});
-document.getElementById("selectChat").addEventListener("change", function(e) {
-chatCorrenteId = e.target.value;
-renderChat();
-});
-document.getElementById("btnNuovaChat").addEventListener("click", nuovaChat);
-document.getElementById("btnTutor").addEventListener("click", function() {
-modoTutor = !modoTutor;
-this.textContent = modoTutor ? "Tutor: ON" : "Tutor: OFF";
-this.classList.toggle("attivo", modoTutor);
-});
-document.getElementById("btnAppunti").addEventListener("click", function() {
-document.getElementById("testoAppunti").value = localStorage.getItem(KEY_APPUNTI) || "";
-document.getElementById("modaleAppunti").classList.add("attiva");
-});
-document.getElementById("btnChiudiAppunti").addEventListener("click", function() {
-document.getElementById("modaleAppunti").classList.remove("attiva");
-});
-document.getElementById("btnSalvaAppunti").addEventListener("click", function() {
-localStorage.setItem(KEY_APPUNTI, document.getElementById("testoAppunti").value);
-document.getElementById("modaleAppunti").classList.remove("attiva");
-});
-document.getElementById("btnEsportaPdf").addEventListener("click", function() {
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
-if (msgs.length === 0) {
-alert("La chat attuale e vuota!");
-return;
-}
-let testoTotale = "";
-for (let i = 0; i < msgs.length; i++) {
-const m = msgs.at(i);
-testoTotale += (m.role === "user" ? "TU:\n" : "J.A.R.V.I.S.:\n") + m.content + "\n\n----------------------------------------\n\n";
-}
-generaPdfDaTesto("Conversazione_JARVIS", testoTotale);
-});
-document.getElementById("chipInterrogazione").addEventListener("click", function() {
-if (!modoTutor) {
-modoTutor = true;
-const btnT = document.getElementById("btnTutor");
-btnT.textContent = "Tutor: ON";
-btnT.classList.add("attivo");
-}
-usaPrompt("Inizia l'interrogazione (domanda 1/5) sui miei appunti o sul PDF allegato.");
-});
-document.getElementById("chipWeb").addEventListener("click", function() {
-usaPrompt("Cerca sul web le ultime notizie di tecnologia di oggi");
-});
-document.getElementById("chipCreaPdf").addEventListener("click", function() {
-usaPrompt("Fammi un PDF con il riassunto schematico dei miei appunti");
-});
-document.getElementById("btnAllega").addEventListener("click", function() {
-document.getElementById("fileInput").click();
-});
-document.getElementById("btnRimuoviAllegato").addEventListener("click", rimuoviAllegato);
-document.getElementById("fileInput").addEventListener("change", async function(event) {
-const listaFile = event.target.files;
-const file = (listaFile && listaFile.length > 0) ? listaFile.item(0) : null;
-if (!file) return;
-const bar = document.getElementById("allegatoBar");
-const nomeSpan = document.getElementById("allegatoNome");
-if (file.type === "application/pdf") {
-nomeSpan.textContent = "Lettura PDF in corso...";
-bar.classList.add("attivo");
-const formData = new FormData();
-formData.append("file", file);
-const res = await fetch("/estrai-pdf", {
-method: "POST",
-headers: { "X-App-Password": localStorage.getItem(KEY_PWD) || "" },
-body: formData
-});
-const data = await res.json();
-if (data.testo) {
-allegatoPdfTesto = data.testo;
-allegatoImmagineB64 = "";
-nomeSpan.textContent = "PDF caricato: " + file.name;
-} else {
-alert(data.errore || "Errore lettura PDF");
-rimuoviAllegato();
-}
-} else if (file.type.startsWith("image/")) {
-const reader = new FileReader();
-reader.onload = function(e) {
-const img = new Image();
-img.onload = function() {
-const canvas = document.createElement("canvas");
-const maxW = 768;
-const scale = Math.min(1, maxW / img.width);
-canvas.width = img.width * scale;
-canvas.height = img.height * scale;
-canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-allegatoImmagineB64 = canvas.toDataURL("image/jpeg", 0.7);
-allegatoPdfTesto = "";
-nomeSpan.textContent = "Foto pronta: " + file.name;
-bar.classList.add("attivo");
-};
-img.src = e.target.result;
-};
-reader.readAsDataURL(file);
-}
-event.target.value = "";
-});
-document.getElementById("btnMic").addEventListener("click", function() {
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SpeechRec) {
-alert("Riconoscimento vocale non supportato su questo browser.");
-return;
-}
-const btnMic = this;
-if (riconoscimento) {
-riconoscimento.stop();
-riconoscimento = null;
-btnMic.classList.remove("rec");
-return;
-}
-riconoscimento = new SpeechRec();
-riconoscimento.lang = "it-IT";
-riconoscimento.interimResults = false;
-btnMic.classList.add("rec");
-riconoscimento.onresult = function(event) {
-const lista = event.results;
-if (lista && lista.length > 0 && lista.item(0).length > 0) {
-document.getElementById("inputMsg").value = lista.item(0).item(0).transcript;
-}
-};
-riconoscimento.onend = function() {
-btnMic.classList.remove("rec");
-riconoscimento = null;
-};
-riconoscimento.start();
-});
-document.getElementById("btnSblocca").addEventListener("click", async function() {
-const pwd = document.getElementById("inputPwd").value.trim();
-const res = await fetch("/verifica-accesso", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ password: pwd })
-});
-if (res.ok) {
-localStorage.setItem(KEY_PWD, pwd);
-document.getElementById("modaleLogin").classList.remove("attiva");
-} else {
-alert("Password errata!");
-}
-});
-const chiaviEsistenti = Object.keys(chats);
-if (chiaviEsistenti.length === 0) {
-nuovaChat();
-} else {
-chatCorrenteId = chiaviEsistenti.sort(function(a, b) { return Number(b) - Number(a); }).at(0);
-aggiornaMenuChat();
-renderChat();
-}
-});
+</script>
+</body>
+</html>
