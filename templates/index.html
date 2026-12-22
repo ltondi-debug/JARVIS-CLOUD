@@ -163,7 +163,7 @@ document.addEventListener("DOMContentLoaded", function() {
   function nuovaChat() {
     const id = String(Date.now());
     const ora = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-    chats[id] = { titolo: "Chat " + ora, messaggi: [] };
+    chats[id] = { titolo: "Chat " + ora, messaggi: new Array() };
     chatCorrenteId = id;
     salvaStorage();
     renderChat();
@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function() {
   function renderChat() {
     const box = document.getElementById("chat");
     box.innerHTML = "";
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
 if (msgs.length === 0) {
 box.innerHTML = 'J.A.R.V.I.S. CloudRicerca Web live, Calcolatrice Python, Comandi Vocali, Modalita Tutor e generazione PDF.';
 return;
@@ -351,7 +351,6 @@ salvaStorage();
 bollaObj.msg.textContent = "Errore di connessione con il server.";
 }
 }
-// --- Collegamento eventi di tutti i pulsanti ---
 document.getElementById("btnInvia").addEventListener("click", invia);
 document.getElementById("inputMsg").addEventListener("keydown", function(e) {
 if (e.key === "Enter" || e.keyCode === 13) {
@@ -381,7 +380,7 @@ localStorage.setItem(KEY_APPUNTI, document.getElementById("testoAppunti").value)
 document.getElementById("modaleAppunti").classList.remove("attiva");
 });
 document.getElementById("btnEsportaPdf").addEventListener("click", function() {
-const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : [];
+const msgs = (chats[chatCorrenteId] && Array.isArray(chats[chatCorrenteId].messaggi)) ? chats[chatCorrenteId].messaggi : new Array();
 if (msgs.length === 0) {
 alert("La chat attuale e vuota!");
 return;
@@ -510,4 +509,4 @@ chatCorrenteId = chiaviEsistenti.sort(function(a, b) { return Number(b) - Number
 aggiornaMenuChat();
 renderChat();
 }
-})
+});
