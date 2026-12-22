@@ -1,0 +1,5 @@
+﻿APPUNTI DI PROVA - MOTORE A 4 TEMPI E SISTEMI OPERATIVI
+1. Il ciclo Otto a 4 tempi si divide in: Aspirazione, Compressione, Scoppio/Espansione e Scarico.
+2. L'albero a camme gira a metà della velocità dell'albero motore.
+3. In Linux, il comando 'ls' elenca i file nella cartella, 'cd' cambia cartella e 'pwd' mostra il percorso attuale.
+4. SSH (Secure Shell) permette di controllare un server remoto in modo cifrato tramite terminale.

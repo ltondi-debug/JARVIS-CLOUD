@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. — IA Locale</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;background:radial-gradient(circle at top left,#1e1b4b,#0f172a 50%,#020617 100%);color:#f8fafc;display:flex;justify-content:center;align-items:center;padding:16px}
+.box{width:100%;max-width:820px;height:90vh;max-height:760px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.25);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+.top{padding:14px 20px;background:rgba(30,41,59,.7);border-bottom:1px solid rgba(148,163,184,.15);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.led{width:10px;height:10px;background:#34d399;border-radius:50%;box-shadow:0 0 10px #34d399}
+h1{font-size:18px;letter-spacing:1.5px;color:#38bdf8}
+.badge{font-size:11px;background:rgba(56,189,248,.15);color:#7dd3fc;padding:3px 10px;border-radius:20px;border:1px solid rgba(56,189,248,.3)}
+.azioni{display:flex;gap:8px}
+.btn-top{background:#334155;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:7px 12px;border-radius:8px;font-size:12px;cursor:pointer}
+.btn-top:hover{border-color:#38bdf8}
+#chat{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.welcome{text-align:center;margin:auto;color:#94a3b8;max-width:420px;line-height:1.6}
+.welcome h2{color:#e2e8f0;font-size:20px;margin-bottom:6px}
+.wrap{display:flex;flex-direction:column;max-width:82%}
+.wrap.utente{align-self:flex-end;align-items:flex-end}
+.wrap.ia{align-self:flex-start;align-items:flex-start}
+.autore{font-size:11px;color:#94a3b8;margin-bottom:4px}
+.msg{padding:12px 16px;border-radius:14px;line-height:1.55;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word}
+.utente .msg{background:linear-gradient(135deg,#2563eb,#0284c7);color:#fff;border-bottom-right-radius:4px}
+.ia .msg{background:#1e293b;color:#f1f5f9;border:1px solid rgba(148,163,184,.2);border-bottom-left-radius:4px}
+.copia{margin-top:4px;background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer}
+.copia:hover{color:#38bdf8}
+.chips{padding:8px 20px 0;display:flex;gap:8px;overflow-x:auto}
+.chip{background:#1e293b;border:1px solid rgba(56,189,248,.25);color:#bae6fd;padding:6px 12px;border-radius:20px;font-size:12px;cursor:pointer;white-space:nowrap}
+.chip:hover{background:rgba(56,189,248,.2);color:#fff}
+.foot{padding:14px 20px 18px;background:rgba(15,23,42,.9);border-top:1px solid rgba(148,163,184,.12)}
+.barra{display:flex;gap:10px}
+input{flex:1;padding:13px 16px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:#1e293b;color:#fff;font-size:15px;outline:none}
+input:focus{border-color:#38bdf8}
+.invia{padding:0 22px;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <div class="brand">
+      <span class="led"></span>
+      <h1>J.A.R.V.I.S.</h1>
+      <span class="badge">{{ modello }}</span>
+    </div>
+    <div class="azioni">
+      <button class="btn-top" type="button" onclick="salvaChat()">Salva Chat</button>
+      <button class="btn-top" type="button" onclick="resetChat()">Nuova Chat</button>
+    </div>
+  </div>
+  <div id="chat">
+    <div class="welcome" id="welcome">
+      <h2>Sistema Locale Operativo</h2>
+      <p>Motore IA attivo sul tuo PC. Scrivi qui sotto o usa i tasti rapidi per studiare dai tuoi appunti.</p>
+    </div>
+  </div>
+  <div class="chips">
+    <button class="chip" type="button" onclick="usaPrompt('Fammi una domanda sui miei appunti per interrogarmi')">Interrogami sugli appunti</button>
+    <button class="chip" type="button" onclick="usaPrompt('Riassumi in 3 punti i miei appunti')">Riassumi appunti</button>
+    <button class="chip" type="button" onclick="usaPrompt('Spiegami un comando utile di Linux')">Comando Linux</button>
+  </div>
+  <div class="foot">
+    <div class="barra">
+      <input type="text" id="inputMsg" placeholder="Scrivi un messaggio a JARVIS..." onkeydown="if(event.key==='Enter') invia()">
+      <button class="invia" type="button" onclick="invia()">Invia</button>
+    </div>
+  </div>
+</div>
+<script>
+function usaPrompt(t) {
+  document.getElementById("inputMsg").value = t;
+  invia();
+}
+function addMsg(classe, autore, testo) {
+  const w = document.getElementById("welcome");
+  if (w) w.remove();
+  const chat = document.getElementById("chat");
+  const wrap = document.createElement("div");
+  wrap.className = "wrap " + classe;
+  const aut = document.createElement("div");
+  aut.className = "autore";
+  aut.textContent = autore;
+  const msg = document.createElement("div");
+  msg.className = "msg";
+  msg.textContent = testo;
+  wrap.appendChild(aut);
+  wrap.appendChild(msg);
+  if (classe === "ia") {
+    const btn = document.createElement("button");
+    btn.className = "copia";
+    btn.type = "button";
+    btn.textContent = "Copia risposta";
+    btn.onclick = function() {
+      navigator.clipboard.writeText(msg.textContent);
+      btn.textContent = "Copiato!";
+      setTimeout(function() { btn.textContent = "Copia risposta"; }, 1500);
+    };
+    wrap.appendChild(btn);
+  }
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+  return msg;
+}
+async function invia() {
+  const input = document.getElementById("inputMsg");
+  const chat = document.getElementById("chat");
+  const testo = input.value.trim();
+  if (!testo) return;
+  addMsg("utente", "Tu", testo);
+  input.value = "";
+  const bolla = addMsg("ia", "J.A.R.V.I.S.", "Elaborazione...");
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messaggio: testo })
+    });
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    bolla.textContent = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bolla.textContent += decoder.decode(value, { stream: true });
+      chat.scrollTop = chat.scrollHeight;
+    }
+  } catch (e) {
+    bolla.textContent = "Errore di connessione con Python.";
+  }
+}
+async function resetChat() {
+  await fetch("/reset", { method: "POST" });
+  document.getElementById("chat").innerHTML = '<div class="welcome" id="welcome"><h2>Memoria Azzerata</h2><p>Nuova sessione avviata e appunti ricaricati.</p></div>';
+}
+async function salvaChat() {
+  const res = await fetch("/salva", { method: "POST" });
+  const data = await res.json();
+  alert("Chat salvata in Documenti/JARVIS-IA come:\n" + data.file);
+}
+</script>
+</body>
+</html>
