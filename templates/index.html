@@ -275,6 +275,17 @@ footer {
 .scheda label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muto); }
 .scheda select { width: 100%; max-width: none; flex-shrink: 0; }
 .scheda > * { flex-shrink: 0; }
+.scheda label.spunta { flex-direction: row; align-items: center; gap: 10px; min-height: 40px; }
+.scheda label.spunta input { width: 22px; height: 22px; }
+.scheda input[type="range"] { padding: 0; min-height: 36px; accent-color: var(--neon); }
+.riga { animation: entra .25s ease-out; }
+.modale .scheda, .schermo { animation: entra .2s ease-out; }
+button:not(:disabled):active { transform: scale(.96); }
+.logo { animation: bagliore 4s ease-in-out infinite; }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes bagliore { 50% { text-shadow: 0 0 24px rgba(56, 189, 248, 0.95); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#emailAccount { color: var(--neon); overflow-wrap: anywhere; }
 .messaggio-errore { color: var(--rosso); font-size: .9rem; min-height: 1.2em; }
 .avviso {
   position: fixed;
@@ -317,6 +328,7 @@ footer {
       <button type="button" id="tutor" aria-pressed="false">Tutor: OFF</button>
       <button type="button" id="apriAppunti">Appunti</button>
       <button type="button" id="apriProfilo">Profilo</button>
+      <button type="button" id="apriAccount">Account</button>
       <button type="button" id="esportaPdf">PDF</button>
     </div>
   </header>
@@ -375,11 +387,29 @@ footer {
     <label>Lunghezza risposte<select name="lunghezza"><option value="breve">Brevi</option><option value="normale" selected>Normali</option><option value="dettagliata">Dettagliate</option></select></label>
     <label>Tono<select name="tono"><option value="amichevole" selected>Amichevole</option><option value="formale">Formale</option><option value="entusiasta">Entusiasta</option></select></label>
     <label>Emoji<select name="emoji"><option value="no" selected>No</option><option value="poche">Poche</option><option value="tante">Tante</option></select></label>
+    <h2>Voce</h2>
+    <label>Voce<select name="voce" id="sceltaVoce"></select></label>
+    <label>Velocità<input name="ritmo" type="range" min="0.7" max="1.5" step="0.1" value="1"></label>
+    <label>Altezza della voce<input name="altezza" type="range" min="0.5" max="1.5" step="0.1" value="1"></label>
+    <label class="spunta"><input name="vivavoce" type="checkbox">Vivavoce: detta, invia e ascolta in automatico</label>
+    <button type="button" id="provaVoce">Prova voce</button>
     <div class="pulsanti">
       <button type="button" id="chiudiProfilo">Annulla</button>
       <button type="submit" class="attivo">Salva</button>
     </div>
   </form>
+</div>
+
+<div class="modale" id="modaleAccount" hidden>
+  <div class="scheda" role="dialog" aria-modal="true" aria-labelledby="titoloAccount">
+    <h2 id="titoloAccount">Account</h2>
+    <p id="statoAccount"></p>
+    <p id="emailAccount" hidden></p>
+    <button type="button" id="accedi" class="attivo">Accedi con Google</button>
+    <button type="button" id="sincronizza" hidden>Sincronizza ora</button>
+    <button type="button" id="esci" hidden>Esci</button>
+    <div class="pulsanti"><button type="button" id="chiudiAccount">Chiudi</button></div>
+  </div>
 </div>
 
 <div class="modale" id="modalePassword" hidden>
@@ -398,6 +428,10 @@ footer {
 <script>
 const RICHIEDE_PWD = {{ richiede_password | tojson }};
 
+// Accesso Google e sincronizzazione: sostituisci null con la configurazione del tuo progetto Firebase.
+// Esempio: const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+const FIREBASE_CONFIG = null;
+
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
@@ -409,7 +443,11 @@ document.addEventListener("DOMContentLoaded", () => {
     appunti: "jarvis_appunti",
     modello: "jarvis_modello",
     tutor: "jarvis_tutor",
-    profilo: "jarvis_profilo"
+    profilo: "jarvis_profilo",
+    profiloOra: "jarvis_profilo_ora",
+    appuntiOra: "jarvis_appunti_ora",
+    eliminate: "jarvis_eliminate",
+    proprietario: "jarvis_proprietario"
   };
   const MAX_CRONOLOGIA = 24;
   const Riconoscimento = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -474,6 +512,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const salvaChat = () => {
     scrivi(CHIAVI.chat, JSON.stringify(chats));
     scrivi(CHIAVI.attiva, idAttiva);
+    programmaSincronia();
   };
 
   function creaChat() {
@@ -510,6 +549,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const titolo = nuovoTitolo.trim();
     if (titolo) {
       chat.titolo = titolo.slice(0, 80);
+      chat.aggiornata = Date.now();
       chat.rinominata = true;
       salvaChat();
     }
@@ -520,6 +560,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function elimina(chat) {
     if (!window.confirm('Eliminare la chat "' + chat.titolo + '"? Non si può annullare.')) return;
     chats = chats.filter((c) => c.id !== chat.id);
+    scrivi(CHIAVI.eliminate, JSON.stringify([...leggiEliminate(), chat.id]));
     allegati.delete(chat.id);
     if (chat.id === idAttiva) {
       if (chats.length) idAttiva = chats[0].id;
@@ -752,6 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     fermaDettatura();
     fermaVoce();
+    sbloccaVoce();
 
     const domanda = { role: "user", content: testo };
     if (allegato && !allegato.mostrato) {
@@ -763,6 +805,7 @@ document.addEventListener("DOMContentLoaded", () => {
       chat.titolo = testo.length > 32 ? testo.slice(0, 32) + "…" : testo;
     }
     chat.messaggi.push(domanda);
+    chat.aggiornata = Date.now();
 
     const cronologia = chat.messaggi
       .filter((m) => !m.errore)
@@ -862,8 +905,14 @@ document.addEventListener("DOMContentLoaded", () => {
     riempiRiga(riga, risposta, true);
     if (segui) scendi();
     generazione = null;
+    chat.aggiornata = Date.now();
     salvaChat();
     aggiornaStato();
+
+    if (leggiProfilo().vivavoce && !messaggioErrore && !risposta.errore) {
+      const bottone = Array.from(riga.querySelectorAll("button")).find((b) => b.textContent === "Ascolta");
+      if (bottone) ascolta(analizzaPdf(risposta.content, true).visibile, bottone, riprendiAscolto);
+    }
   }
 
   function adattaAltezza() {
@@ -1088,7 +1137,40 @@ document.addEventListener("DOMContentLoaded", () => {
     pulsanteVoce = null;
   }
 
-  function ascolta(testo, bottone) {
+  const vociItaliane = () => window.speechSynthesis
+    ? window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("it"))
+    : [];
+
+  function creaFrase(testo, opzioni) {
+    const frase = new SpeechSynthesisUtterance(testo);
+    frase.lang = "it-IT";
+    const voci = vociItaliane();
+    const voce = voci.find((v) => v.voiceURI === opzioni.voce) || voci[0];
+    if (voce) frase.voice = voce;
+    frase.rate = Number(opzioni.ritmo) || 1;
+    frase.pitch = Number(opzioni.altezza) || 1;
+    return frase;
+  }
+
+  function riempiVoci(scelta) {
+    $("sceltaVoce").replaceChildren(new Option("Predefinita", ""), ...vociItaliane().map((v) => new Option(v.name, v.voiceURI)));
+    $("sceltaVoce").value = scelta || "";
+    if ($("sceltaVoce").selectedIndex < 0) $("sceltaVoce").value = "";
+  }
+
+  function sbloccaVoce() {
+    if (!window.speechSynthesis || !leggiProfilo().vivavoce) return;
+    const muta = new SpeechSynthesisUtterance(" ");
+    muta.volume = 0;
+    window.speechSynthesis.speak(muta);
+  }
+
+  function riprendiAscolto() {
+    const libero = $("modaleProfilo").hidden && $("modaleAppunti").hidden && $("schermoChat").hidden;
+    if (leggiProfilo().vivavoce && libero && !generazione && !riconoscitore) alternaDettatura();
+  }
+
+  function ascolta(testo, bottone, allaFine) {
     if (!window.speechSynthesis) {
       avvisa("Sintesi vocale non supportata da questo browser.");
       return;
@@ -1105,18 +1187,17 @@ document.addEventListener("DOMContentLoaded", () => {
       .trim();
     const pezzi = parlato.match(/.{1,220}(?:[.!?;:](?=\s|$)|\s|$)|.{1,220}/g) || [];
     if (!pezzi.length) return;
-    const voce = window.speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith("it"));
+    const opzioni = leggiProfilo();
     pulsanteVoce = bottone;
     bottone.textContent = "Ferma";
     pezzi.forEach((pezzo, i) => {
-      const frase = new SpeechSynthesisUtterance(pezzo.trim());
-      frase.lang = "it-IT";
-      if (voce) frase.voice = voce;
+      const frase = creaFrase(pezzo.trim(), opzioni);
       if (i === pezzi.length - 1) {
         frase.onend = () => {
           if (pulsanteVoce === bottone) {
             bottone.textContent = "Ascolta";
             pulsanteVoce = null;
+            if (allaFine) allaFine();
           }
         };
       }
@@ -1170,7 +1251,9 @@ document.addEventListener("DOMContentLoaded", () => {
     attuale.interimResults = true;
     attuale.continuous = false;
     const base = $("testo").value.trim();
+    let sentito = false;
     attuale.onresult = (evento) => {
+      sentito = true;
       const dettato = Array.from(evento.results).map((r) => r[0].transcript).join("");
       $("testo").value = (base ? base + " " : "") + dettato;
       adattaAltezza();
@@ -1183,8 +1266,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     };
     attuale.onend = () => {
-      if (riconoscitore === attuale) riconoscitore = null;
+      const attivo = riconoscitore === attuale;
+      if (attivo) riconoscitore = null;
       $("microfono").classList.remove("ascolto");
+      if (attivo && sentito && leggiProfilo().vivavoce) invia();
     };
     try {
       attuale.start();
@@ -1252,6 +1337,8 @@ document.addEventListener("DOMContentLoaded", () => {
   $("chiudiAppunti").addEventListener("click", () => { $("modaleAppunti").hidden = true; });
   $("salvaAppunti").addEventListener("click", () => {
     if (scrivi(CHIAVI.appunti, $("appunti").value)) {
+      scrivi(CHIAVI.appuntiOra, String(Date.now()));
+      programmaSincronia();
       $("modaleAppunti").hidden = true;
       avvisa("Appunti salvati.");
     }
@@ -1260,23 +1347,40 @@ document.addEventListener("DOMContentLoaded", () => {
     if (evento.key !== "Escape") return;
     $("modaleAppunti").hidden = true;
     $("modaleProfilo").hidden = true;
+    $("modaleAccount").hidden = true;
     chiudiElenco();
   });
 
   $("apriProfilo").addEventListener("click", () => {
     const modulo = $("formProfilo");
     modulo.reset();
+    riempiVoci(leggiProfilo().voce);
     Object.entries(leggiProfilo()).forEach(([nome, valore]) => {
       const campo = modulo.elements.namedItem(nome);
-      if (campo) campo.value = valore;
+      if (!campo) return;
+      if (campo.type === "checkbox") campo.checked = true;
+      else campo.value = valore;
     });
     $("modaleProfilo").hidden = false;
+  });
+  if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
+    window.speechSynthesis.addEventListener("voiceschanged", () => riempiVoci($("sceltaVoce").value || leggiProfilo().voce));
+  }
+  $("provaVoce").addEventListener("click", () => {
+    if (!window.speechSynthesis) {
+      avvisa("Sintesi vocale non supportata da questo browser.");
+      return;
+    }
+    fermaVoce();
+    window.speechSynthesis.speak(creaFrase("Ciao, sono Jarvis. Questa è la mia voce.", Object.fromEntries(new FormData($("formProfilo")))));
   });
   $("chiudiProfilo").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
   $("formProfilo").addEventListener("submit", (evento) => {
     evento.preventDefault();
     const profilo = Object.fromEntries(new FormData($("formProfilo")));
     if (scrivi(CHIAVI.profilo, JSON.stringify(profilo))) {
+      scrivi(CHIAVI.profiloOra, String(Date.now()));
+      programmaSincronia();
       $("modaleProfilo").hidden = true;
       avvisa("Profilo salvato.");
     }
@@ -1300,6 +1404,213 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("chipNotizie").addEventListener("click", () => invia("Cerca sul web le ultime notizie di tecnologia di oggi"));
   $("chipRiassunto").addEventListener("click", () => invia("Fammi un PDF con il riassunto schematico dei miei appunti"));
+
+  const FIREBASE_VERSIONE = "12.19.0";
+  let db = null;
+  let autenticazione = null;
+  let utente = null;
+  let timerSincronia;
+  let codaSincronia = Promise.resolve(true);
+
+  function leggiEliminate() {
+    try {
+      const lista = JSON.parse(leggi(CHIAVI.eliminate, "[]"));
+      return Array.isArray(lista) ? lista : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function programmaSincronia(attesa) {
+    if (!utente) return;
+    clearTimeout(timerSincronia);
+    timerSincronia = setTimeout(sincronizza, attesa || 1500);
+  }
+
+  function sincronizza() {
+    codaSincronia = codaSincronia.then(eseguiSincronia);
+    return codaSincronia;
+  }
+
+  async function eseguiSincronia() {
+    if (!utente) return false;
+    if (generazione) {
+      programmaSincronia(3000);
+      return false;
+    }
+    const uid = utente.uid;
+    const base = db.collection("users").doc(uid);
+    try {
+      const [remote, impostazioni] = await Promise.all([
+        base.collection("chats").get({ source: "server" }),
+        base.collection("dati").doc("impostazioni").get({ source: "server" })
+      ]);
+      if (!utente || utente.uid !== uid) return false;
+      if (generazione) {
+        programmaSincronia(3000);
+        return false;
+      }
+      const eliminate = new Set(leggiEliminate());
+      const versioni = new Map();
+      let cambiate = false;
+
+      remote.forEach((doc) => {
+        const d = doc.data();
+        if (d.eliminata) eliminate.add(doc.id);
+        versioni.set(doc.id, d);
+        if (eliminate.has(doc.id) || !d.dati) return;
+        const indice = chats.findIndex((c) => c.id === doc.id);
+        if (indice === -1 || (d.aggiornata || 0) > (chats[indice].aggiornata || 0)) {
+          const chat = JSON.parse(d.dati);
+          if (indice === -1) chats.push(chat);
+          else chats[indice] = chat;
+          cambiate = true;
+        }
+      });
+
+      const prima = chats.length;
+      chats = chats.filter((c) => !eliminate.has(c.id));
+      cambiate = cambiate || chats.length !== prima;
+      chats.sort((a, b) => (b.aggiornata || 0) - (a.aggiornata || 0));
+
+      const scritture = [];
+      eliminate.forEach((id) => {
+        if (!versioni.get(id) || !versioni.get(id).eliminata) {
+          scritture.push(base.collection("chats").doc(id).set({ eliminata: true }));
+        }
+      });
+      chats.forEach((chat) => {
+        if (!chat.messaggi.length) return;
+        const altra = versioni.get(chat.id);
+        if (altra && (altra.aggiornata || 0) >= (chat.aggiornata || 0)) return;
+        const dati = JSON.stringify(chat);
+        if (new Blob([dati]).size > 900000) {
+          avvisa('La chat "' + chat.titolo + '" è troppo grande per la sincronizzazione.');
+          return;
+        }
+        scritture.push(base.collection("chats").doc(chat.id).set({ dati: dati, aggiornata: chat.aggiornata || 0 }));
+      });
+
+      const lontane = impostazioni.data() || {};
+      const nuove = {};
+      [["profilo", CHIAVI.profilo, CHIAVI.profiloOra], ["appunti", CHIAVI.appunti, CHIAVI.appuntiOra]].forEach(([nome, chiave, chiaveOra]) => {
+        const oraLocale = Number(leggi(chiaveOra, "0"));
+        const oraRemota = lontane[nome + "Ora"] || 0;
+        if (oraRemota > oraLocale) {
+          scrivi(chiave, lontane[nome]);
+          scrivi(chiaveOra, String(oraRemota));
+        } else if (leggi(chiave, "") && (oraLocale > oraRemota || lontane[nome] === undefined)) {
+          nuove[nome] = leggi(chiave, "");
+          nuove[nome + "Ora"] = oraLocale;
+        }
+      });
+      if (Object.keys(nuove).length) {
+        scritture.push(base.collection("dati").doc("impostazioni").set(nuove, { merge: true }));
+      }
+
+      scrivi(CHIAVI.eliminate, JSON.stringify([...eliminate]));
+      if (cambiate) {
+        const manca = !chatAttiva();
+        if (manca && chats.length) idAttiva = chats[0].id;
+        if (!chats.length) {
+          chats.push({ id: nuovoId(), titolo: "Nuova chat", messaggi: [] });
+          idAttiva = chats[0].id;
+        }
+        scrivi(CHIAVI.chat, JSON.stringify(chats));
+        scrivi(CHIAVI.attiva, idAttiva);
+        if (!idInModifica) aggiornaListaChat();
+        disegnaChat();
+        mostraAllegato();
+      }
+      await Promise.all(scritture);
+      $("statoAccount").textContent = "Sincronizzato alle " + new Date().toLocaleTimeString("it-IT");
+      return true;
+    } catch (e) {
+      $("statoAccount").textContent = "Sincronizzazione non riuscita: " + (e.code || e.message);
+      return false;
+    }
+  }
+
+  function svuotaDatiLocali() {
+    ["chat", "attiva", "appunti", "profilo", "profiloOra", "appuntiOra", "eliminate", "proprietario"].forEach((nome) => {
+      try { localStorage.removeItem(CHIAVI[nome]); } catch (e) { avvisa("Impossibile cancellare i dati locali."); }
+    });
+    chats = [];
+    idAttiva = "";
+    allegati.clear();
+    creaChat();
+  }
+
+  function cambioUtente(nuovo) {
+    utente = nuovo;
+    $("accedi").hidden = Boolean(nuovo);
+    $("sincronizza").hidden = !nuovo;
+    $("esci").hidden = !nuovo;
+    $("emailAccount").hidden = !nuovo;
+    $("apriAccount").classList.toggle("attivo", Boolean(nuovo));
+    $("emailAccount").textContent = nuovo ? (nuovo.displayName || "") + " · " + nuovo.email : "";
+    $("statoAccount").textContent = nuovo ? "Sincronizzo..." : "Accedi per ritrovare chat, appunti e profilo su tutti i dispositivi.";
+    if (!nuovo) return;
+    const precedente = leggi(CHIAVI.proprietario, "");
+    if (precedente && precedente !== nuovo.uid) svuotaDatiLocali();
+    scrivi(CHIAVI.proprietario, nuovo.uid);
+    sincronizza();
+  }
+
+  function caricaScript(nome) {
+    return new Promise((risolvi, rifiuta) => {
+      const script = document.createElement("script");
+      script.src = "https://www.gstatic.com/firebasejs/" + FIREBASE_VERSIONE + "/" + nome + ".js";
+      script.onload = risolvi;
+      script.onerror = () => rifiuta(new Error(nome));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function avviaAccount() {
+    $("accedi").disabled = true;
+    if (!FIREBASE_CONFIG) {
+      $("statoAccount").textContent = "Accesso non ancora configurato: inserisci FIREBASE_CONFIG in index.html.";
+      return;
+    }
+    $("statoAccount").textContent = "Carico l'accesso...";
+    try {
+      await caricaScript("firebase-app-compat");
+      await Promise.all([caricaScript("firebase-auth-compat"), caricaScript("firebase-firestore-compat")]);
+      window.firebase.initializeApp(FIREBASE_CONFIG);
+      autenticazione = window.firebase.auth();
+      db = window.firebase.firestore();
+      autenticazione.onAuthStateChanged(cambioUtente);
+      $("accedi").disabled = false;
+    } catch (e) {
+      $("statoAccount").textContent = "Impossibile caricare l'accesso Google: controlla la connessione e ricarica.";
+    }
+  }
+
+  $("apriAccount").addEventListener("click", () => { $("modaleAccount").hidden = false; });
+  $("chiudiAccount").addEventListener("click", () => { $("modaleAccount").hidden = true; });
+  $("accedi").addEventListener("click", () => {
+    autenticazione.signInWithPopup(new window.firebase.auth.GoogleAuthProvider()).catch((e) => {
+      $("statoAccount").textContent = "Accesso non riuscito: " + e.code;
+    });
+  });
+  $("sincronizza").addEventListener("click", sincronizza);
+  $("esci").addEventListener("click", async () => {
+    if (generazione) {
+      avvisa("Aspetta la fine della risposta.");
+      return;
+    }
+    const salvato = await sincronizza();
+    if (!window.confirm(salvato
+      ? "Uscire? Chat, appunti e profilo verranno rimossi da questo dispositivo (restano nel tuo account)."
+      : "Sincronizzazione non riuscita: uscendo potresti perdere le ultime modifiche. Uscire lo stesso?")) return;
+    clearTimeout(timerSincronia);
+    await autenticazione.signOut();
+    svuotaDatiLocali();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") programmaSincronia(200);
+  });
 
   if (window.visualViewport) {
     const vista = window.visualViewport;
@@ -1326,6 +1637,7 @@ document.addEventListener("DOMContentLoaded", () => {
   aggiornaListaChat();
   disegnaChat();
   aggiornaStato();
+  avviaAccount();
   if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
 });
 </script>
