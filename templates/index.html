@@ -286,6 +286,28 @@ button:not(:disabled):active { transform: scale(.96); }
 @keyframes bagliore { 50% { text-shadow: 0 0 24px rgba(56, 189, 248, 0.95); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 #emailAccount { color: var(--neon); overflow-wrap: anywhere; }
+header { box-shadow: 0 6px 30px rgba(2, 6, 23, 0.55); position: relative; z-index: 2; }
+.logo { font-size: 1.15rem; }
+.utenza { display: flex; gap: 8px; }
+.controlli { width: 100%; justify-content: center; }
+button.tondo { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.25rem; }
+.avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: linear-gradient(135deg, #0e7490, #4338ca); border: 1px solid var(--neon); }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.grande { width: 72px; height: 72px; font-size: 2.2rem; box-shadow: 0 0 22px rgba(56, 189, 248, 0.35); }
+.avatar.mini { width: 28px; height: 28px; font-size: .95rem; }
+.scelta-avatar { display: flex; align-items: center; gap: 14px; }
+#icone { display: flex; flex-wrap: wrap; gap: 6px; }
+#icone button { width: 44px; min-height: 44px; padding: 0; font-size: 1.3rem; }
+.chi { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--muto); }
+.utente .chi { flex-direction: row-reverse; }
+.assistente .chi .avatar { font-weight: 800; color: #e0f2fe; box-shadow: 0 0 12px rgba(56, 189, 248, 0.6); }
+.bolla { box-shadow: 0 8px 24px rgba(2, 6, 23, 0.35); }
+.chips button:hover { background: rgba(56, 189, 248, 0.16); }
+.barra { padding: 6px; border: 1px solid var(--bordo); border-radius: 22px; background: rgba(2, 6, 23, 0.6); }
+.barra:focus-within { border-color: var(--neon); box-shadow: 0 0 22px rgba(56, 189, 248, 0.22); }
+.barra button { border-radius: 16px; }
+.barra textarea, .barra textarea:focus { border: 0; background: transparent; box-shadow: none; }
+.scheda h2 + label { margin-top: 0; }
 .messaggio-errore { color: var(--rosso); font-size: .9rem; min-height: 1.2em; }
 .avviso {
   position: fixed;
@@ -303,7 +325,6 @@ button:not(:disabled):active { transform: scale(.96); }
 }
 
 @media (max-width: 600px) {
-  .logo { width: 100%; }
   .controlli { width: 100%; gap: 6px; }
   .controlli button { padding: 0 10px; font-size: .85rem; }
   .controlli select, #listaChat { flex: 1; min-width: 100px; }
@@ -318,6 +339,10 @@ button:not(:disabled):active { transform: scale(.96); }
 <div class="app">
   <header class="vetro">
     <div class="logo"><span class="pallino" id="stato" title="Stato"></span>J.A.R.V.I.S.</div>
+    <div class="utenza">
+      <button type="button" class="tondo" id="apriProfilo" aria-label="Impostazioni" title="Impostazioni">⚙️</button>
+      <button type="button" class="tondo avatar" id="apriAvatar" aria-label="Il tuo profilo" title="Il tuo profilo"></button>
+    </div>
     <div class="controlli">
       <button type="button" id="listaChat" aria-haspopup="dialog">Chat ▾</button>
       <button type="button" id="nuovaChat">+ Chat</button>
@@ -327,8 +352,6 @@ button:not(:disabled):active { transform: scale(.96); }
       </select>
       <button type="button" id="tutor" aria-pressed="false">Tutor: OFF</button>
       <button type="button" id="apriAppunti">Appunti</button>
-      <button type="button" id="apriProfilo">Profilo</button>
-      <button type="button" id="apriAccount">Account</button>
       <button type="button" id="esportaPdf">PDF</button>
     </div>
   </header>
@@ -379,11 +402,21 @@ button:not(:disabled):active { transform: scale(.96); }
 
 <div class="modale" id="modaleProfilo" hidden>
   <form class="scheda" id="formProfilo" role="dialog" aria-modal="true" aria-labelledby="titoloProfilo">
-    <h2 id="titoloProfilo">Impostazioni e profilo</h2>
+    <h2 id="titoloProfilo">⚙️ Impostazioni</h2>
+    <button type="button" id="apriAccount">Account e sincronizzazione</button>
+    <h2>Profilo</h2>
+    <div class="scelta-avatar">
+      <span class="avatar grande" id="anteprimaAvatar"></span>
+      <div id="icone"></div>
+    </div>
+    <button type="button" id="caricaFoto">Usa una tua foto</button>
+    <input type="file" id="fileFoto" accept="image/*" hidden>
+    <input type="hidden" name="avatar" id="campoAvatar">
     <label>Come vuoi essere chiamato<input name="nome" maxlength="40"></label>
     <label>Età<input name="eta" type="number" inputmode="numeric" min="6" max="120"></label>
     <label>Ruolo<input name="ruolo" maxlength="80" placeholder="Es. tecnico informatico in formazione"></label>
     <label>Interessi<input name="interessi" maxlength="200"></label>
+    <h2>Risposte</h2>
     <label>Lunghezza risposte<select name="lunghezza"><option value="breve">Brevi</option><option value="normale" selected>Normali</option><option value="dettagliata">Dettagliate</option></select></label>
     <label>Tono<select name="tono"><option value="amichevole" selected>Amichevole</option><option value="formale">Formale</option><option value="entusiasta">Entusiasta</option></select></label>
     <label>Emoji<select name="emoji"><option value="no" selected>No</option><option value="poche">Poche</option><option value="tante">Tante</option></select></label>
@@ -686,9 +719,50 @@ document.addEventListener("DOMContentLoaded", () => {
     return b;
   }
 
+  const ICONE = ["🧑‍💻", "🤖", "🚀", "🎮", "⚡", "🦊", "🐱", "🎧"];
+
+  function disegnaAvatar(elemento, valore) {
+    if (valore && valore.startsWith("data:image/")) {
+      const img = document.createElement("img");
+      img.src = valore;
+      img.alt = "";
+      elemento.replaceChildren(img);
+    } else {
+      elemento.textContent = valore || ICONE[0];
+    }
+  }
+
+  function aggiornaAvatar() {
+    const valore = leggiProfilo().avatar;
+    disegnaAvatar($("apriAvatar"), valore);
+    document.querySelectorAll(".utente .chi .avatar").forEach((e) => disegnaAvatar(e, valore));
+  }
+
+  function scegliAvatar(valore) {
+    $("campoAvatar").value = valore;
+    disegnaAvatar($("anteprimaAvatar"), valore);
+  }
+
+  function intestazione(ruolo) {
+    const chi = document.createElement("div");
+    chi.className = "chi";
+    const icona = document.createElement("span");
+    icona.className = "avatar mini";
+    const nome = document.createElement("span");
+    if (ruolo === "user") {
+      disegnaAvatar(icona, leggiProfilo().avatar);
+      nome.textContent = leggiProfilo().nome || "Tu";
+    } else {
+      icona.textContent = "J";
+      nome.textContent = "J.A.R.V.I.S.";
+    }
+    chi.append(icona, nome);
+    return chi;
+  }
+
   function riempiRiga(riga, messaggio, completo) {
     riga.className = "riga " + (messaggio.role === "user" ? "utente" : "assistente");
-    riga.replaceChildren();
+    riga.replaceChildren(intestazione(messaggio.role));
     const bolla = document.createElement("div");
     bolla.className = "bolla" + (messaggio.errore ? " errore" : "");
     riga.appendChild(bolla);
@@ -1351,7 +1425,7 @@ document.addEventListener("DOMContentLoaded", () => {
     chiudiElenco();
   });
 
-  $("apriProfilo").addEventListener("click", () => {
+  function apriImpostazioni() {
     const modulo = $("formProfilo");
     modulo.reset();
     riempiVoci(leggiProfilo().voce);
@@ -1361,7 +1435,32 @@ document.addEventListener("DOMContentLoaded", () => {
       if (campo.type === "checkbox") campo.checked = true;
       else campo.value = valore;
     });
+    scegliAvatar($("campoAvatar").value || ICONE[0]);
     $("modaleProfilo").hidden = false;
+  }
+  $("apriProfilo").addEventListener("click", apriImpostazioni);
+  $("apriAvatar").addEventListener("click", apriImpostazioni);
+  $("icone").replaceChildren(...ICONE.map((icona) => pulsante(icona, () => scegliAvatar(icona))));
+  $("caricaFoto").addEventListener("click", () => $("fileFoto").click());
+  $("fileFoto").addEventListener("change", () => {
+    const file = $("fileFoto").files[0];
+    $("fileFoto").value = "";
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const lato = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 128;
+      canvas.getContext("2d").drawImage(img, (img.naturalWidth - lato) / 2, (img.naturalHeight - lato) / 2, lato, lato, 0, 0, 128, 128);
+      scegliAvatar(canvas.toDataURL("image/jpeg", 0.8));
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      avvisa("Immagine non leggibile.");
+    };
+    img.src = url;
   });
   if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
     window.speechSynthesis.addEventListener("voiceschanged", () => riempiVoci($("sceltaVoce").value || leggiProfilo().voce));
@@ -1382,7 +1481,9 @@ document.addEventListener("DOMContentLoaded", () => {
       scrivi(CHIAVI.profiloOra, String(Date.now()));
       programmaSincronia();
       $("modaleProfilo").hidden = true;
-      avvisa("Profilo salvato.");
+      aggiornaAvatar();
+      if (!generazione) disegnaChat();
+      avvisa("Impostazioni salvate.");
     }
   });
   $("esportaPdf").addEventListener("click", esportaConversazione);
@@ -1499,6 +1600,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (oraRemota > oraLocale) {
           scrivi(chiave, lontane[nome]);
           scrivi(chiaveOra, String(oraRemota));
+          if (nome === "profilo") {
+            aggiornaAvatar();
+            if (!generazione) disegnaChat();
+          }
         } else if (leggi(chiave, "") && (oraLocale > oraRemota || lontane[nome] === undefined)) {
           nuove[nome] = leggi(chiave, "");
           nuove[nome + "Ora"] = oraLocale;
@@ -1539,9 +1644,11 @@ document.addEventListener("DOMContentLoaded", () => {
     idAttiva = "";
     allegati.clear();
     creaChat();
+    aggiornaAvatar();
   }
 
   function cambioUtente(nuovo) {
+    aggiornaAvatar();
     utente = nuovo;
     $("accedi").hidden = Boolean(nuovo);
     $("sincronizza").hidden = !nuovo;
@@ -1587,7 +1694,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  $("apriAccount").addEventListener("click", () => { $("modaleAccount").hidden = false; });
+  $("apriAccount").addEventListener("click", () => {
+    $("modaleProfilo").hidden = true;
+    $("modaleAccount").hidden = false;
+  });
   $("chiudiAccount").addEventListener("click", () => { $("modaleAccount").hidden = true; });
   $("accedi").addEventListener("click", () => {
     autenticazione.signInWithPopup(new window.firebase.auth.GoogleAuthProvider()).catch((e) => {
@@ -1637,6 +1747,7 @@ document.addEventListener("DOMContentLoaded", () => {
   aggiornaListaChat();
   disegnaChat();
   aggiornaStato();
+  aggiornaAvatar();
   avviaAccount();
   if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
 });
