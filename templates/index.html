@@ -324,6 +324,19 @@ button.tondo { width: 44px; height: 44px; min-height: 44px; padding: 0; border-r
   font-size: .9rem;
 }
 
+@media (max-height: 500px) {
+  header { flex-wrap: nowrap; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
+  .logo, .utenza { flex-shrink: 0; }
+  .controlli { order: 2; flex: 1; min-width: 0; width: auto; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+  .controlli > * { flex-shrink: 0; }
+  .controlli button { padding: 0 9px; font-size: .85rem; }
+  .logo { letter-spacing: 0; }
+  .utenza { order: 3; }
+  .logo { font-size: .95rem; }
+  .chips { display: none; }
+  footer { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+}
+
 @media (max-width: 600px) {
   .controlli { width: 100%; gap: 6px; }
   .controlli button { padding: 0 10px; font-size: .85rem; }
