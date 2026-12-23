@@ -272,6 +272,9 @@ footer {
 #elencoChat .nome { overflow-wrap: anywhere; padding: 8px 14px; }
 #elencoChat input { min-height: 44px; padding: 0 12px; color: var(--testo); background: var(--bg); border: 1px solid var(--neon); border-radius: 12px; }
 #elencoChat .elimina { color: var(--rosso); }
+.scheda label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; color: var(--muto); }
+.scheda select { width: 100%; max-width: none; flex-shrink: 0; }
+.scheda > * { flex-shrink: 0; }
 .messaggio-errore { color: var(--rosso); font-size: .9rem; min-height: 1.2em; }
 .avviso {
   position: fixed;
@@ -313,6 +316,7 @@ footer {
       </select>
       <button type="button" id="tutor" aria-pressed="false">Tutor: OFF</button>
       <button type="button" id="apriAppunti">Appunti</button>
+      <button type="button" id="apriProfilo">Profilo</button>
       <button type="button" id="esportaPdf">PDF</button>
     </div>
   </header>
@@ -361,6 +365,23 @@ footer {
   </div>
 </div>
 
+<div class="modale" id="modaleProfilo" hidden>
+  <form class="scheda" id="formProfilo" role="dialog" aria-modal="true" aria-labelledby="titoloProfilo">
+    <h2 id="titoloProfilo">Impostazioni e profilo</h2>
+    <label>Come vuoi essere chiamato<input name="nome" maxlength="40"></label>
+    <label>Età<input name="eta" type="number" inputmode="numeric" min="6" max="120"></label>
+    <label>Ruolo<input name="ruolo" maxlength="80" placeholder="Es. tecnico informatico in formazione"></label>
+    <label>Interessi<input name="interessi" maxlength="200"></label>
+    <label>Lunghezza risposte<select name="lunghezza"><option value="breve">Brevi</option><option value="normale" selected>Normali</option><option value="dettagliata">Dettagliate</option></select></label>
+    <label>Tono<select name="tono"><option value="amichevole" selected>Amichevole</option><option value="formale">Formale</option><option value="entusiasta">Entusiasta</option></select></label>
+    <label>Emoji<select name="emoji"><option value="no" selected>No</option><option value="poche">Poche</option><option value="tante">Tante</option></select></label>
+    <div class="pulsanti">
+      <button type="button" id="chiudiProfilo">Annulla</button>
+      <button type="submit" class="attivo">Salva</button>
+    </div>
+  </form>
+</div>
+
 <div class="modale" id="modalePassword" hidden>
   <form class="scheda" id="formPassword" role="dialog" aria-modal="true" aria-labelledby="titoloPassword">
     <h2 id="titoloPassword">Accesso J.A.R.V.I.S.</h2>
@@ -387,7 +408,8 @@ document.addEventListener("DOMContentLoaded", () => {
     password: "jarvis_password",
     appunti: "jarvis_appunti",
     modello: "jarvis_modello",
-    tutor: "jarvis_tutor"
+    tutor: "jarvis_tutor",
+    profilo: "jarvis_profilo"
   };
   const MAX_CRONOLOGIA = 24;
   const Riconoscimento = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -410,6 +432,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
   const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  const leggiProfilo = () => {
+    try {
+      return JSON.parse(leggi(CHIAVI.profilo, "{}")) || {};
+    } catch (e) {
+      return {};
+    }
+  };
+
+  function istruzioniProfilo() {
+    const p = leggiProfilo();
+    const campi = { nome: "Nome", eta: "Età", ruolo: "Ruolo", interessi: "Interessi", lunghezza: "Lunghezza risposte", tono: "Tono", emoji: "Uso di emoji" };
+    const righe = Object.keys(campi).filter((k) => p[k]).map((k) => "- " + campi[k] + ": " + p[k]);
+    if (!righe.length) return "";
+    return "[Preferenze impostate nel mio profilo. Usale per adattare le risposte, senza citarle.]\n" + righe.join("\n");
+  }
 
   let timerAvviso;
   function avvisa(testo) {
@@ -730,6 +768,9 @@ document.addEventListener("DOMContentLoaded", () => {
       .filter((m) => !m.errore)
       .slice(-MAX_CRONOLOGIA)
       .map((m) => ({ role: m.role, content: m.content }));
+
+    const preferenze = istruzioniProfilo();
+    if (preferenze) cronologia.splice(-1, 0, { role: "user", content: preferenze });
 
     const risposta = { role: "assistant", content: "" };
     chat.messaggi.push(risposta);
@@ -1218,9 +1259,28 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (evento) => {
     if (evento.key !== "Escape") return;
     $("modaleAppunti").hidden = true;
+    $("modaleProfilo").hidden = true;
     chiudiElenco();
   });
 
+  $("apriProfilo").addEventListener("click", () => {
+    const modulo = $("formProfilo");
+    modulo.reset();
+    Object.entries(leggiProfilo()).forEach(([nome, valore]) => {
+      const campo = modulo.elements.namedItem(nome);
+      if (campo) campo.value = valore;
+    });
+    $("modaleProfilo").hidden = false;
+  });
+  $("chiudiProfilo").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
+  $("formProfilo").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const profilo = Object.fromEntries(new FormData($("formProfilo")));
+    if (scrivi(CHIAVI.profilo, JSON.stringify(profilo))) {
+      $("modaleProfilo").hidden = true;
+      avvisa("Profilo salvato.");
+    }
+  });
   $("esportaPdf").addEventListener("click", esportaConversazione);
   $("allega").addEventListener("click", () => $("file").click());
   $("file").addEventListener("change", () => {
