@@ -8,6 +8,7 @@ from groq import Groq
 from pypdf import PdfReader
 from ddgs import DDGS
 
+from flask import send_from_directory
 app = Flask(__name__)
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "").strip()
@@ -242,6 +243,17 @@ def chat():
             yield f"Errore API: {str(e)}"
 
     return Response(stream_with_context(genera()), mimetype="text/plain")
+
+
+@app.route("/manifest.json")
+def pwa_manifest():
+    return send_from_directory(app.static_folder, "manifest.json", mimetype="application/manifest+json")
+
+@app.route("/sw.js")
+def pwa_sw():
+    resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

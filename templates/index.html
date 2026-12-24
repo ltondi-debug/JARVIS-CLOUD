@@ -371,6 +371,14 @@ button.tondo { width: 44px; height: 44px; min-height: 44px; padding: 0; border-r
   .barra button { min-width: 42px; padding: 0 10px; }
 }
 </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#020617">
+<meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S.">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<style>
+  header { padding-top: max(12px, env(safe-area-inset-top)); }
+  footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+</style>
 </head>
 <body>
 
@@ -2208,6 +2216,13 @@ document.addEventListener("DOMContentLoaded", () => {
   avviaAccount();
   if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
 });
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch((err) => console.error("Errore SW:", err));
+    });
+  }
 </script>
 </body>
 </html>
