@@ -37,39 +37,39 @@
   --sidebar-w: 272px;
 }
 html[data-tema="matrix"] {
-  --bg: #060d09;
-  --bg2: #0c1811;
-  --sidebar-bg: #09120d;
-  --pannello: rgba(12, 24, 17, 0.86);
-  --neon: #4ade80;
+  --bg: #020704;
+  --bg2: #06120b;
+  --sidebar-bg: #040c07;
+  --pannello: rgba(6, 20, 12, 0.92);
+  --neon: #22c55e;
   --neon2: #86efac;
-  --neon-rgb: 74, 222, 128;
+  --neon-rgb: 34, 197, 94;
   --neon2-rgb: 134, 239, 172;
-  --testo: #ecfdf5;
-  --muto: #86efac;
-  --bordo: rgba(74, 222, 128, 0.18);
-  --bordo-forte: rgba(134, 239, 172, 0.5);
-  --griglia: rgba(74, 222, 128, 0.045);
-  --verde: #4ade80;
+  --testo: #dcfce7;
+  --muto: #6ee7b7;
+  --bordo: rgba(34, 197, 94, 0.24);
+  --bordo-forte: rgba(74, 222, 128, 0.55);
+  --griglia: rgba(34, 197, 94, 0.045);
+  --verde: #22c55e;
 }
 html[data-tema="crimson"] {
-  --bg: #0e0709;
-  --bg2: #190d11;
-  --sidebar-bg: #130a0d;
-  --pannello: rgba(25, 13, 17, 0.86);
-  --neon: #fb7185;
+  --bg: #090204;
+  --bg2: #140508;
+  --sidebar-bg: #0e0306;
+  --pannello: rgba(22, 6, 10, 0.92);
+  --neon: #ef4444;
   --neon2: #fbbf24;
-  --neon-rgb: 251, 113, 133;
+  --neon-rgb: 239, 68, 68;
   --neon2-rgb: 251, 191, 36;
-  --testo: #fff1f2;
-  --muto: #fda4af;
-  --bordo: rgba(251, 113, 133, 0.2);
-  --bordo-forte: rgba(251, 191, 36, 0.5);
-  --griglia: rgba(251, 113, 133, 0.04);
+  --testo: #fee2e2;
+  --muto: #fca5a5;
+  --bordo: rgba(239, 68, 68, 0.26);
+  --bordo-forte: rgba(248, 113, 113, 0.55);
+  --griglia: rgba(239, 68, 68, 0.045);
   --verde: #34d399;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 html { color-scheme: dark; }
 html, body {
@@ -233,13 +233,6 @@ html[data-effetti="si"] .app::before {
 }
 
 .sidebar-spacer { flex: 1; }
-.sidebar-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--bordo);
-}
 .btn-chiudi-sidebar {
   display: none;
   width: 34px;
@@ -383,7 +376,7 @@ main {
   line-height: 1.6;
   border: 1px solid var(--bordo);
   border-radius: 20px;
-  background: rgba(18, 23, 33, 0.72);
+  background: var(--pannello);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
 .benvenuto .prompt-linea {
@@ -481,6 +474,8 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
   padding: 6px 12px;
   border-bottom: 1px solid var(--bordo);
   background: rgba(255, 255, 255, 0.03);
@@ -488,6 +483,7 @@ main {
   font-size: .72rem;
   color: var(--muto);
 }
+.barra-codice-azioni { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .barra-codice button {
   min-height: 26px;
   padding: 0 10px;
@@ -567,6 +563,7 @@ footer {
   background: rgba(var(--neon-rgb), 0.08);
 }
 .contesto-bar { border-color: var(--neon2); background: rgba(var(--neon2-rgb), 0.08); }
+.contesto-allegato { border-color: var(--neon); background: rgba(var(--neon-rgb), 0.12); }
 .anteprima img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; }
 .anteprima span, .contesto-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; }
 .anteprima button, .contesto-bar button { min-height: 32px; padding: 0 10px; font-size: .78rem; }
@@ -675,17 +672,31 @@ footer {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   animation: entra .2s ease-out;
 }
-.testata, #elencoChat { width: 100%; max-width: 820px; margin: 0 auto; padding: 14px 16px; }
+.testata, .barra-ricerca-chat, #elencoChat { width: 100%; max-width: 820px; margin: 0 auto; padding: 14px 16px; }
 .testata { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--bordo); }
 .testata h2 { font-size: 1.1rem; color: var(--testo); }
+.barra-ricerca-chat { padding-bottom: 6px; }
+#cercaChat {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--testo);
+  background: var(--bg2);
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+}
 #elencoChat { flex: 1; min-height: 0; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 #elencoChat li { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--bordo); border-radius: 12px; background: var(--bg2); }
 #elencoChat li.corrente { border-color: var(--neon2); }
+#elencoChat li.pinnata { border-left: 3px solid var(--neon); }
 #elencoChat button { min-height: 40px; }
 #elencoChat .nome, #elencoChat input { flex: 1 1 220px; min-width: 0; text-align: left; }
 #elencoChat .nome { overflow-wrap: anywhere; padding: 8px 12px; }
+#elencoChat .pin-btn { min-width: 42px; padding: 0 10px; }
+#elencoChat .pin-btn.attivo { border-color: var(--neon); color: var(--neon); background: rgba(var(--neon-rgb), 0.14); }
 #elencoChat input { min-height: 40px; padding: 0 12px; color: var(--testo); background: var(--bg); border: 1px solid var(--neon); border-radius: 10px; }
 #elencoChat .elimina { color: var(--rosso); border-color: rgba(251, 113, 133, 0.35); }
+.chat-vuota { color: var(--muto); text-align: center; padding: 24px 12px; font-size: .9rem; }
 
 #emailAccount { color: var(--neon2); overflow-wrap: anywhere; font-size: .9rem; }
 .scelta-avatar { display: flex; align-items: center; gap: 14px; }
@@ -872,6 +883,10 @@ footer {
         <button type="button" id="chipEmail">📧 Email</button>
         <button type="button" id="chipRiassunto">📄 PDF Riassunto</button>
       </div>
+      <div class="contesto-bar contesto-allegato" id="contestoAllegatoBar" hidden>
+        <span id="contestoAllegatoTesto">📎 Contesto attivo</span>
+        <button type="button" id="sganciaAllegato">Sgancia</button>
+      </div>
       <div class="contesto-bar" id="contestoEmailBar" hidden>
         <span>📧 Contesto email collegato a questa chat</span>
         <button type="button" id="rimuoviEmailContesto">Rimuovi</button>
@@ -896,6 +911,9 @@ footer {
   <div class="testata">
     <h2 id="titoloChat">// SESSIONI CHAT</h2>
     <button type="button" id="chiudiChat">Chiudi</button>
+  </div>
+  <div class="barra-ricerca-chat">
+    <input type="search" id="cercaChat" placeholder="Cerca conversazione per titolo..." aria-label="Cerca conversazione" autocomplete="off">
   </div>
   <ul id="elencoChat"></ul>
 </div>
@@ -1316,7 +1334,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let chats = [];
   try {
     const salvate = JSON.parse(leggi(CHIAVI.chat, "[]"));
-    if (Array.isArray(salvate)) chats = salvate.filter((c) => c && typeof c.id === "string" && Array.isArray(c.messaggi));
+    if (Array.isArray(salvate)) {
+      chats = salvate
+        .filter((c) => c && typeof c.id === "string" && Array.isArray(c.messaggi))
+        .map((c) => ({ ...c, pinned: Boolean(c.pinned) }));
+    }
   } catch (e) {
     chats = [];
   }
@@ -1330,7 +1352,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const emailPerChat = new Map();
 
   const chatAttiva = () => chats.find((c) => c.id === idAttiva);
+  const ordinaChat = () => {
+    chats.sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || ((b.aggiornata || 0) - (a.aggiornata || 0)));
+  };
   const salvaChat = () => {
+    ordinaChat();
     scrivi(CHIAVI.chat, JSON.stringify(chats));
     scrivi(CHIAVI.attiva, idAttiva);
     programmaSincronia();
@@ -1340,12 +1366,32 @@ document.addEventListener("DOMContentLoaded", () => {
     $("contestoEmailBar").hidden = !emailPerChat.has(idAttiva);
   }
 
+  function aggiornaContestoAllegato() {
+    const bar = $("contestoAllegatoBar");
+    if (!bar) return;
+    const all = allegati.get(idAttiva);
+    if (!all) {
+      bar.hidden = true;
+      return;
+    }
+    const pagine = all.pagine ? ` (${all.pagine}p)` : ""; const tipoLabel = all.tipo === "immagine" ? "Immagine" : "PDF"; $("contestoAllegatoTesto").textContent = `📎 Contesto ${tipoLabel}: ${all.nome}${pagine}`;
+    bar.hidden = false;
+  }
+
+  function sganciaAllegato() {
+    if (!allegati.has(idAttiva)) return;
+    allegati.delete(idAttiva);
+    mostraAllegato();
+    aggiornaContestoAllegato();
+    avvisa("Contesto allegato sganciato.");
+  }
+
   function creaChat() {
     const vuota = chats.find((c) => c.messaggi.length === 0);
     if (vuota) {
       idAttiva = vuota.id;
     } else {
-      const chat = { id: nuovoId(), titolo: "Nuova chat", messaggi: [], aggiornata: 0 };
+      const chat = { id: nuovoId(), titolo: "Nuova chat", messaggi: [], aggiornata: 0, pinned: false };
       chats.unshift(chat);
       idAttiva = chat.id;
     }
@@ -1353,6 +1399,7 @@ document.addEventListener("DOMContentLoaded", () => {
     aggiornaListaChat();
     disegnaChat();
     mostraAllegato();
+    aggiornaContestoAllegato();
     aggiornaContestoEmail();
   }
 
@@ -1364,11 +1411,13 @@ document.addEventListener("DOMContentLoaded", () => {
     chiudiElenco();
     disegnaChat();
     mostraAllegato();
+    aggiornaContestoAllegato();
     aggiornaContestoEmail();
   }
 
   function chiudiElenco() {
     idInModifica = "";
+    if ($("cercaChat")) $("cercaChat").value = "";
     $("schermoChat").hidden = true;
   }
 
@@ -1384,6 +1433,14 @@ document.addEventListener("DOMContentLoaded", () => {
     aggiornaListaChat();
   }
 
+  function togglePinChat(chat) {
+    chat.pinned = !chat.pinned;
+    chat.aggiornata = Date.now();
+    salvaChat();
+    aggiornaListaChat();
+    avvisa(chat.pinned ? "Chat fissata in alto." : "Chat rimossa dai fissati.");
+  }
+
   function elimina(chat) {
     if (!window.confirm('Eliminare la chat "' + chat.titolo + '"? Non si può annullare.')) return;
     chats = chats.filter((c) => c.id !== chat.id);
@@ -1395,6 +1452,7 @@ document.addEventListener("DOMContentLoaded", () => {
       else creaChat();
       disegnaChat();
       mostraAllegato();
+      aggiornaContestoAllegato();
       aggiornaContestoEmail();
     }
     salvaChat();
@@ -1402,9 +1460,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function aggiornaListaChat() {
-    $("elencoChat").replaceChildren(...chats.map((chat) => {
+    ordinaChat();
+    const filtro = ($("cercaChat") ? $("cercaChat").value : "").trim().toLowerCase();
+    const visibili = filtro
+      ? chats.filter((c) => (c.titolo || "").toLowerCase().includes(filtro))
+      : chats;
+
+    if (!visibili.length) {
+      const vuoto = document.createElement("li");
+      vuoto.className = "chat-vuota";
+      vuoto.textContent = filtro ? "Nessuna chat trovata per questo filtro." : "Nessuna conversazione salvata.";
+      $("elencoChat").replaceChildren(vuoto);
+      return;
+    }
+
+    $("elencoChat").replaceChildren(...visibili.map((chat) => {
       const voce = document.createElement("li");
-      if (chat.id === idAttiva) voce.className = "corrente";
+      const classi = [];
+      if (chat.id === idAttiva) classi.push("corrente");
+      if (chat.pinned) classi.push("pinnata");
+      if (classi.length) voce.className = classi.join(" ");
+
       if (chat.id === idInModifica) {
         const campo = document.createElement("input");
         campo.value = chat.titolo;
@@ -1419,8 +1495,13 @@ document.addEventListener("DOMContentLoaded", () => {
           pulsante("Annulla", () => rinomina(chat, ""))
         );
       } else {
+        const titoloBtn = pulsante((chat.pinned ? "📌 " : "") + chat.titolo, () => apriChat(chat.id), "nome");
+        const pinBtn = pulsante(chat.pinned ? "📌" : "📍", () => togglePinChat(chat), "pin-btn" + (chat.pinned ? " attivo" : ""));
+        pinBtn.title = chat.pinned ? "Rimuovi pin" : "Fissa in alto";
+        pinBtn.setAttribute("aria-pressed", String(Boolean(chat.pinned)));
         voce.append(
-          pulsante(chat.titolo, () => apriChat(chat.id), "nome"),
+          pinBtn,
+          titoloBtn,
           pulsante("Rinomina", () => {
             idInModifica = chat.id;
             aggiornaListaChat();
@@ -1504,19 +1585,71 @@ document.addEventListener("DOMContentLoaded", () => {
     return documento.body.innerHTML;
   }
 
+  const ESTENSIONI_CODICE = {
+    python: "py", py: "py",
+    html: "html", htm: "html",
+    css: "css", scss: "scss",
+    javascript: "js", js: "js",
+    typescript: "ts", ts: "ts",
+    json: "json",
+    bash: "sh", shell: "sh", sh: "sh",
+    sql: "sql",
+    yaml: "yml", yml: "yml",
+    markdown: "md", md: "md",
+    c: "c", cpp: "cpp", "c++": "cpp"
+  };
+
+  function scaricaSnippet(testo, ext, lang) {
+    const base = (lang || "snippet").replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "snippet";
+    const blob = new Blob([testo], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `jarvis-${base}.${ext || "txt"}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    avvisa(`Scaricato jarvis-${base}.${ext || "txt"}`);
+  }
+
+  function salvaSnippetInAppunti(testo, lang, bottone) {
+    const attuale = leggi(CHIAVI.appunti, "");
+    const intestazione = `\n\n--- Snippet (${lang \vert{}\vert{} "codice"}) ---\n`; const nuovo = (attuale ? attuale + intestazione : `--- Snippet (${lang || "codice"}) ---\n`) + testo;
+    if (scrivi(CHIAVI.appunti, nuovo)) {
+      scrivi(CHIAVI.appuntiOra, String(Date.now()));
+      programmaSincronia();
+      const orig = bottone.textContent;
+      bottone.textContent = "Salvato ✓";
+      setTimeout(() => { bottone.textContent = orig; }, 1500);
+      avvisa("Snippet salvato negli appunti.");
+    }
+  }
+
   function arricchisciCodice(bolla) {
     bolla.querySelectorAll("pre").forEach((pre) => {
       if (pre.parentElement && pre.parentElement.classList.contains("blocco-codice")) return;
       const codiceEl = pre.querySelector("code");
       const testoCodice = codiceEl ? codiceEl.textContent : pre.textContent;
+      const matchLang = codiceEl ? /language-([a-z0-9_+-]+)/i.exec(codiceEl.className || "") : null;
+      const lang = (matchLang ? matchLang[1] : "codice").toLowerCase();
+      const ext = ESTENSIONI_CODICE[lang] || "txt";
+
       const wrap = document.createElement("div");
       wrap.className = "blocco-codice";
       const barra = document.createElement("div");
       barra.className = "barra-codice";
       const etichetta = document.createElement("span");
-      etichetta.textContent = "CODICE";
-      const btn = pulsante("Copia", (b) => copia(testoCodice, b));
-      barra.append(etichetta, btn);
+      etichetta.textContent = lang.toUpperCase();
+
+      const azioni = document.createElement("div");
+      azioni.className = "barra-codice-azioni";
+      const btnCopia = pulsante("Copia", (b) => copia(testoCodice, b));
+      const btnScarica = pulsante("Scarica ." + ext, () => scaricaSnippet(testoCodice, ext, lang));
+      const btnAppunti = pulsante("Salva in Appunti", (b) => salvaSnippetInAppunti(testoCodice, lang, b));
+      azioni.append(btnCopia, btnScarica, btnAppunti);
+
+      barra.append(etichetta, azioni);
       pre.parentNode.insertBefore(wrap, pre);
       wrap.append(barra, pre);
     });
@@ -1742,8 +1875,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     $("invia").textContent = generazione ? "Stop" : "Invia";
     $("invia").disabled = caricamento;
-    ["listaChat", "nuovaChat", "allega", "rimuovi", "chipInterrogazione", "chipNotizie", "chipRiassunto", "chipEmail", "webToggle"].forEach((id) => {
-      $(id).disabled = occupato;
+    ["listaChat", "nuovaChat", "allega", "rimuovi", "sganciaAllegato", "chipInterrogazione", "chipNotizie", "chipRiassunto", "chipEmail", "webToggle"].forEach((id) => {
+      if ($(id)) $(id).disabled = occupato;
     });
     $("stato").classList.toggle("occupato", occupato);
     const badge = $("badgeStato");
@@ -1878,6 +2011,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (immagine) {
       allegati.delete(chat.id);
       mostraAllegato();
+      aggiornaContestoAllegato();
     }
     disegnaChat();
     const riga = $("messaggi").lastElementChild;
@@ -2070,7 +2204,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const json = await res.json();
         if (!json.testo || !json.testo.trim()) throw new Error("Nel PDF non c'è testo estraibile (forse è una scansione).");
-        allegati.set(chatId, { tipo: "pdf", nome: json.nome || file.name, dati: json.testo });
+        allegati.set(chatId, {
+          tipo: "pdf",
+          nome: json.nome || file.name,
+          dati: json.testo,
+          pagine: json.pagine || json.pages || null
+        });
       } else {
         const foto = await ridimensiona(file);
         allegati.set(chatId, { tipo: "immagine", nome: file.name || "foto.jpg", dati: foto.dati, miniatura: foto.miniatura });
@@ -2082,6 +2221,7 @@ document.addEventListener("DOMContentLoaded", () => {
       caricamento = false;
       aggiornaStato();
       mostraAllegato();
+      aggiornaContestoAllegato();
     }
   }
 
@@ -2438,9 +2578,12 @@ document.addEventListener("DOMContentLoaded", () => {
   $("listaChat").addEventListener("click", () => {
     fermaDettatura();
     idInModifica = "";
+    if ($("cercaChat")) $("cercaChat").value = "";
     aggiornaListaChat();
     $("schermoChat").hidden = false;
+    if ($("cercaChat")) $("cercaChat").focus();
   });
+  $("cercaChat").addEventListener("input", aggiornaListaChat);
   $("chiudiChat").addEventListener("click", chiudiElenco);
   $("nuovaChat").addEventListener("click", () => {
     fermaDettatura();
@@ -2452,6 +2595,7 @@ document.addEventListener("DOMContentLoaded", () => {
     impostaWeb(!webAttivo);
     avvisa(webAttivo ? "Ricerca web reale ATTIVA per i prossimi messaggi." : "Ricerca web disattivata.");
   });
+  $("sganciaAllegato").addEventListener("click", sganciaAllegato);
   $("rimuoviEmailContesto").addEventListener("click", () => {
     emailPerChat.delete(idAttiva);
     aggiornaContestoEmail();
@@ -2584,6 +2728,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("rimuovi").addEventListener("click", () => {
     allegati.delete(idAttiva);
     mostraAllegato();
+    aggiornaContestoAllegato();
   });
   $("microfono").addEventListener("click", alternaDettatura);
 
@@ -2677,6 +2822,7 @@ document.addEventListener("DOMContentLoaded", () => {
           try {
             const chat = JSON.parse(d.dati);
             if (!chat || typeof chat.id !== "string" || !Array.isArray(chat.messaggi)) return;
+            chat.pinned = Boolean(chat.pinned);
             if (indice === -1) chats.push(chat);
             else chats[indice] = chat;
             cambiate = true;
@@ -2689,7 +2835,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const prima = chats.length;
       chats = chats.filter((c) => !eliminate.has(c.id));
       cambiate = cambiate || chats.length !== prima;
-      chats.sort((a, b) => (b.aggiornata || 0) - (a.aggiornata || 0));
+      ordinaChat();
 
       const scritture = [];
       eliminate.forEach((id) => {
@@ -2738,7 +2884,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const manca = !chatAttiva();
         if (manca && chats.length) idAttiva = chats[0].id;
         if (!chats.length) {
-          chats.push({ id: nuovoId(), titolo: "Nuova chat", messaggi: [], aggiornata: 0 });
+          chats.push({ id: nuovoId(), titolo: "Nuova chat", messaggi: [], aggiornata: 0, pinned: false });
           idAttiva = chats[0].id;
         }
         scrivi(CHIAVI.chat, JSON.stringify(chats));
@@ -2746,6 +2892,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!idInModifica) aggiornaListaChat();
         disegnaChat();
         mostraAllegato();
+        aggiornaContestoAllegato();
         aggiornaContestoEmail();
       }
       await Promise.all(scritture);
@@ -2768,6 +2915,7 @@ document.addEventListener("DOMContentLoaded", () => {
     applicaAspetto({});
     creaChat();
     aggiornaAvatar();
+    aggiornaContestoAllegato();
     aggiornaContestoEmail();
   }
 
@@ -2817,8 +2965,8 @@ document.addEventListener("DOMContentLoaded", () => {
   async function collegaGmail() {
     const attuale = autenticazione.currentUser;
     const provider = providerGoogle();
-    provider.addScope("https://www.googleapis.com/auth/gmail.readonly");
-    provider.addScope("https://www.googleapis.com/auth/gmail.compose");
+    provider.addScope("[https://www.googleapis.com/auth/gmail.readonly](https://www.googleapis.com/auth/gmail.readonly)");
+    provider.addScope("[https://www.googleapis.com/auth/gmail.compose](https://www.googleapis.com/auth/gmail.compose)");
     let esito;
     if (!attuale) esito = await autenticazione.signInWithPopup(provider);
     else if (attuale.providerData.some((d) => d.providerId === "google.com")) esito = await attuale.reauthenticateWithPopup(provider);
@@ -2834,7 +2982,7 @@ document.addEventListener("DOMContentLoaded", () => {
       opzioni.headers["Content-Type"] = "application/json";
       opzioni.body = JSON.stringify(corpo);
     }
-    const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + percorso, opzioni);
+    const res = await fetch("[https://gmail.googleapis.com/gmail/v1/users/me/](https://gmail.googleapis.com/gmail/v1/users/me/)" + percorso, opzioni);
     if (!res.ok) {
       if (res.status === 401 || res.status === 403) tokenGmail = null;
       throw new Error("Gmail ha risposto " + res.status + ". Controlla API e permessi, poi riapri la posta.");
@@ -3060,7 +3208,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function caricaScript(nome) {
     return new Promise((risolvi, rifiuta) => {
       const script = document.createElement("script");
-      script.src = "https://www.gstatic.com/firebasejs/" + FIREBASE_VERSIONE + "/" + nome + ".js";
+      script.src = "[https://www.gstatic.com/firebasejs/](https://www.gstatic.com/firebasejs/)" + FIREBASE_VERSIONE + "/" + nome + ".js";
       script.onload = risolvi;
       script.onerror = () => rifiuta(new Error(nome));
       document.head.appendChild(script);
@@ -3213,6 +3361,7 @@ document.addEventListener("DOMContentLoaded", () => {
   disegnaChat();
   aggiornaStato();
   aggiornaAvatar();
+  aggiornaContestoAllegato();
   aggiornaContestoEmail();
   avviaAccount();
   if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
