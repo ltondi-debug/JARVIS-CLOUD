@@ -462,13 +462,40 @@ def chat():
                     yield chunk.choices[0].delta.content or ""
                 return
 
-            prima_risposta = client.chat.completions.create(
-                model=modello,
-                messages=messaggi_invio,
-                tools=TOOLS_SCHEMA,
-                tool_choice="auto",
-                max_tokens=1200,
-            )
+           # 1. Se la domanda è sul meteo, cerca prima sul web e inietta i dati
+            testo_ultimo = (messaggi_invio[-1].get("content") if messaggi_invio else "")
+            if isinstance(testo_ultimo, str) and any(
+                k in testo_ultimo.lower() for k in ("meteo", "che tempo fa", "temperatura", "piove")
+            ):
+                info_meteo = cerca_sul_web(testo_ultimo)
+                messaggi_invio.append({
+                    "role": "system",
+                    "content": f"Dati meteo trovati sul web (usali per rispondere):\n{info_meteo}"
+                })
+
+            # 2. Chiama Groq: se dà errore sui tool, riprova senza tool
+            try:
+                prima_risposta = client.chat.completions.create(
+                    model=modello,
+                    messages=messaggi_invio,
+                    tools=TOOLS_SCHEMA,
+                    tool_choice="auto",
+                    max_tokens=1200,
+                )
+            except Exception as e_tool:
+                if "tool" in str(e_tool).lower():
+                    flusso_fallback = client.chat.completions.create(
+                        model=modello,
+                        messages=messaggi_invio,
+                        stream=True,
+                        max_tokens=1200,
+                    )
+                    for chunk in flusso_fallback:
+                        if chunk.choices and chunk.choices[0].delta:
+                            yield chunk.choices[0].delta.content or ""
+                    return
+                raise
+
             msg_ai = prima_risposta.choices[0].message
 
             if msg_ai.tool_calls:
@@ -498,7 +525,8 @@ def chat():
                     max_tokens=1200,
                 )
                 for chunk in flusso_finale:
-                    yield chunk.choices[0].delta.content or ""
+                    if chunk.choices and chunk.choices[0].delta:
+                        yield chunk.choices[0].delta.content or ""
             else:
                 yield msg_ai.content or ""
 
