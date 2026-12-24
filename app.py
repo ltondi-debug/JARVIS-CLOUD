@@ -186,6 +186,111 @@ def verifica_accesso():
     return jsonify({"ok": False, "errore": "Password errata"}), 401
 
 
+# --- Ricerca web reale (RSS + DDGS fallback) ---
+def _pulisci_url_web(url):
+    if not isinstance(url, str):
+        return ""
+    u = url.strip()
+    return u if u.startswith(("http://", "https://")) else ""
+
+
+def _cerca_rss_google(query, tipo="auto", max_risultati=6):
+    import urllib.parse
+    import urllib.request
+    import xml.etree.ElementTree as ET
+
+    q = (query or "").strip()
+    if tipo == "tech" and "tecnolog" not in q.lower() and "tech" not in q.lower():
+        q = f"{q} tecnologia".strip()
+    if not q:
+        q = "tecnologia"
+
+    url = (
+        "https://news.google.com/rss/search?q="
+        + urllib.parse.quote(q)
+        + "&hl=it&gl=IT&ceid=IT:it"
+    )
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; JarvisCloud/2.0)"}
+    )
+    risultati = []
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        xml_bytes = resp.read()
+
+    root = ET.fromstring(xml_bytes)
+    for item in root.findall(".//item"):
+        titolo = (item.findtext("title") or "").strip()
+        link = _pulisci_url_web(item.findtext("link") or "")
+        pub_date = (item.findtext("pubDate") or "").strip()
+        source_el = item.find("source")
+        fonte = (source_el.text or "").strip() if source_el is not None else "Google News"
+        if titolo and link:
+            risultati.append({
+                "titolo": titolo,
+                "url": link,
+                "fonte": fonte or "Google News",
+                "data": pub_date[:16] if pub_date else "",
+                "descrizione": "",
+            })
+        if len(risultati) >= max_risultati:
+            break
+    return risultati
+
+
+def _cerca_ddgs_normalizzato(query, max_risultati=6):
+    risultati = []
+    try:
+        grezzi = DDGS().text(query, region="it-it", max_results=max_risultati) or []
+        for r in grezzi:
+            titolo = (r.get("title") or "").strip()
+            link = _pulisci_url_web(r.get("href") or "")
+            corpo = (r.get("body") or "").strip()
+            if titolo and link:
+                risultati.append({
+                    "titolo": titolo,
+                    "url": link,
+                    "fonte": "Web",
+                    "data": "",
+                    "descrizione": corpo[:350],
+                })
+    except Exception:
+        pass
+    return risultati
+
+
+@app.route("/cerca-web", methods=["POST"])
+def cerca_web():
+    dati = request.get_json(silent=True) or {}
+    if not verifica_password(dati):
+        return jsonify({"ok": False, "errore": "Non autorizzato"}), 401
+
+    query = (dati.get("query") or "").strip()
+    tipo = (dati.get("tipo") or "auto").strip().lower()
+    try:
+        max_res = int(dati.get("max") or 6)
+    except Exception:
+        max_res = 6
+    max_res = max(1, min(max_res, 10))
+
+    risultati = []
+    errore_rss = ""
+    try:
+        risultati = _cerca_rss_google(query, tipo=tipo, max_risultati=max_res)
+    except Exception as e:
+        errore_rss = str(e)
+
+    if not risultati:
+        risultati = _cerca_ddgs_normalizzato(query or "notizie tecnologia italia", max_risultati=max_res)
+
+    if not risultati:
+        msg = "Nessun risultato verificabile trovato."
+        if errore_rss:
+            msg += f" ({errore_rss})"
+        return jsonify({"ok": False, "errore": msg, "risultati": []}), 502
+
+    return jsonify({"ok": True, "risultati": risultati})
+
 @app.route("/estrai-pdf", methods=["POST"])
 def estrai_pdf():
     if not verifica_password({}):
