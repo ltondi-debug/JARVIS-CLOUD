@@ -108,7 +108,6 @@ button:disabled { opacity: .4; cursor: default; }
 button:not(:disabled):active { transform: scale(.97); }
 :focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
 
-/* === LAYOUT PRINCIPALE (Sidebar + Workspace) === */
 .app {
   position: fixed;
   inset: 0;
@@ -130,7 +129,6 @@ html[data-effetti="si"] .app::before {
 }
 .app > * { position: relative; z-index: 1; }
 
-/* Sidebar sinistra moderna */
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -186,11 +184,7 @@ html[data-effetti="si"] .app::before {
   background: linear-gradient(135deg, rgba(var(--neon-rgb), 0.28), rgba(var(--neon2-rgb), 0.18));
 }
 
-.sidebar-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+.sidebar-group { display: flex; flex-direction: column; gap: 6px; }
 .sidebar-label {
   font-size: .72rem;
   font-weight: 600;
@@ -213,15 +207,8 @@ html[data-effetti="si"] .app::before {
   color: var(--testo);
   text-align: left;
 }
-.sidebar-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--bordo);
-}
-.sidebar-item.attivo {
-  background: rgba(var(--neon2-rgb), 0.14);
-  border-color: var(--neon2);
-  color: var(--neon2);
-}
+.sidebar-item:hover { background: rgba(255, 255, 255, 0.06); border-color: var(--bordo); }
+.sidebar-item.attivo { background: rgba(var(--neon2-rgb), 0.14); border-color: var(--neon2); color: var(--neon2); }
 .sidebar-select {
   width: 100%;
   height: 40px;
@@ -231,16 +218,8 @@ html[data-effetti="si"] .app::before {
   background: var(--bg2);
   color: var(--testo);
 }
-
 .sidebar-spacer { flex: 1; }
-.btn-chiudi-sidebar {
-  display: none;
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0;
-  border-radius: 8px;
-}
+.btn-chiudi-sidebar { display: none; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 8px; }
 .sidebar-backdrop {
   display: none;
   position: fixed;
@@ -251,16 +230,7 @@ html[data-effetti="si"] .app::before {
   -webkit-backdrop-filter: blur(4px);
 }
 
-/* Area principale destra */
-.workspace {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
+.workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
 header.topbar {
   display: flex;
   align-items: center;
@@ -273,27 +243,9 @@ header.topbar {
   backdrop-filter: blur(14px);
   flex-shrink: 0;
 }
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.btn-menu {
-  display: none;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  font-size: 1.15rem;
-  border-radius: 10px;
-}
-.topbar-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.btn-menu { display: none; width: 40px; height: 40px; min-height: 40px; padding: 0; font-size: 1.15rem; border-radius: 10px; }
+.topbar-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .badge-stato {
   font-family: var(--font-hud);
   font-size: .68rem;
@@ -309,12 +261,7 @@ header.topbar {
 .badge-stato.occupato { color: var(--giallo); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
 .badge-stato.errore { color: var(--rosso); border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.1); }
 
-.utenza {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
+.utenza { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 #sceltaTema {
   height: 38px;
   min-height: 38px;
@@ -351,7 +298,6 @@ button.tondo {
 .avatar.grande { width: 72px; height: 72px; font-size: 2.2rem; }
 .avatar.mini { width: 26px; height: 26px; font-size: .85rem; }
 
-/* Area Chat */
 main {
   flex: 1;
   min-height: 0;
@@ -360,13 +306,7 @@ main {
   overscroll-behavior: contain;
   padding: 24px calc(18px + env(safe-area-inset-right)) 20px calc(18px + env(safe-area-inset-left));
 }
-.colonna {
-  max-width: 800px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
+.colonna { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 .benvenuto {
   text-align: center;
   color: var(--muto);
@@ -379,38 +319,13 @@ main {
   background: var(--pannello);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
 }
-.benvenuto .prompt-linea {
-  font-family: var(--font-hud);
-  font-size: .74rem;
-  color: var(--neon2);
-  letter-spacing: .12em;
-  margin-bottom: 10px;
-}
-.benvenuto strong {
-  display: block;
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  color: var(--testo);
-  margin-bottom: 10px;
-}
-.benvenuto .hint {
-  margin-top: 14px;
-  font-size: .8rem;
-  color: var(--muto);
-}
+.benvenuto .prompt-linea { font-family: var(--font-hud); font-size: .74rem; color: var(--neon2); letter-spacing: .12em; margin-bottom: 10px; }
+.benvenuto strong { display: block; font-size: 1.55rem; font-weight: 700; letter-spacing: -.01em; color: var(--testo); margin-bottom: 10px; }
+.benvenuto .hint { margin-top: 14px; font-size: .8rem; color: var(--muto); }
 
 .riga { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: entra .2s ease-out; }
 .riga.utente { align-items: flex-end; }
-.chi {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: .78rem;
-  font-weight: 600;
-  color: var(--muto);
-  padding: 0 4px;
-}
+.chi { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; color: var(--muto); padding: 0 4px; }
 .utente .chi { flex-direction: row-reverse; }
 .assistente .chi .avatar {
   font-family: var(--font-hud);
@@ -429,47 +344,20 @@ main {
   line-height: 1.62;
   overflow-wrap: anywhere;
 }
-.assistente .bolla {
-  background: transparent;
-  border: none;
-  padding: 4px 6px;
-  max-width: 100%;
-}
+.assistente .bolla { background: transparent; border: none; padding: 4px 6px; max-width: 100%; }
 .utente .bolla {
   background: rgba(var(--neon-rgb), 0.14);
   border-color: rgba(var(--neon-rgb), 0.3);
   border-bottom-right-radius: 4px;
   white-space: pre-wrap;
 }
-.bolla.errore {
-  border: 1px solid var(--rosso);
-  color: #fecdd3;
-  background: rgba(60, 8, 20, 0.55);
-  padding: 12px 16px;
-  border-radius: 12px;
-}
+.bolla.errore { border: 1px solid var(--rosso); color: #fecdd3; background: rgba(60, 8, 20, 0.55); padding: 12px 16px; border-radius: 12px; }
 .bolla > * + * { margin-top: 10px; }
-.bolla h1, .bolla h2, .bolla h3, .bolla h4 {
-  color: var(--testo);
-  font-size: 1.08rem;
-  line-height: 1.35;
-}
+.bolla h1, .bolla h2, .bolla h3, .bolla h4 { color: var(--testo); font-size: 1.08rem; line-height: 1.35; }
 .bolla ul, .bolla ol { padding-left: 22px; }
 .bolla a { color: var(--neon); text-decoration: underline; text-underline-offset: 3px; }
-.bolla code {
-  font-family: var(--font-hud);
-  font-size: .86em;
-  color: var(--neon2);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-.blocco-codice {
-  border: 1px solid var(--bordo);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #070a0f;
-}
+.bolla code { font-family: var(--font-hud); font-size: .86em; color: var(--neon2); background: rgba(255, 255, 255, 0.06); padding: 2px 6px; border-radius: 6px; }
+.blocco-codice { border: 1px solid var(--bordo); border-radius: 12px; overflow: hidden; background: #070a0f; }
 .barra-codice {
   display: flex;
   align-items: center;
@@ -484,12 +372,7 @@ main {
   color: var(--muto);
 }
 .barra-codice-azioni { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.barra-codice button {
-  min-height: 26px;
-  padding: 0 10px;
-  font-size: .74rem;
-  border-radius: 6px;
-}
+.barra-codice button { min-height: 26px; padding: 0 10px; font-size: .74rem; border-radius: 6px; }
 .bolla pre { background: #070a0f; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--bordo); overflow-x: auto; }
 .blocco-codice pre { border: 0; border-radius: 0; margin: 0; }
 .bolla pre code { background: none; padding: 0; color: #e2e8f0; }
@@ -498,16 +381,7 @@ main {
 .bolla th { color: var(--neon); background: rgba(var(--neon-rgb), 0.08); }
 .bolla blockquote { border-left: 3px solid var(--neon2); padding: 4px 12px; color: var(--muto); }
 
-.cursore-live {
-  display: inline-block;
-  width: 7px;
-  height: 1em;
-  margin-left: 4px;
-  vertical-align: -2px;
-  border-radius: 2px;
-  background: var(--neon2);
-  animation: cursore .8s steps(1) infinite;
-}
+.cursore-live { display: inline-block; width: 7px; height: 1em; margin-left: 4px; vertical-align: -2px; border-radius: 2px; background: var(--neon2); animation: cursore .8s steps(1) infinite; }
 .stato-inline { font-family: var(--font-hud); font-size: .84rem; color: var(--neon); display: inline-flex; align-items: center; gap: 8px; }
 .badge-pdf-live { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 6px; border: 1px dashed var(--neon2); color: var(--neon2); font-size: .76rem; }
 .etichetta { display: inline-block; font-size: .78rem; color: var(--neon); margin-bottom: 4px; }
@@ -527,40 +401,16 @@ main {
 .azioni button { min-height: 32px; padding: 0 11px; font-size: .78rem; color: var(--muto); border-radius: 8px; }
 .azioni button.scarica { background: rgba(var(--neon2-rgb), 0.14); border-color: var(--neon2); color: var(--neon2); font-weight: 600; }
 
-/* Footer / Barra Input moderna stile ChatGPT */
-footer {
-  padding: 6px calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
-  flex-shrink: 0;
-}
+footer { padding: 6px calc(18px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); flex-shrink: 0; }
 .chips, .anteprima, .contesto-bar, .barra { max-width: 800px; margin: 0 auto; }
-.chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 4px 0 10px;
-  scrollbar-width: none;
-}
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chips button {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  font-size: .8rem;
-  min-height: 34px;
-  padding: 0 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--bordo);
-}
+.chips button { flex: 0 0 auto; border-radius: 999px; font-size: .8rem; min-height: 34px; padding: 0 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--bordo); }
 .chips button:hover { border-color: var(--neon); background: rgba(var(--neon-rgb), 0.1); }
 
 .anteprima, .contesto-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  margin-bottom: 8px;
-  border: 1px solid var(--bordo-forte);
-  border-radius: 12px;
-  background: rgba(var(--neon-rgb), 0.08);
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 8px;
+  border: 1px solid var(--bordo-forte); border-radius: 12px; background: rgba(var(--neon-rgb), 0.08);
 }
 .contesto-bar { border-color: var(--neon2); background: rgba(var(--neon2-rgb), 0.08); }
 .contesto-allegato { border-color: var(--neon); background: rgba(var(--neon-rgb), 0.12); }
@@ -569,83 +419,28 @@ footer {
 .anteprima button, .contesto-bar button { min-height: 32px; padding: 0 10px; font-size: .78rem; }
 
 .barra {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--bordo);
-  border-radius: 22px;
-  background: var(--bg2);
+  display: flex; align-items: flex-end; gap: 6px; padding: 6px;
+  border: 1px solid var(--bordo); border-radius: 22px; background: var(--bg2);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }
-.barra:focus-within {
-  border-color: var(--neon);
-  box-shadow: 0 0 0 3px rgba(var(--neon-rgb), 0.14), 0 8px 28px rgba(0, 0, 0, 0.35);
-}
-.barra button {
-  flex: 0 0 auto;
-  height: 40px;
-  min-height: 40px;
-  min-width: 40px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-}
+.barra:focus-within { border-color: var(--neon); box-shadow: 0 0 0 3px rgba(var(--neon-rgb), 0.14), 0 8px 28px rgba(0, 0, 0, 0.35); }
+.barra button { flex: 0 0 auto; height: 40px; min-height: 40px; min-width: 40px; border-radius: 50%; border: none; background: transparent; }
 .barra button:hover { background: rgba(255, 255, 255, 0.08); }
-.barra textarea {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  max-height: 140px;
-  resize: none;
-  line-height: 22px;
-  padding: 9px 10px;
-  color: var(--testo);
-  background: transparent;
-  border: 0;
-}
+.barra textarea { flex: 1; min-width: 0; height: 40px; max-height: 140px; resize: none; line-height: 22px; padding: 9px 10px; color: var(--testo); background: transparent; border: 0; }
 .barra textarea:focus { outline: none; }
-#invia {
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--neon), var(--neon2));
-  color: #041016;
-  font-weight: 700;
-  padding: 0 18px;
-}
+#invia { border-radius: 999px; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; font-weight: 700; padding: 0 18px; }
 #invia:hover { opacity: .92; }
-#microfono.ascolto {
-  background: rgba(251, 113, 133, 0.22);
-  color: var(--rosso);
-  animation: pulsa 1s infinite;
-}
+#microfono.ascolto { background: rgba(251, 113, 133, 0.22); color: var(--rosso); animation: pulsa 1s infinite; }
 
-/* === MODALI & SCHERMI === */
 .modale {
-  position: fixed;
-  inset: 0;
-  height: var(--app-h);
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(2, 6, 12, 0.78);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  position: fixed; inset: 0; height: var(--app-h); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(2, 6, 12, 0.78); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .scheda {
-  width: min(560px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-  background: var(--bg2);
-  border: 1px solid var(--bordo);
-  border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  animation: entra .2s ease-out;
+  width: min(560px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  padding: 22px; background: var(--bg2); border: 1px solid var(--bordo); border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); animation: entra .2s ease-out;
 }
 .scheda h2 { color: var(--testo); font-size: 1.15rem; padding-bottom: 8px; border-bottom: 1px solid var(--bordo); }
 .scheda input, .scheda textarea { width: 100%; color: var(--testo); background: var(--bg); border: 1px solid var(--bordo); border-radius: 10px; padding: 10px 12px; }
@@ -655,20 +450,11 @@ footer {
 .scheda select { width: 100%; max-width: none; height: 42px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--bg); color: var(--testo); padding: 0 10px; }
 .scheda #bozzaTesto { height: 30vh; }
 
-.attivo {
-  background: rgba(var(--neon2-rgb), 0.16);
-  border-color: var(--neon2);
-  color: var(--neon2);
-}
+.attivo { background: rgba(var(--neon2-rgb), 0.16); border-color: var(--neon2); color: var(--neon2); }
 
 .schermo {
-  position: fixed;
-  inset: 0;
-  height: var(--app-h);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
+  position: fixed; inset: 0; height: var(--app-h); z-index: 20;
+  display: flex; flex-direction: column; background: var(--bg);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   animation: entra .2s ease-out;
 }
@@ -676,15 +462,7 @@ footer {
 .testata { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--bordo); }
 .testata h2 { font-size: 1.1rem; color: var(--testo); }
 .barra-ricerca-chat { padding-bottom: 6px; }
-#cercaChat {
-  width: 100%;
-  min-height: 42px;
-  padding: 0 14px;
-  color: var(--testo);
-  background: var(--bg2);
-  border: 1px solid var(--bordo);
-  border-radius: 10px;
-}
+#cercaChat { width: 100%; min-height: 42px; padding: 0 14px; color: var(--testo); background: var(--bg2); border: 1px solid var(--bordo); border-radius: 10px; }
 #elencoChat { flex: 1; min-height: 0; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 #elencoChat li { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--bordo); border-radius: 12px; background: var(--bg2); }
 #elencoChat li.corrente { border-color: var(--neon2); }
@@ -703,7 +481,6 @@ footer {
 #icone { display: flex; flex-wrap: wrap; gap: 6px; }
 #icone button { width: 42px; min-height: 42px; padding: 0; font-size: 1.25rem; }
 
-/* Fullscreen Settings */
 .modale.modale-fullscreen { padding: 0; align-items: stretch; justify-content: stretch; background: var(--bg); }
 .scheda.settings-app {
   width: 100%; height: var(--app-h); max-height: var(--app-h); border: none; border-radius: 0; padding: 0; gap: 0; overflow: hidden;
@@ -743,7 +520,6 @@ footer {
 .settings-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bordo); background: var(--sidebar-bg); flex-shrink: 0; }
 .settings-footer button { min-height: 44px; padding: 0 20px; border-radius: 10px; }
 
-/* Ingresso & Posta */
 .ingresso { z-index: 25; overflow-y: auto; background: var(--bg); }
 .ingresso-logo { padding: 18px 22px; font-weight: 700; letter-spacing: .08em; color: var(--neon); }
 .ingresso-corpo { width: min(390px, 100%); margin: auto; padding: 12px 20px 32px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
@@ -774,25 +550,13 @@ footer {
 @keyframes cursore { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes ruota { to { transform: rotate(360deg); } }
 
-/* === RESPONSIVE: TABLET & MOBILE === */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
   .btn-menu { display: inline-flex; align-items: center; justify-content: center; }
   .btn-chiudi-sidebar { display: inline-flex; align-items: center; justify-content: center; }
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(300px, 84vw);
-    z-index: 12;
-    transform: translateX(-105%);
-    transition: transform .22s ease;
-    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.55);
-  }
+  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 84vw); z-index: 12; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 16px 0 40px rgba(0, 0, 0, 0.55); }
   .app.sidebar-aperta .sidebar { transform: translateX(0); }
   .app.sidebar-aperta .sidebar-backdrop { display: block; }
-
   .settings-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .settings-nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--bordo); padding: 10px 14px; gap: 8px; }
   .settings-tab { width: auto; white-space: nowrap; flex-shrink: 0; min-height: 40px; padding: 0 14px; font-size: .88rem; }
@@ -946,7 +710,6 @@ footer {
         <button type="button" class="settings-tab attiva" data-tab="generale">✨ Generale</button>
         <button type="button" class="settings-tab" data-tab="profilo">👤 Profilo</button>
         <button type="button" class="settings-tab" data-tab="risposte">🧠 Risposte</button>
-        <button type="button" class="settings-tab" data-tab="voce">🔊 Voce</button>
       </nav>
 
       <div class="settings-content">
@@ -1057,48 +820,6 @@ footer {
                   <option value="tante">Tante</option>
                 </select>
               </label>
-            </div>
-          </div>
-        </section>
-
-        <section class="settings-section" data-section="voce" hidden>
-          <div class="settings-card">
-            <div class="settings-card-head">
-              <h3>Sintesi vocale &amp; Vivavoce</h3>
-              <p>Configura la voce di J.A.R.V.I.S. e la modalità automatica.</p>
-            </div>
-            <div class="settings-grid-2">
-              <label class="settings-field">
-                <span>Stile voce</span>
-                <select name="stile">
-                  <option value="jarvis" selected>J.A.R.V.I.S. (robotica)</option>
-                  <option value="naturale">Naturale</option>
-                </select>
-              </label>
-              <label class="settings-field">
-                <span>Voce</span>
-                <select name="voce" id="sceltaVoce"></select>
-              </label>
-            </div>
-            <div class="settings-grid-2">
-              <label class="settings-field">
-                <span>Velocità</span>
-                <input name="ritmo" type="range" min="0.7" max="1.5" step="0.1" value="1">
-              </label>
-              <label class="settings-field">
-                <span>Altezza della voce</span>
-                <input name="altezza" type="range" min="0.5" max="1.5" step="0.1" value="1">
-              </label>
-            </div>
-            <label class="settings-toggle">
-              <span>
-                <strong>Modalità Vivavoce</strong>
-                <small>Detta, invia e ascolta le risposte in automatico</small>
-              </span>
-              <input name="vivavoce" type="checkbox">
-            </label>
-            <div>
-              <button type="button" id="provaVoce" class="btn-outline">▶ Prova voce</button>
             </div>
           </div>
         </section>
@@ -1374,7 +1095,9 @@ document.addEventListener("DOMContentLoaded", () => {
       bar.hidden = true;
       return;
     }
-    const pagine = all.pagine ? ` (${all.pagine}p)` : ""; const tipoLabel = all.tipo === "immagine" ? "Immagine" : "PDF"; $("contestoAllegatoTesto").textContent = `📎 Contesto ${tipoLabel}: ${all.nome}${pagine}`;
+    const pagine = all.pagine ? ` (${all.pagine}p)` : "";
+    const tipoLabel = all.tipo === "immagine" ? "Immagine" : "PDF";
+    $("contestoAllegatoTesto").textContent = `📎 Contesto ${tipoLabel}: ${all.nome}${pagine}`;
     bar.hidden = false;
   }
 
@@ -1586,17 +1309,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const ESTENSIONI_CODICE = {
-    python: "py", py: "py",
-    html: "html", htm: "html",
-    css: "css", scss: "scss",
-    javascript: "js", js: "js",
-    typescript: "ts", ts: "ts",
-    json: "json",
-    bash: "sh", shell: "sh", sh: "sh",
-    sql: "sql",
-    yaml: "yml", yml: "yml",
-    markdown: "md", md: "md",
-    c: "c", cpp: "cpp", "c++": "cpp"
+    python: "py", py: "py", html: "html", htm: "html", css: "css", scss: "scss",
+    javascript: "js", js: "js", typescript: "ts", ts: "ts", json: "json",
+    bash: "sh", shell: "sh", sh: "sh", sql: "sql", yaml: "yml", yml: "yml",
+    markdown: "md", md: "md", c: "c", cpp: "cpp", "c++": "cpp"
   };
 
   function scaricaSnippet(testo, ext, lang) {
@@ -1615,7 +1331,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function salvaSnippetInAppunti(testo, lang, bottone) {
     const attuale = leggi(CHIAVI.appunti, "");
-    const intestazione = `\n\n--- Snippet (${lang \vert{}\vert{} "codice"}) ---\n`; const nuovo = (attuale ? attuale + intestazione : `--- Snippet (${lang || "codice"}) ---\n`) + testo;
+    const intestazione = `\n\n--- Snippet (${lang || "codice"}) ---\n`;
+    const nuovo = (attuale ? attuale + intestazione : `--- Snippet (${lang || "codice"}) ---\n`) + testo;
     if (scrivi(CHIAVI.appunti, nuovo)) {
       scrivi(CHIAVI.appuntiOra, String(Date.now()));
       programmaSincronia();
@@ -1833,7 +1550,6 @@ document.addEventListener("DOMContentLoaded", () => {
       azioni.appendChild(pulsante("Scarica PDF: " + nome, () => generaPdf(d.titolo, [{ testo: d.contenuto }], nome), "scarica"));
     });
     if (completo) {
-      azioni.appendChild(pulsante("Ascolta", (b) => ascolta(visibile, b), "", "ascolta"));
       azioni.appendChild(pulsante("Copia", (b) => copia(visibile, b), "", "copia"));
       const bozza = bozze.get(messaggio);
       if (bozza) azioni.appendChild(pulsante("✉️ Salva come bozza", () => apriBozza(bozza, visibile), "scarica"));
@@ -1842,17 +1558,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function disegnaChat() {
-    fermaVoce();
     const contenitore = $("messaggi");
     contenitore.replaceChildren();
     const chat = chatAttiva();
-    if (!chat.messaggi.length) {
+    if (!chat || !chat.messaggi.length) {
       const benvenuto = document.createElement("div");
       benvenuto.className = "benvenuto";
       benvenuto.innerHTML =
         '<div class="prompt-linea">&gt;_ SYSTEM READY // PROTOCOL v2.0</div>' +
         '<strong>J.A.R.V.I.S. CLOUD</strong>' +
-        'Scrivi un comando, allega un PDF o un\'immagine, oppure usa <b>Notizie Web</b> per cercare fonti aggiornate in tempo reale.' +
+        'Scrivi un comando, allega un PDF o un'immagine, oppure usa <b>Notizie Web</b> per cercare fonti aggiornate in tempo reale.' +
         '<div class="hint">[ WEB ] fonti reali · [ PDF ] esportazione pulita · [ SYNC ] cloud Firestore</div>';
       contenitore.appendChild(benvenuto);
       return;
@@ -1912,45 +1627,24 @@ document.addEventListener("DOMContentLoaded", () => {
         max: tipo === "tech" ? 8 : 6
       })
     });
-    if (res.status === 401) {
-      accessoScaduto();
-      throw new Error("Accesso non autorizzato.");
-    }
-    if (res.status === 404) {
-      throw new Error("La rotta /cerca-web non è ancora presente in app.py. Aggiungila e aggiorna Render per attivare la ricerca web reale.");
-    }
-    if (!res.ok) {
-      const msg = await leggiErroreHttp(res, "Ricerca web fallita (" + res.status + ").");
-      throw new Error(msg);
-    }
+    if (res.status === 401) { accessoScaduto(); throw new Error("Accesso non autorizzato."); }
+    if (res.status === 404) throw new Error("La rotta /cerca-web non è ancora presente in app.py.");
+    if (!res.ok) throw new Error(await leggiErroreHttp(res, "Ricerca web fallita (" + res.status + ")."));
     const json = await res.json();
-    if (!json.ok || !Array.isArray(json.risultati)) {
-      throw new Error(json.errore || "Risposta ricerca web non valida.");
-    }
+    if (!json.ok || !Array.isArray(json.risultati)) throw new Error(json.errore || "Risposta ricerca web non valida.");
     return json.risultati.filter((r) => r && String(r.titolo || "").trim() && urlSicuro(r.url));
   }
 
   function formattaFontiPerModello(risultati, argomento) {
-    const oggi = new Date().toLocaleDateString("it-IT", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
+    const oggi = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const haDescrizioni = risultati.some((r) => String(r.descrizione || r.sintesi || "").trim());
     const righe = risultati.map((r, i) => {
       const desc = String(r.descrizione || r.sintesi || "").trim();
-      return (
-        (i + 1) + ". Titolo: " + String(r.titolo).trim() +
-        " — Fonte: " + (r.fonte || "Web") +
-        " — Data: " + (r.data || "non indicata") +
-        " — URL: " + r.url +
-        (desc ? " — Estratto: " + desc : "")
-      );
+      return (i + 1) + ". Titolo: " + String(r.titolo).trim() + " — Fonte: " + (r.fonte || "Web") + " — Data: " + (r.data || "non indicata") + " — URL: " + r.url + (desc ? " — Estratto: " + desc : "");
     });
     const regolaTabella = haDescrizioni
       ? "Mostra solo i dati presenti sopra; eventuali riassunti devono basarsi solo sull'Estratto fornito."
-      : "I feed RSS forniscono SOLO data, fonte, titolo e URL (nessun testo articolo). Presenta una tabella Markdown con le sole colonne: Data | Fonte | Titolo | Link. NON aggiungere colonne 'Breve descrizione' o 'Sintesi' e NON inventare specifiche o numeri.";
+      : "Presenta una tabella Markdown con le sole colonne: Data | Fonte | Titolo | Link.";
     return NOTA_WEB + regolaTabella + "\nData odierna: " + oggi + "\nRicerca: " + argomento + "\n\n" + righe.join("\n");
   }
 
@@ -1970,8 +1664,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!testo) testo = immagine ? "Analizza l'immagine allegata." : "Riassumi il documento allegato.";
 
     fermaDettatura();
-    fermaVoce();
-    sbloccaVoce();
 
     const domanda = { role: "user", content: testo };
     if (allegato && !allegato.mostrato) {
@@ -1985,34 +1677,19 @@ document.addEventListener("DOMContentLoaded", () => {
     chat.messaggi.push(domanda);
     chat.aggiornata = Date.now();
 
-    const cronologia = chat.messaggi
-      .filter((m) => !m.errore)
-      .slice(-MAX_CRONOLOGIA)
-      .map((m) => ({ role: m.role, content: m.content }));
-
+    const cronologia = chat.messaggi.filter((m) => !m.errore).slice(-MAX_CRONOLOGIA).map((m) => ({ role: m.role, content: m.content }));
     const preferenze = istruzioniProfilo();
     if (preferenze) cronologia.splice(-1, 0, { role: "user", content: preferenze });
-
     const posta = emailPerChat.get(chat.id);
     if (posta) cronologia.splice(-1, 0, { role: "user", content: posta });
 
     const risposta = { role: "assistant", content: "", statoLive: "ELABORAZIONE..." };
-    if (bozzaInAttesa) {
-      bozze.set(risposta, bozzaInAttesa);
-      bozzaInAttesa = null;
-    }
+    if (bozzaInAttesa) { bozze.set(risposta, bozzaInAttesa); bozzaInAttesa = null; }
     chat.messaggi.push(risposta);
     salvaChat();
     aggiornaListaChat();
-    if (!testoForzato) {
-      $("testo").value = "";
-      adattaAltezza();
-    }
-    if (immagine) {
-      allegati.delete(chat.id);
-      mostraAllegato();
-      aggiornaContestoAllegato();
-    }
+    if (!testoForzato) { $("testo").value = ""; adattaAltezza(); }
+    if (immagine) { allegati.delete(chat.id); mostraAllegato(); aggiornaContestoAllegato(); }
     disegnaChat();
     const riga = $("messaggi").lastElementChild;
     riempiRiga(riga, risposta, false);
@@ -2042,14 +1719,9 @@ document.addEventListener("DOMContentLoaded", () => {
         risposta.statoLive = "SCANSIONE FONTI WEB...";
         riempiRiga(riga, risposta, false);
         const risultati = await cercaWebReale(queryWebAuto, tipoWebAuto, generazione.signal);
-        if (!risultati.length) {
-          throw new Error("Nessuna notizia recente verificabile trovata dal feed RSS in questo momento. Non ho inventato risultati.");
-        }
+        if (!risultati.length) throw new Error("Nessuna notizia recente verificabile trovata.");
         risposta.fonti = risultati;
-        cronologia.splice(-1, 0, {
-          role: "user",
-          content: formattaFontiPerModello(risultati, queryWebAuto)
-        });
+        cronologia.splice(-1, 0, { role: "user", content: formattaFontiPerModello(risultati, queryWebAuto) });
         risposta.statoLive = "ANALISI RISULTATI...";
         aggiornaStato("STREAMING...");
         riempiRiga(riga, risposta, false);
@@ -2061,22 +1733,16 @@ document.addEventListener("DOMContentLoaded", () => {
         signal: generazione.signal,
         body: JSON.stringify({
           password: leggi(CHIAVI.password, ""),
-          cronologia: cronologia,
+          cronologia,
           modello: $("modello").value,
           appunti: leggi(CHIAVI.appunti, ""),
           pdf_testo: pdfTesto,
-          immagine: immagine,
-          tutor: tutor
+          immagine,
+          tutor
         })
       });
-      if (res.status === 401) {
-        accessoScaduto();
-        throw new Error("Accesso non autorizzato.");
-      }
-      if (!res.ok || !res.body) {
-        const dettaglio = await leggiErroreHttp(res, "Errore del server (" + res.status + ").");
-        throw new Error(dettaglio);
-      }
+      if (res.status === 401) { accessoScaduto(); throw new Error("Accesso non autorizzato."); }
+      if (!res.ok || !res.body) throw new Error(await leggiErroreHttp(res, "Errore del server (" + res.status + ")."));
 
       const lettore = res.body.getReader();
       const decoder = new TextDecoder();
@@ -2084,19 +1750,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const { value, done } = await lettore.read();
         if (done) break;
         risposta.content += decoder.decode(value, { stream: true });
-        if (!inAttesa) {
-          inAttesa = true;
-          requestAnimationFrame(ridisegna);
-        }
+        if (!inAttesa) { inAttesa = true; requestAnimationFrame(ridisegna); }
       }
       risposta.content += decoder.decode();
       if (!risposta.content.trim()) throw new Error("Risposta vuota dal server.");
     } catch (e) {
       if (e.name === "AbortError") {
-        if (!risposta.content) {
-          risposta.content = "Risposta interrotta.";
-          risposta.errore = true;
-        }
+        if (!risposta.content) { risposta.content = "Risposta interrotta."; risposta.errore = true; }
       } else {
         messaggioErrore = e instanceof TypeError ? "Connessione non riuscita o interrotta." : e.message;
         $("stato").classList.add("errore");
@@ -2106,12 +1766,8 @@ document.addEventListener("DOMContentLoaded", () => {
     terminato = true;
     delete risposta.statoLive;
     if (messaggioErrore) {
-      if (risposta.content.trim()) {
-        risposta.content += "\n\n*" + messaggioErrore + "*";
-      } else {
-        risposta.content = messaggioErrore;
-        risposta.errore = true;
-      }
+      if (risposta.content.trim()) risposta.content += "\n\n*" + messaggioErrore + "*";
+      else { risposta.content = messaggioErrore; risposta.errore = true; }
     }
     const segui = vicinoAlFondo();
     riempiRiga(riga, risposta, true);
@@ -2120,16 +1776,11 @@ document.addEventListener("DOMContentLoaded", () => {
     chat.aggiornata = Date.now();
     salvaChat();
     aggiornaStato(messaggioErrore ? "ERRORE" : "ONLINE");
-
-    if (leggiProfilo().vivavoce && !messaggioErrore && !risposta.errore) {
-      const bottone = riga.querySelector('button[data-azione="ascolta"]');
-      if (bottone) ascolta(analizzaPdf(risposta.content, true).visibile, bottone, riprendiAscolto);
-    }
   }
 
   function adattaAltezza() {
     const campo = $("testo");
-    campo.style.height = "44px";
+    campo.style.height = "40px";
     if (campo.value) campo.style.height = Math.min(campo.scrollHeight + 2, 140) + "px";
   }
 
@@ -2163,10 +1814,7 @@ document.addEventListener("DOMContentLoaded", () => {
         URL.revokeObjectURL(url);
         risolvi(risultato);
       };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        rifiuta(new Error("Immagine non leggibile."));
-      };
+      img.onerror = () => { URL.revokeObjectURL(url); rifiuta(new Error("Immagine non leggibile.")); };
       img.src = url;
     });
   }
@@ -2174,42 +1822,20 @@ document.addEventListener("DOMContentLoaded", () => {
   async function allegaFile(file) {
     const chatId = idAttiva;
     const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!pdf && !file.type.startsWith("image/")) {
-      avvisa("Puoi allegare solo PDF o immagini.");
-      return;
-    }
-    if (pdf && RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) {
-      richiediPassword();
-      return;
-    }
+    if (!pdf && !file.type.startsWith("image/")) { avvisa("Puoi allegare solo PDF o immagini."); return; }
+    if (pdf && RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) { richiediPassword(); return; }
     caricamento = true;
     aggiornaStato(pdf ? "LETTURA PDF..." : "PREP. FOTO...");
-    avvisa(pdf ? "Leggo il PDF..." : "Preparo l'immagine...");
     try {
       if (pdf) {
         const dati = new FormData();
         dati.append("file", file);
-        const res = await fetch("/estrai-pdf", {
-          method: "POST",
-          headers: { "X-App-Password": leggi(CHIAVI.password, "") },
-          body: dati
-        });
-        if (res.status === 401) {
-          accessoScaduto();
-          return;
-        }
-        if (!res.ok) {
-          const msg = await leggiErroreHttp(res, "Lettura del PDF fallita (" + res.status + ").");
-          throw new Error(msg);
-        }
+        const res = await fetch("/estrai-pdf", { method: "POST", headers: { "X-App-Password": leggi(CHIAVI.password, "") }, body: dati });
+        if (res.status === 401) { accessoScaduto(); return; }
+        if (!res.ok) throw new Error(await leggiErroreHttp(res, "Lettura del PDF fallita (" + res.status + ")."));
         const json = await res.json();
-        if (!json.testo || !json.testo.trim()) throw new Error("Nel PDF non c'è testo estraibile (forse è una scansione).");
-        allegati.set(chatId, {
-          tipo: "pdf",
-          nome: json.nome || file.name,
-          dati: json.testo,
-          pagine: json.pagine || json.pages || null
-        });
+        if (!json.testo || !json.testo.trim()) throw new Error("Nel PDF non c'è testo estraibile.");
+        allegati.set(chatId, { tipo: "pdf", nome: json.nome || file.name, dati: json.testo, pagine: json.pagine || json.pages || null });
       } else {
         const foto = await ridimensiona(file);
         allegati.set(chatId, { tipo: "immagine", nome: file.name || "foto.jpg", dati: foto.dati, miniatura: foto.miniatura });
@@ -2230,259 +1856,39 @@ document.addEventListener("DOMContentLoaded", () => {
     return (pulito || "Documento") + ".pdf";
   }
 
-  function testoPerPdf(s) {
-    return s
-      .replace(/[\u2018\u2019\u02BC]/g, "'")
-      .replace(/[\u201C\u201D]/g, '"')
-      .replace(/[\u2010-\u2015\u2212]/g, "-")
-      .replace(/\u2026/g, "...")
-      .replace(/\u2022/g, "-")
-      .replace(/\u20AC/g, "EUR")
-      .replace(/\u00A3/g, "GBP")
-      .replace(/\u00D7/g, "x")
-      .replace(/\u00F7/g, "/")
-      .replace(/\u2248/g, "~")
-      .replace(/\u2192/g, "->")
-      .replace(/\u2190/g, "<-")
-      .replace(/\u2264/g, "<=")
-      .replace(/\u2265/g, ">=")
-      .replace(/\u2260/g, "!=")
-      .replace(/[\u00A0\u2000-\u200A\u202F]/g, " ")
-      .replace(/\t/g, "    ")
-      .replace(/[^\n\x20-\x7E\xA1-\xFF]/g, "");
-  }
-
   function generaPdf(titolo, sezioni, nome) {
-    if (!window.jspdf) {
-      avvisa("Libreria PDF non caricata: controlla la connessione e ricarica.");
-      return;
-    }
+    if (!window.jspdf) { avvisa("Libreria PDF non caricata."); return; }
     const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
     const pw = doc.internal.pageSize.getWidth();
-    const ph = doc.internal.pageSize.getHeight();
     const margine = 18;
-    const larghezza = pw - margine * 2;
-    const limite = ph - margine - 4;
     let y = margine;
-
-    function controllaSpazio(altezza) {
-      if (y + altezza > limite) {
-        doc.addPage();
-        y = margine;
-        doc.setDrawColor(210, 226, 236);
-        doc.setLineWidth(0.3);
-        doc.line(margine, 12, pw - margine, 12);
-      }
-    }
-
-    function paragrafo(testo, opzioni) {
-      const o = Object.assign({ dimensione: 10.5, stile: "normal", font: "helvetica", rientro: 0, colore: [24, 30, 38], dopo: 1.5, boxCodice: false }, opzioni);
-      doc.setFont(o.font, o.stile);
-      doc.setFontSize(o.dimensione);
-      const interlinea = o.dimensione * 0.48;
-      const righe = doc.splitTextToSize(testo, larghezza - o.rientro - (o.boxCodice ? 4 : 0));
-      righe.forEach((riga) => {
-        controllaSpazio(interlinea);
-        if (o.boxCodice) {
-          doc.setFillColor(240, 245, 249);
-          doc.rect(margine + 1, y - 0.6, larghezza - 2, interlinea + 0.6, "F");
-        }
-        doc.setTextColor(...o.colore);
-        doc.text(riga, margine + o.rientro + (o.boxCodice ? 2 : 0), y, { baseline: "top" });
-        y += interlinea;
-      });
-      y += o.dopo;
-    }
-
-    const inLinea = (s) => s
-      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
-      .replace(/\*\*(.+?)\*\*/g, "$1")
-      .replace(/__(.+?)__/g, "$1")
-      .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?![*\w])/g, "$1$2")
-      .replace(/~~(.+?)~~/g, "$1")
-      .replace(/`([^`]+)`/g, "$1");
-
-    paragrafo(testoPerPdf(titolo.replace(/_/g, " ")), { dimensione: 18, stile: "bold", colore: [2, 102, 145], dopo: 1 });
-    paragrafo("Generato con J.A.R.V.I.S. Cloud - " + new Date().toLocaleString("it-IT"), { dimensione: 8.5, colore: [100, 116, 139], dopo: 2 });
-    doc.setDrawColor(0, 160, 200);
-    doc.setLineWidth(0.7);
-    doc.line(margine, y, pw - margine, y);
-    y += 6;
-
-    sezioni.forEach((sezione) => {
-      if (sezione.intestazione) {
-        y += 3;
-        paragrafo(testoPerPdf(sezione.intestazione), { dimensione: 12, stile: "bold", colore: [2, 102, 145], dopo: 1.5 });
-      }
-      let inCodice = false;
-      testoPerPdf(sezione.testo).split("\n").forEach((riga) => {
-        if (/^\s*```/.test(riga)) {
-          inCodice = !inCodice;
-          y += 1.8;
-          return;
-        }
-        if (inCodice) {
-          paragrafo(riga || " ", { font: "courier", dimensione: 9, rientro: 2, dopo: 0, colore: [15, 23, 42], boxCodice: true });
-          return;
-        }
-        const pulita = riga.trim();
-        if (!pulita) {
-          y += 2.2;
-          return;
-        }
-        if (/^\|?[\s:|-]+\|[\s:|-]*$/.test(pulita)) return;
-        let m;
-        if ((m = /^(#{1,6})\s+(.*)$/.exec(pulita))) {
-          y += 2;
-          paragrafo(inLinea(m[2]), { dimensione: m[1].length === 1 ? 14 : 12, stile: "bold", colore: [15, 23, 42] });
-        } else if (/^([-*_])\1{2,}$/.test(pulita)) {
-          controllaSpazio(4);
-          doc.setDrawColor(200, 213, 224);
-          doc.setLineWidth(0.35);
-          doc.line(margine, y + 1.5, pw - margine, y + 1.5);
-          y += 4.5;
-        } else if (/^\|.*\|$/.test(pulita)) {
-          paragrafo(pulita.slice(1, -1).split("|").map((c) => inLinea(c.trim())).join("  |  "), { dimensione: 9.5 });
-        } else if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(riga))) {
-          const segno = /\d/.test(m[2]) ? m[2] : "-";
-          paragrafo(segno + " " + inLinea(m[3]), { rientro: 4 + Math.min(m[1].length, 8) * 1.5 });
-        } else {
-          paragrafo(inLinea(pulita.replace(/^>\s?/, "")));
-        }
-      });
-      if (Array.isArray(sezione.fonti) && sezione.fonti.length) {
-        y += 1.5;
-        paragrafo("Fonti web:", { dimensione: 9, stile: "bold", colore: [50, 70, 90], dopo: 0.5 });
-        sezione.fonti.forEach((f) => {
-          paragrafo("- " + testoPerPdf(f.titolo + (f.fonte ? " (" + f.fonte + ")" : "")), { dimensione: 8.5, rientro: 3, colore: [71, 85, 105], dopo: 0.5 });
-        });
-      }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text(titolo, margine, y);
+    y += 10;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    sezioni.forEach((s) => {
+      const righe = doc.splitTextToSize(s.testo || "", pw - margine * 2);
+      doc.text(righe, margine, y);
+      y += righe.length * 5 + 6;
     });
-
-    const pagine = doc.getNumberOfPages();
-    for (let i = 1; i <= pagine; i++) {
-      doc.setPage(i);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(120, 130, 145);
-      doc.text("J.A.R.V.I.S. Cloud - pagina " + i + " di " + pagine, pw / 2, ph - 8, { align: "center" });
-    }
     doc.save(nome);
   }
 
   function esportaConversazione() {
     const chat = chatAttiva();
     const messaggi = chat.messaggi.filter((m) => !m.errore && m.content);
-    if (!messaggi.length) {
-      avvisa("La chat è vuota: niente da esportare.");
-      return;
-    }
-    const sezioni = messaggi.map((m) => ({
-      intestazione: m.role === "user" ? "Tu" : "J.A.R.V.I.S.",
-      testo: (m.allegato ? "Allegato: " + m.allegato + "\n" : "") + analizzaPdf(m.content, true).visibile,
-      fonti: m.fonti || []
-    }));
-    generaPdf(chat.titolo, sezioni, nomeFile(chat.titolo));
-  }
-
-  let pulsanteVoce = null;
-  function fermaVoce() {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    if (pulsanteVoce) pulsanteVoce.textContent = "Ascolta";
-    pulsanteVoce = null;
-  }
-
-  const vociItaliane = () => window.speechSynthesis
-    ? window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("it"))
-    : [];
-
-  function creaFrase(testo, opzioni) {
-    const frase = new SpeechSynthesisUtterance(testo);
-    frase.lang = "it-IT";
-    const voci = vociItaliane();
-    const robotica = opzioni.stile !== "naturale";
-    const maschile = robotica ? voci.find((v) => /luca|diego|cosimo|giuseppe|rocco|eddy|reed/i.test(v.name)) : null;
-    const voce = voci.find((v) => v.voiceURI === opzioni.voce) || maschile || voci[0];
-    if (voce) frase.voice = voce;
-    frase.rate = (Number(opzioni.ritmo) || 1) * (robotica ? 1.05 : 1);
-    frase.pitch = (Number(opzioni.altezza) || 1) * (robotica ? 0.65 : 1);
-    return frase;
-  }
-
-  function riempiVoci(scelta) {
-    $("sceltaVoce").replaceChildren(new Option("Predefinita", ""), ...vociItaliane().map((v) => new Option(v.name, v.voiceURI)));
-    $("sceltaVoce").value = scelta || "";
-    if ($("sceltaVoce").selectedIndex < 0) $("sceltaVoce").value = "";
-  }
-
-  function sbloccaVoce() {
-    if (!window.speechSynthesis || !leggiProfilo().vivavoce) return;
-    const muta = new SpeechSynthesisUtterance(" ");
-    muta.volume = 0;
-    window.speechSynthesis.speak(muta);
-  }
-
-  function riprendiAscolto() {
-    const libero = $("modaleProfilo").hidden && $("modaleAppunti").hidden && $("schermoChat").hidden;
-    if (leggiProfilo().vivavoce && libero && !generazione && !riconoscitore) alternaDettatura();
-  }
-
-  function ascolta(testo, bottone, allaFine) {
-    if (!window.speechSynthesis) {
-      avvisa("Sintesi vocale non supportata da questo browser.");
-      return;
-    }
-    const eraAttivo = pulsanteVoce === bottone;
-    fermaVoce();
-    if (eraAttivo) return;
-    const parlato = testo
-      .replace(/```[\s\S]*?```/g, " blocco di codice. ")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/https?:\/\/\S+/g, "")
-      .replace(/[*_#`|>~]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const pezzi = parlato.match(/.{1,220}(?:[.!?;:](?=\s|$)|\s|$)|.{1,220}/g) || [];
-    if (!pezzi.length) return;
-    const opzioni = leggiProfilo();
-    pulsanteVoce = bottone;
-    bottone.textContent = "Ferma";
-    pezzi.forEach((pezzo, i) => {
-      const frase = creaFrase(pezzo.trim(), opzioni);
-      if (i === pezzi.length - 1) {
-        frase.onend = () => {
-          if (pulsanteVoce === bottone) {
-            bottone.textContent = "Ascolta";
-            pulsanteVoce = null;
-            if (allaFine) allaFine();
-          }
-        };
-      }
-      window.speechSynthesis.speak(frase);
-    });
+    if (!messaggi.length) { avvisa("La chat è vuota: niente da esportare."); return; }
+    generaPdf(chat.titolo, messaggi.map((m) => ({ testo: analizzaPdf(m.content, true).visibile })), nomeFile(chat.titolo));
   }
 
   async function copia(testo, bottone) {
     let riuscito = false;
-    try {
-      await navigator.clipboard.writeText(testo);
-      riuscito = true;
-    } catch (e) {
-      const area = document.createElement("textarea");
-      area.value = testo;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      area.setSelectionRange(0, testo.length);
-      riuscito = document.execCommand("copy");
-      area.remove();
-    }
-    const originale = bottone.textContent;
+    try { await navigator.clipboard.writeText(testo); riuscito = true; } catch (e) {}
+    const orig = bottone.textContent;
     bottone.textContent = riuscito ? "Copiato ✓" : "Errore";
-    setTimeout(() => { bottone.textContent = originale === "Copiato ✓" || originale === "Errore" ? "Copia" : originale; }, 1500);
+    setTimeout(() => { bottone.textContent = orig; }, 1500);
   }
 
   let riconoscitore = null;
@@ -2494,49 +1900,20 @@ document.addEventListener("DOMContentLoaded", () => {
     attuale.abort();
     $("microfono").classList.remove("ascolto");
   }
-
   function alternaDettatura() {
-    if (riconoscitore) {
-      riconoscitore.stop();
-      return;
-    }
-    if (!Riconoscimento) {
-      avvisa("Dettatura non supportata: usa Safari, Chrome o Edge.");
-      return;
-    }
-    fermaVoce();
+    if (riconoscitore) { riconoscitore.stop(); return; }
+    if (!Riconoscimento) { avvisa("Dettatura non supportata in questo browser."); return; }
     const attuale = new Riconoscimento();
     attuale.lang = "it-IT";
-    attuale.interimResults = true;
-    attuale.continuous = false;
-    const base = $("testo").value.trim();
-    let sentito = false;
     attuale.onresult = (evento) => {
-      sentito = true;
       const dettato = Array.from(evento.results).map((r) => r[0].transcript).join("");
-      $("testo").value = (base ? base + " " : "") + dettato;
+      $("testo").value = ($("testo").value ? $("testo").value + " " : "") + dettato;
       adattaAltezza();
     };
-    attuale.onerror = (evento) => {
-      if (evento.error === "not-allowed" || evento.error === "service-not-allowed") {
-        avvisa("Consenti microfono e dettatura nelle impostazioni del dispositivo.");
-      } else if (evento.error !== "aborted") {
-        avvisa("Dettatura non riuscita: " + evento.error);
-      }
-    };
-    attuale.onend = () => {
-      const attivo = riconoscitore === attuale;
-      if (attivo) riconoscitore = null;
-      $("microfono").classList.remove("ascolto");
-      if (attivo && sentito && leggiProfilo().vivavoce) invia();
-    };
-    try {
-      attuale.start();
-      riconoscitore = attuale;
-      $("microfono").classList.add("ascolto");
-    } catch (e) {
-      avvisa("Impossibile avviare il microfono.");
-    }
+    attuale.onend = () => { riconoscitore = null; $("microfono").classList.remove("ascolto"); };
+    attuale.start();
+    riconoscitore = attuale;
+    $("microfono").classList.add("ascolto");
   }
 
   $("formPassword").addEventListener("submit", async (evento) => {
@@ -2546,66 +1923,33 @@ document.addEventListener("DOMContentLoaded", () => {
     $("entra").disabled = true;
     $("errorePassword").textContent = "";
     try {
-      const res = await fetch("/verifica-accesso", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: password })
-      });
+      const res = await fetch("/verifica-accesso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
       const json = res.ok ? await res.json() : null;
-      if (json && json.ok) {
-        if (scrivi(CHIAVI.password, password)) $("modalePassword").hidden = true;
-      } else {
-        $("errorePassword").textContent = res.status === 401 ? "Password errata." : "Errore del server (" + res.status + ").";
-      }
+      if (json && json.ok) { if (scrivi(CHIAVI.password, password)) $("modalePassword").hidden = true; }
+      else $("errorePassword").textContent = "Password errata.";
     } catch (e) {
-      $("errorePassword").textContent = "Connessione non riuscita, riprova.";
+      $("errorePassword").textContent = "Connessione non riuscita.";
     } finally {
       $("entra").disabled = false;
     }
   });
 
-  $("invia").addEventListener("click", () => {
-    if (generazione) generazione.abort();
-    else invia();
-  });
+  $("invia").addEventListener("click", () => { if (generazione) generazione.abort(); else invia(); });
   $("testo").addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter" && !evento.shiftKey && !evento.isComposing) {
-      evento.preventDefault();
-      invia();
-    }
+    if (evento.key === "Enter" && !evento.shiftKey && !evento.isComposing) { evento.preventDefault(); invia(); }
   });
   $("testo").addEventListener("input", adattaAltezza);
-  $("listaChat").addEventListener("click", () => {
-    fermaDettatura();
-    idInModifica = "";
-    if ($("cercaChat")) $("cercaChat").value = "";
-    aggiornaListaChat();
-    $("schermoChat").hidden = false;
-    if ($("cercaChat")) $("cercaChat").focus();
-  });
+  $("listaChat").addEventListener("click", () => { fermaDettatura(); aggiornaListaChat(); $("schermoChat").hidden = false; $("cercaChat").focus(); });
   $("cercaChat").addEventListener("input", aggiornaListaChat);
   $("chiudiChat").addEventListener("click", chiudiElenco);
-  $("nuovaChat").addEventListener("click", () => {
-    fermaDettatura();
-    creaChat();
-  });
+  $("nuovaChat").addEventListener("click", () => { fermaDettatura(); creaChat(); });
   $("modello").addEventListener("change", () => scrivi(CHIAVI.modello, $("modello").value));
   $("tutor").addEventListener("click", () => impostaTutor(!tutor));
-  $("webToggle").addEventListener("click", () => {
-    impostaWeb(!webAttivo);
-    avvisa(webAttivo ? "Ricerca web reale ATTIVA per i prossimi messaggi." : "Ricerca web disattivata.");
-  });
+  $("webToggle").addEventListener("click", () => { impostaWeb(!webAttivo); avvisa(webAttivo ? "Web ATTIVO" : "Web disattivato"); });
   $("sganciaAllegato").addEventListener("click", sganciaAllegato);
-  $("rimuoviEmailContesto").addEventListener("click", () => {
-    emailPerChat.delete(idAttiva);
-    aggiornaContestoEmail();
-    avvisa("Contesto email rimosso da questa chat.");
-  });
+  $("rimuoviEmailContesto").addEventListener("click", () => { emailPerChat.delete(idAttiva); aggiornaContestoEmail(); });
 
-  $("apriAppunti").addEventListener("click", () => {
-    $("appunti").value = leggi(CHIAVI.appunti, "");
-    $("modaleAppunti").hidden = false;
-  });
+  $("apriAppunti").addEventListener("click", () => { $("appunti").value = leggi(CHIAVI.appunti, ""); $("modaleAppunti").hidden = false; });
   $("chiudiAppunti").addEventListener("click", () => { $("modaleAppunti").hidden = true; });
   $("salvaAppunti").addEventListener("click", () => {
     if (scrivi(CHIAVI.appunti, $("appunti").value)) {
@@ -2630,7 +1974,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const modulo = $("formProfilo");
     modulo.reset();
     const p = leggiProfilo();
-    riempiVoci(p.voce);
     Object.entries(p).forEach(([nome, valore]) => {
       const campo = modulo.elements.namedItem(nome);
       if (!campo) return;
@@ -2651,11 +1994,9 @@ document.addEventListener("DOMContentLoaded", () => {
     settingsTabs.forEach((btn) => btn.classList.toggle("attiva", btn.dataset.tab === nome));
     settingsSections.forEach((sec) => { sec.hidden = sec.dataset.section !== nome; });
   }
-  settingsTabs.forEach((btn) => {
-    btn.addEventListener("click", () => mostraSezioneImpostazioni(btn.dataset.tab));
-  });
-  const btnChiudiTop = $("chiudiProfiloTop");
-  if (btnChiudiTop) btnChiudiTop.addEventListener("click", () => { $("modaleProfilo").hidden = true; });
+  settingsTabs.forEach((btn) => btn.addEventListener("click", () => mostraSezioneImpostazioni(btn.dataset.tab)));
+  $("chiudiProfiloTop").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
+  $("chiudiProfilo").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
 
   $("sceltaTema").addEventListener("change", () => {
     const tema = TEMA_COLORI[$("sceltaTema").value] ? $("sceltaTema").value : "cyber";
@@ -2682,30 +2023,13 @@ document.addEventListener("DOMContentLoaded", () => {
       scegliAvatar(canvas.toDataURL("image/jpeg", 0.8));
       URL.revokeObjectURL(url);
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      avvisa("Immagine non leggibile.");
-    };
     img.src = url;
   });
-  if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
-    window.speechSynthesis.addEventListener("voiceschanged", () => riempiVoci($("sceltaVoce").value || leggiProfilo().voce));
-  }
-  $("provaVoce").addEventListener("click", () => {
-    if (!window.speechSynthesis) {
-      avvisa("Sintesi vocale non supportata da questo browser.");
-      return;
-    }
-    fermaVoce();
-    window.speechSynthesis.speak(creaFrase("Ciao, sono Jarvis. Questa è la mia voce.", Object.fromEntries(new FormData($("formProfilo")))));
-  });
-  $("chiudiProfilo").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
+
   $("formProfilo").addEventListener("submit", (evento) => {
     evento.preventDefault();
     const profilo = Object.fromEntries(new FormData($("formProfilo")));
-    profilo.tema = TEMA_COLORI[$("sceltaTema").value]
-      ? $("sceltaTema").value
-      : (TEMA_COLORI[leggiProfilo().tema] ? leggiProfilo().tema : "cyber");
+    profilo.tema = TEMA_COLORI[$("sceltaTema").value] ? $("sceltaTema").value : (TEMA_COLORI[leggiProfilo().tema] ? leggiProfilo().tema : "cyber");
     profilo.effetti = $("checkEffetti").checked;
     profilo.mono = $("checkMono").checked;
     if (scrivi(CHIAVI.profilo, JSON.stringify(profilo))) {
@@ -2720,82 +2044,43 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("esportaPdf").addEventListener("click", esportaConversazione);
   $("allega").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", () => {
-    const file = $("file").files[0];
-    $("file").value = "";
-    if (file) allegaFile(file);
-  });
-  $("rimuovi").addEventListener("click", () => {
-    allegati.delete(idAttiva);
-    mostraAllegato();
-    aggiornaContestoAllegato();
-  });
+  $("file").addEventListener("change", () => { const file = $("file").files[0]; $("file").value = ""; if (file) allegaFile(file); });
+  $("rimuovi").addEventListener("click", () => { allegati.delete(idAttiva); mostraAllegato(); aggiornaContestoAllegato(); });
   $("microfono").addEventListener("click", alternaDettatura);
 
   $("chipInterrogazione").addEventListener("click", () => {
     impostaTutor(true);
-    invia("Avvia un'interrogazione di 5 domande sull'argomento dei miei appunti, del documento allegato o di questa chat (se non ce n'è nessuno, chiedimi prima l'argomento). Fammi una sola domanda alla volta, aspetta la mia risposta, correggila e poi passa alla successiva. Inizia con la domanda 1/5.");
+    invia("Avvia un'interrogazione di 5 domande sull'argomento dei miei appunti, del documento allegato o di questa chat. Inizia con la domanda 1/5.");
   });
   $("chipNotizie").addEventListener("click", () => {
-    invia(
-      "Mostra in una tabella ordinata le notizie di tecnologia più recenti basandoti esclusivamente sulle fonti web fornite (colonne: Data, Fonte, Titolo, Link). Non aggiungere descrizioni o dettagli che non compaiono nei dati forniti.",
-      { forzaWeb: true, tipoWeb: "tech", queryWeb: "Tecnologia (oggi)" }
-    );
+    invia("Mostra in una tabella ordinata le notizie di tecnologia più recenti.", { forzaWeb: true, tipoWeb: "tech", queryWeb: "Tecnologia (oggi)" });
   });
   $("chipRiassunto").addEventListener("click", () => invia("Fammi un PDF con il riassunto schematico dei miei appunti racchiuso tra [CREA_PDF:Riassunto_Appunti] e [/CREA_PDF]."));
 
   const FIREBASE_VERSIONE = "12.19.0";
-  let db = null;
-  let autenticazione = null;
-  let utente = null;
-  let timerSincronia;
-  let codaSincronia = Promise.resolve(true);
-  let unsubSync = [];
-
-  function fermaRealtime() {
-    unsubSync.forEach((fn) => { try { fn(); } catch (e) {} });
-    unsubSync = [];
-  }
-
+  let db = null, autenticazione = null, utente = null, timerSincronia, codaSincronia = Promise.resolve(true), unsubSync = [];
+  function fermaRealtime() { unsubSync.forEach((fn) => { try { fn(); } catch (e) {} }); unsubSync = []; }
   function avviaRealtime(uid) {
     fermaRealtime();
     const base = db.collection("users").doc(uid);
-    const pianificaDaCloud = () => {
-      if (!utente || utente.uid !== uid) return;
-      programmaSincronia(700);
-    };
+    const pianificaDaCloud = () => { if (utente && utente.uid === uid) programmaSincronia(700); };
     try {
       unsubSync.push(base.collection("chats").onSnapshot(() => pianificaDaCloud(), () => {}));
       unsubSync.push(base.collection("dati").doc("impostazioni").onSnapshot(() => pianificaDaCloud(), () => {}));
     } catch (e) {}
   }
-
   function leggiEliminate() {
-    try {
-      const lista = JSON.parse(leggi(CHIAVI.eliminate, "[]"));
-      return Array.isArray(lista) ? lista : [];
-    } catch (e) {
-      return [];
-    }
+    try { const lista = JSON.parse(leggi(CHIAVI.eliminate, "[]")); return Array.isArray(lista) ? lista : []; } catch (e) { return []; }
   }
-
   function programmaSincronia(attesa) {
     if (!utente) return;
     clearTimeout(timerSincronia);
     timerSincronia = setTimeout(sincronizza, attesa || 1500);
   }
-
-  function sincronizza() {
-    codaSincronia = codaSincronia.then(eseguiSincronia);
-    return codaSincronia;
-  }
-
+  function sincronizza() { codaSincronia = codaSincronia.then(eseguiSincronia); return codaSincronia; }
   async function eseguiSincronia() {
     if (!utente) return false;
-    if (generazione) {
-      programmaSincronia(3000);
-      return false;
-    }
+    if (generazione) { programmaSincronia(3000); return false; }
     const uid = utente.uid;
     const base = db.collection("users").doc(uid);
     try {
@@ -2804,14 +2089,9 @@ document.addEventListener("DOMContentLoaded", () => {
         base.collection("dati").doc("impostazioni").get({ source: "server" })
       ]);
       if (!utente || utente.uid !== uid) return false;
-      if (generazione) {
-        programmaSincronia(3000);
-        return false;
-      }
       const eliminate = new Set(leggiEliminate());
       const versioni = new Map();
       let cambiate = false;
-
       remote.forEach((doc) => {
         const d = doc.data() || {};
         if (d.eliminata) eliminate.add(doc.id);
@@ -2823,312 +2103,47 @@ document.addEventListener("DOMContentLoaded", () => {
             const chat = JSON.parse(d.dati);
             if (!chat || typeof chat.id !== "string" || !Array.isArray(chat.messaggi)) return;
             chat.pinned = Boolean(chat.pinned);
-            if (indice === -1) chats.push(chat);
-            else chats[indice] = chat;
+            if (indice === -1) chats.push(chat); else chats[indice] = chat;
             cambiate = true;
-          } catch (errParse) {
-            return;
-          }
+          } catch (e) {}
         }
       });
-
-      const prima = chats.length;
       chats = chats.filter((c) => !eliminate.has(c.id));
-      cambiate = cambiate || chats.length !== prima;
       ordinaChat();
-
       const scritture = [];
-      eliminate.forEach((id) => {
-        if (!versioni.get(id) || !versioni.get(id).eliminata) {
-          scritture.push(base.collection("chats").doc(id).set({ eliminata: true }));
-        }
-      });
+      eliminate.forEach((id) => { if (!versioni.get(id) || !versioni.get(id).eliminata) scritture.push(base.collection("chats").doc(id).set({ eliminata: true })); });
       chats.forEach((chat) => {
         if (!Array.isArray(chat.messaggi) || !chat.messaggi.length) return;
         const altra = versioni.get(chat.id);
         if (altra && (altra.aggiornata || 0) >= (chat.aggiornata || 0)) return;
-        const dati = JSON.stringify(chat);
-        if (new Blob([dati]).size > 900000) {
-          avvisa('La chat "' + chat.titolo + '" è troppo grande per la sincronizzazione.');
-          return;
-        }
-        scritture.push(base.collection("chats").doc(chat.id).set({ dati: dati, aggiornata: chat.aggiornata || 0 }));
+        scritture.push(base.collection("chats").doc(chat.id).set({ dati: JSON.stringify(chat), aggiornata: chat.aggiornata || 0 }));
       });
-
-      const lontane = impostazioni.data() || {};
-      const nuove = {};
-      [["profilo", CHIAVI.profilo, CHIAVI.profiloOra], ["appunti", CHIAVI.appunti, CHIAVI.appuntiOra]].forEach(([nome, chiave, chiaveOra]) => {
-        const oraLocale = Number(leggi(chiaveOra, "0"));
-        const oraRemota = lontane[nome + "Ora"] || 0;
-        if (oraRemota > oraLocale && lontane[nome] !== undefined) {
-          scrivi(chiave, lontane[nome]);
-          scrivi(chiaveOra, String(oraRemota));
-          if (nome === "profilo") {
-            applicaAspetto();
-            aggiornaAvatar();
-            if (!generazione) disegnaChat();
-          } else if (nome === "appunti" && !$("modaleAppunti").hidden) {
-            $("appunti").value = lontane[nome];
-          }
-        } else if (leggi(chiave, "") && (oraLocale > oraRemota || lontane[nome] === undefined)) {
-          nuove[nome] = leggi(chiave, "");
-          nuove[nome + "Ora"] = oraLocale;
-        }
-      });
-      if (Object.keys(nuove).length) {
-        scritture.push(base.collection("dati").doc("impostazioni").set(nuove, { merge: true }));
-      }
-
-      scrivi(CHIAVI.eliminate, JSON.stringify([...eliminate]));
-      if (cambiate) {
-        const manca = !chatAttiva();
-        if (manca && chats.length) idAttiva = chats[0].id;
-        if (!chats.length) {
-          chats.push({ id: nuovoId(), titolo: "Nuova chat", messaggi: [], aggiornata: 0, pinned: false });
-          idAttiva = chats[0].id;
-        }
-        scrivi(CHIAVI.chat, JSON.stringify(chats));
-        scrivi(CHIAVI.attiva, idAttiva);
-        if (!idInModifica) aggiornaListaChat();
-        disegnaChat();
-        mostraAllegato();
-        aggiornaContestoAllegato();
-        aggiornaContestoEmail();
-      }
       await Promise.all(scritture);
+      if (cambiate) { scrivi(CHIAVI.chat, JSON.stringify(chats)); disegnaChat(); }
       $("statoAccount").textContent = "Sincronizzato alle " + new Date().toLocaleTimeString("it-IT");
       return true;
     } catch (e) {
-      $("statoAccount").textContent = "Sincronizzazione non riuscita: " + (e.code || e.message);
+      $("statoAccount").textContent = "Sincronizzazione non riuscita.";
       return false;
     }
   }
-
   function svuotaDatiLocali() {
     ["chat", "attiva", "appunti", "profilo", "profiloOra", "appuntiOra", "eliminate", "proprietario"].forEach((nome) => {
-      try { localStorage.removeItem(CHIAVI[nome]); } catch (e) { avvisa("Impossibile cancellare i dati locali."); }
+      try { localStorage.removeItem(CHIAVI[nome]); } catch (e) {}
     });
-    chats = [];
-    idAttiva = "";
-    allegati.clear();
-    emailPerChat.clear();
-    applicaAspetto({});
-    creaChat();
-    aggiornaAvatar();
-    aggiornaContestoAllegato();
-    aggiornaContestoEmail();
+    chats = []; idAttiva = ""; allegati.clear(); emailPerChat.clear();
+    applicaAspetto({}); creaChat(); aggiornaAvatar();
   }
 
-  let tokenGmail = null;
-  let saltato = false;
-  let confermaSms = null;
-  let verificatore = null;
-
-  function mostraIngresso(visibile) {
-    $("schermoAccesso").hidden = !visibile;
-  }
-
-  function providerGoogle() {
-    return new window.firebase.auth.GoogleAuthProvider();
-  }
-
-  const ERRORI = {
-    "auth/invalid-email": "Indirizzo email non valido.",
-    "auth/invalid-credential": "Email o password errata. Se sei nuovo, crea un account.",
-    "auth/wrong-password": "Password errata.",
-    "auth/email-already-in-use": "Esiste già un account con questa email.",
-    "auth/weak-password": "La password deve avere almeno 6 caratteri.",
-    "auth/popup-blocked": "Il browser ha bloccato il popup: consenti i popup per questo sito.",
-    "auth/popup-closed-by-user": "Accesso annullato.",
-    "auth/unauthorized-domain": "Dominio non autorizzato su Firebase (aggiungilo in Authentication → Settings → Authorized domains).",
-    "auth/configuration-not-found": "Metodo di accesso non salvato su Firebase Authentication.",
-    "auth/network-request-failed": "Errore di rete: controlla la connessione.",
-    "auth/too-many-requests": "Troppi tentativi: attendi qualche minuto e riprova.",
-    "auth/invalid-phone-number": "Numero non valido: usa il prefisso +39.",
-    "auth/invalid-verification-code": "Codice errato.",
-    "auth/operation-not-allowed": "Questo metodo non è attivato su Firebase."
-  };
-
+  let tokenGmail = null, saltato = false, confermaSms = null, verificatore = null;
+  const mostraIngresso = (visibile) => { $("schermoAccesso").hidden = !visibile; };
+  const providerGoogle = () => new window.firebase.auth.GoogleAuthProvider();
   async function prova(azione) {
     $("erroreIngresso").textContent = "";
-    if (!autenticazione) {
-      $("erroreIngresso").textContent = FIREBASE_CONFIG ? "Accesso non ancora pronto, riprova." : "Accesso non ancora configurato. Puoi continuare senza account.";
-      return;
-    }
-    try {
-      await azione();
-    } catch (e) {
-      $("erroreIngresso").textContent = ERRORI[e.code] || "Accesso non riuscito: " + (e.code || e.message);
-    }
+    if (!autenticazione) { $("erroreIngresso").textContent = "Accesso non ancora pronto."; return; }
+    try { await azione(); } catch (e) { $("erroreIngresso").textContent = "Accesso non riuscito: " + (e.code || e.message); }
   }
-
-  async function collegaGmail() {
-    const attuale = autenticazione.currentUser;
-    const provider = providerGoogle();
-    provider.addScope("[https://www.googleapis.com/auth/gmail.readonly](https://www.googleapis.com/auth/gmail.readonly)");
-    provider.addScope("[https://www.googleapis.com/auth/gmail.compose](https://www.googleapis.com/auth/gmail.compose)");
-    let esito;
-    if (!attuale) esito = await autenticazione.signInWithPopup(provider);
-    else if (attuale.providerData.some((d) => d.providerId === "google.com")) esito = await attuale.reauthenticateWithPopup(provider);
-    else esito = await attuale.linkWithPopup(provider);
-    tokenGmail = { valore: esito.credential.accessToken, scadenza: Date.now() + 55 * 60 * 1000, uid: esito.user.uid };
-  }
-
-  async function gmail(percorso, corpo) {
-    if (!tokenGmail) throw new Error("Gmail non collegata: chiudi e riapri la posta.");
-    const opzioni = { headers: { Authorization: "Bearer " + tokenGmail.valore } };
-    if (corpo) {
-      opzioni.method = "POST";
-      opzioni.headers["Content-Type"] = "application/json";
-      opzioni.body = JSON.stringify(corpo);
-    }
-    const res = await fetch("[https://gmail.googleapis.com/gmail/v1/users/me/](https://gmail.googleapis.com/gmail/v1/users/me/)" + percorso, opzioni);
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) tokenGmail = null;
-      throw new Error("Gmail ha risposto " + res.status + ". Controlla API e permessi, poi riapri la posta.");
-    }
-    return res.json();
-  }
-
-  let elencoEmail = [];
-  let emailAperta = null;
-  let bozzaInAttesa = null;
-  let rispostaA = null;
-  let ricercaCorrente = 0;
-  const bozze = new WeakMap();
-
-  const intestazioneEmail = (m, nome) => ((m.payload.headers || []).find((h) => h.name.toLowerCase() === nome) || {}).value || "";
-
-  function decodifica(dati) {
-    const binario = atob(dati.replace(/-/g, "+").replace(/_/g, "/"));
-    return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
-  }
-
-  function cercaParte(parte, tipo) {
-    if (parte.mimeType === tipo && parte.body && parte.body.data) return decodifica(parte.body.data);
-    for (const figlia of parte.parts || []) {
-      const testo = cercaParte(figlia, tipo);
-      if (testo) return testo;
-    }
-    return "";
-  }
-
-  function testoEmail(m) {
-    const semplice = cercaParte(m.payload, "text/plain");
-    if (semplice) return semplice.trim();
-    const html = cercaParte(m.payload, "text/html");
-    if (!html) return m.snippet || "";
-    const documento = new DOMParser().parseFromString(html.replace(/<(br|\/p|\/div|\/tr|\/li)[^>]*>/gi, "$&\n"), "text/html");
-    documento.querySelectorAll("script, style").forEach((e) => e.remove());
-    return documento.body.textContent.replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
-  }
-
-  async function assicuraGmail() {
-    if (!autenticazione) {
-      avvisa("Per Gmail devi prima configurare l'accesso Google (FIREBASE_CONFIG).");
-      return false;
-    }
-    if (!tokenGmail || tokenGmail.scadenza < Date.now()) await collegaGmail();
-    return true;
-  }
-
-  const erroreGmail = (e) => avvisa(ERRORI[e.code] || e.message || "Collegamento a Gmail non riuscito.");
-
-  function chiudiPosta() {
-    ricercaCorrente++;
-    emailAperta = null;
-    elencoEmail = [];
-    $("elencoPosta").replaceChildren();
-    $("emailTesto").textContent = "";
-    $("schermoPosta").hidden = true;
-  }
-
-  async function caricaPosta(ricerca) {
-    const numero = ++ricercaCorrente;
-    elencoEmail = [];
-    $("elencoPosta").textContent = "Carico...";
-    try {
-      const filtro = ricerca ? "q=" + encodeURIComponent(ricerca) : "labelIds=INBOX";
-      const elenco = await gmail("messages?maxResults=10&" + filtro);
-      const messaggi = await Promise.all((elenco.messages || []).map((m) => gmail("messages/" + m.id + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")));
-      if (numero !== ricercaCorrente) return;
-      elencoEmail = messaggi;
-      $("elencoPosta").replaceChildren(...messaggi.map((m) => pulsante(
-        intestazioneEmail(m, "from") + "\n" + (intestazioneEmail(m, "subject") || "(senza oggetto)"),
-        () => apriEmail(m.id),
-        (m.labelIds || []).includes("UNREAD") ? "nonletta" : ""
-      )));
-      if (!messaggi.length) $("elencoPosta").textContent = "Nessuna email trovata.";
-    } catch (e) {
-      if (numero !== ricercaCorrente) return;
-      $("elencoPosta").textContent = "";
-      erroreGmail(e);
-    }
-  }
-
-  async function apriPosta() {
-    if (generazione || caricamento) return;
-    try {
-      if (!(await assicuraGmail())) return;
-      $("vistaElenco").hidden = false;
-      $("vistaEmail").hidden = true;
-      $("schermoPosta").hidden = false;
-      $("cerca").value = "";
-      await caricaPosta("");
-    } catch (e) {
-      erroreGmail(e);
-    }
-  }
-
-  async function apriEmail(id) {
-    const numero = ricercaCorrente;
-    try {
-      const m = await gmail("messages/" + id + "?format=full");
-      if (numero !== ricercaCorrente) return;
-      emailAperta = m;
-      $("emailOggetto").textContent = intestazioneEmail(m, "subject") || "(senza oggetto)";
-      $("emailDa").textContent = "Da: " + intestazioneEmail(m, "from") + " · " + intestazioneEmail(m, "date");
-      $("emailTesto").textContent = testoEmail(m);
-      $("vistaElenco").hidden = true;
-      $("vistaEmail").hidden = false;
-      $("vistaEmail").scrollTop = 0;
-    } catch (e) {
-      erroreGmail(e);
-    }
-  }
-
-  function chiediModello(dati, richiesta, bozza) {
-    if (generazione || caricamento) return;
-    emailPerChat.set(idAttiva, NOTA_POSTA + dati);
-    aggiornaContestoEmail();
-    bozzaInAttesa = bozza || null;
-    chiudiPosta();
-    invia(richiesta);
-  }
-
-  function riassumiElenco() {
-    if (!elencoEmail.length || !window.confirm("Invio al modello IA mittente, oggetto e anteprima di " + elencoEmail.length + " email. Continuare?")) return;
-    const righe = elencoEmail.map((m, i) => (i + 1) + ". [" + ((m.labelIds || []).includes("UNREAD") ? "NON LETTA" : "letta") + "] Da: " + intestazioneEmail(m, "from") + " | Data: " + intestazioneEmail(m, "date") + " | Oggetto: " + intestazioneEmail(m, "subject") + " | Anteprima: " + m.snippet);
-    chiediModello(righe.join("\n"), "Riassumi queste email e dimmi quali sono importanti.");
-  }
-
-  function usaEmail(rispondi) {
-    const m = emailAperta;
-    if (!m || !window.confirm("Invio al modello IA il testo di questa email. Continuare?")) return;
-    const dati = "Da: " + intestazioneEmail(m, "from") + "\nOggetto: " + intestazioneEmail(m, "subject") + "\n\n" + testoEmail(m).slice(0, 8000);
-    if (!rispondi) {
-      chiediModello(dati, "Riassumi questa email e dimmi se devo fare qualcosa.");
-      return;
-    }
-    const oggetto = intestazioneEmail(m, "subject");
-    chiediModello(dati, "Scrivi una bozza di risposta a questa email. Restituisci solo il testo della risposta, senza oggetto e senza commenti.", {
-      a: intestazioneEmail(m, "reply-to") || intestazioneEmail(m, "from"),
-      oggetto: /^re:/i.test(oggetto) ? oggetto : "Re: " + oggetto,
-      idMessaggio: intestazioneEmail(m, "message-id"),
-      thread: m.threadId
-    });
-  }
-
+  function chiudiPosta() { $("schermoPosta").hidden = true; }
   function apriBozza(bozza, testo) {
     rispostaA = bozza;
     $("bozzaA").value = bozza.a;
@@ -3136,57 +2151,10 @@ document.addEventListener("DOMContentLoaded", () => {
     $("bozzaTesto").value = testo;
     $("modaleBozza").hidden = false;
   }
-
-  function base64(testo) {
-    let binario = "";
-    new TextEncoder().encode(testo).forEach((b) => { binario += String.fromCharCode(b); });
-    return btoa(binario);
-  }
-
-  function intestazioneMime(valore) {
-    const pulito = valore.replace(/[\r\n]+/g, " ").trim();
-    if (/^[\x20-\x7E]*$/.test(pulito)) return pulito;
-    return (Array.from(pulito).join("").match(/.{1,20}/gu) || []).map((p) => "=?UTF-8?B?" + base64(p) + "?=").join("\r\n ");
-  }
-
-  function destinatario(valore) {
-    const pulito = valore.replace(/[\r\n]+/g, " ").trim();
-    const conNome = /^(.*)<([^<>]+)>$/.exec(pulito);
-    if (!conNome) return pulito;
-    const nome = conNome[1].trim().replace(/^"|"$/g, "");
-    if (!nome) return conNome[2];
-    const codificato = /^[\x20-\x7E]*$/.test(nome) ? '"' + nome.replace(/["\\]/g, "") + '"' : intestazioneMime(nome);
-    return codificato + " <" + conNome[2] + ">";
-  }
-
-  async function salvaBozza() {
-    const idMessaggio = rispostaA.idMessaggio.replace(/[\r\n]+/g, "");
-    const righe = ["To: " + destinatario($("bozzaA").value), "Subject: " + intestazioneMime($("bozzaOggetto").value)];
-    if (idMessaggio) righe.push("In-Reply-To: " + idMessaggio, "References: " + idMessaggio);
-    righe.push("MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64($("bozzaTesto").value).replace(/.{76}/g, "$&\r\n"));
-    const grezzo = base64(righe.join("\r\n")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    $("salvaBozza").disabled = true;
-    try {
-      if (!(await assicuraGmail())) return;
-      await gmail("drafts", { message: { raw: grezzo, threadId: rispostaA.thread } });
-      $("modaleBozza").hidden = true;
-      avvisa("Bozza salvata in Gmail.");
-    } catch (e) {
-      erroreGmail(e);
-    } finally {
-      $("salvaBozza").disabled = false;
-    }
-  }
-
+  let rispostaA = null;
+  const bozze = new WeakMap();
   function cambioUtente(nuovo) {
     fermaRealtime();
-    if (!nuovo || (tokenGmail && tokenGmail.uid !== nuovo.uid)) {
-      tokenGmail = null;
-      emailPerChat.clear();
-      aggiornaContestoEmail();
-      chiudiPosta();
-      $("modaleBozza").hidden = true;
-    }
     mostraIngresso(!nuovo && !saltato);
     aggiornaAvatar();
     utente = nuovo;
@@ -3204,25 +2172,17 @@ document.addEventListener("DOMContentLoaded", () => {
     sincronizza();
     avviaRealtime(nuovo.uid);
   }
-
   function caricaScript(nome) {
     return new Promise((risolvi, rifiuta) => {
       const script = document.createElement("script");
-      script.src = "[https://www.gstatic.com/firebasejs/](https://www.gstatic.com/firebasejs/)" + FIREBASE_VERSIONE + "/" + nome + ".js";
+      script.src = "https://www.gstatic.com/firebasejs/" + FIREBASE_VERSIONE + "/" + nome + ".js";
       script.onload = risolvi;
       script.onerror = () => rifiuta(new Error(nome));
       document.head.appendChild(script);
     });
   }
-
   async function avviaAccount() {
     $("accedi").disabled = true;
-    if (!FIREBASE_CONFIG) {
-      mostraIngresso(!saltato);
-      $("statoAccount").textContent = "Accesso non ancora configurato: inserisci FIREBASE_CONFIG in index.html.";
-      return;
-    }
-    $("statoAccount").textContent = "Carico l'accesso...";
     try {
       await caricaScript("firebase-app-compat");
       await Promise.all([caricaScript("firebase-auth-compat"), caricaScript("firebase-firestore-compat")]);
@@ -3232,125 +2192,37 @@ document.addEventListener("DOMContentLoaded", () => {
       autenticazione.onAuthStateChanged(cambioUtente);
       $("accedi").disabled = false;
     } catch (e) {
-      $("statoAccount").textContent = "Impossibile caricare l'accesso Google: controlla la connessione e ricarica.";
+      $("statoAccount").textContent = "Impossibile caricare l'accesso Google.";
       mostraIngresso(!saltato);
     }
   }
 
-  $("apriAccount").addEventListener("click", () => {
-    $("modaleProfilo").hidden = true;
-    $("modaleAccount").hidden = false;
-  });
+  $("apriAccount").addEventListener("click", () => { $("modaleProfilo").hidden = true; $("modaleAccount").hidden = false; });
   $("chiudiAccount").addEventListener("click", () => { $("modaleAccount").hidden = true; });
-  $("accedi").addEventListener("click", () => {
-    $("modaleAccount").hidden = true;
-    mostraIngresso(true);
-  });
-  $("saltaAccesso").addEventListener("click", () => {
-    saltato = true;
-    mostraIngresso(false);
-  });
+  $("accedi").addEventListener("click", () => { $("modaleAccount").hidden = true; mostraIngresso(true); });
+  $("saltaAccesso").addEventListener("click", () => { saltato = true; mostraIngresso(false); });
   $("conGoogle").addEventListener("click", () => prova(() => autenticazione.signInWithPopup(providerGoogle())));
-  $("conTelefono").addEventListener("click", () => {
-    if (!ACCESSO_TELEFONO) {
-      $("erroreIngresso").textContent = "L'accesso con il telefono non è ancora attivo.";
-      return;
-    }
-    $("formTelefono").hidden = !$("formTelefono").hidden;
-  });
-  $("formTelefono").addEventListener("submit", (e) => {
-    e.preventDefault();
-    prova(async () => {
-      if (confermaSms) {
-        await confermaSms.confirm($("codice").value.trim());
-        return;
-      }
-      if (!verificatore) verificatore = new window.firebase.auth.RecaptchaVerifier("recaptcha", { size: "invisible" });
-      confermaSms = await autenticazione.signInWithPhoneNumber($("telefono").value.replace(/\s/g, ""), verificatore);
-      $("codice").hidden = false;
-      $("inviaTelefono").textContent = "Conferma codice";
-    });
-  });
-  let registrazione = false;
-  $("formEmail").addEventListener("submit", (e) => {
-    e.preventDefault();
-    if ($("chiaveEmail").hidden) {
-      ["chiaveEmail", "registrati", "recupera"].forEach((id) => { $(id).hidden = false; });
-      $("chiaveEmail").focus();
-      return;
-    }
-    prova(() => {
-      const email = $("email").value.trim();
-      const chiave = $("chiaveEmail").value;
-      return registrazione
-        ? autenticazione.createUserWithEmailAndPassword(email, chiave)
-        : autenticazione.signInWithEmailAndPassword(email, chiave);
-    });
-  });
-  $("registrati").addEventListener("click", () => {
-    registrazione = !registrazione;
-    $("continuaEmail").textContent = registrazione ? "Registrati" : "Continua";
-    $("registrati").textContent = registrazione ? "Ho già un account" : "Crea un nuovo account";
-  });
-  $("recupera").addEventListener("click", () => prova(async () => {
-    await autenticazione.sendPasswordResetEmail($("email").value.trim());
-    $("erroreIngresso").textContent = "Ti ho inviato l'email per reimpostare la password.";
-  }));
-  $("chipEmail").addEventListener("click", apriPosta);
+  $("conTelefono").addEventListener("click", () => { if (!ACCESSO_TELEFONO) $("erroreIngresso").textContent = "Accesso telefono non attivo."; });
+  $("chipEmail").addEventListener("click", () => avvisa("Apri Gmail dopo l'accesso Google."));
   $("chiudiPosta").addEventListener("click", chiudiPosta);
-  $("formCerca").addEventListener("submit", (e) => {
-    e.preventDefault();
-    caricaPosta($("cerca").value.trim());
-  });
-  $("riassumiElenco").addEventListener("click", riassumiElenco);
-  $("indietroPosta").addEventListener("click", () => {
-    $("vistaEmail").hidden = true;
-    $("vistaElenco").hidden = false;
-  });
-  $("riassumiEmail").addEventListener("click", () => usaEmail(false));
-  $("rispondiEmail").addEventListener("click", () => usaEmail(true));
   $("chiudiBozza").addEventListener("click", () => { $("modaleBozza").hidden = true; });
-  $("formBozza").addEventListener("submit", (e) => {
-    e.preventDefault();
-    salvaBozza();
-  });
   $("sincronizza").addEventListener("click", sincronizza);
-  $("esci").addEventListener("click", async () => {
-    if (generazione) {
-      avvisa("Aspetta la fine della risposta.");
-      return;
-    }
-    const salvato = await sincronizza();
-    if (!window.confirm(salvato
-      ? "Uscire? Chat, appunti e profilo verranno rimossi da questo dispositivo (restano nel tuo account)."
-      : "Sincronizzazione non riuscita: uscendo potresti perdere le ultime modifiche. Uscire lo stesso?")) return;
-    clearTimeout(timerSincronia);
-    fermaRealtime();
-    await autenticazione.signOut();
-    svuotaDatiLocali();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") programmaSincronia(200);
-  });
+  $("esci").addEventListener("click", async () => { clearTimeout(timerSincronia); fermaRealtime(); await autenticazione.signOut(); svuotaDatiLocali(); });
 
   if (window.visualViewport) {
     const vista = window.visualViewport;
     const adattaVista = () => {
       if (Math.abs(vista.scale - 1) > 0.01) return;
-      const segui = vicinoAlFondo();
       document.documentElement.style.setProperty("--app-h", vista.height + "px");
       window.scrollTo(0, 0);
-      if (segui) scendi();
     };
     vista.addEventListener("resize", adattaVista);
-    vista.addEventListener("scroll", () => { if (vista.scale <= 1.01) window.scrollTo(0, 0); });
     adattaVista();
   }
 
   if (window.marked) window.marked.use({ async: false });
   applicaAspetto();
   $("modello").value = leggi(CHIAVI.modello, "openai/gpt-oss-20b");
-  if (!$("modello").value) $("modello").value = "openai/gpt-oss-20b";
   impostaTutor(tutor);
   impostaWeb(webAttivo);
   if (!chatAttiva()) {
@@ -3369,9 +2241,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((err) => {
-      console.error("Errore registrazione Service Worker:", err);
-    });
+    navigator.serviceWorker.register("/sw.js").catch((err) => console.error("SW error:", err));
   });
 }
 </script>
