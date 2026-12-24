@@ -1,4 +1,4 @@
-const CACHE_NAME = "jarvis-pwa-v1";
+const CACHE_NAME = "jarvis-pwa-v2";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/static/icons/icon-192.png",
@@ -6,38 +6,26 @@ const STATIC_ASSETS = [
   "/static/icons/apple-touch-icon.png"
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
+self.addEventListener("install", (e) => {
   self.skipWaiting();
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(STATIC_ASSETS)));
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return;
-  if (["/chat", "/estrai-pdf", "/verifica-accesso", "/ping", "/__/auth"].some((p) => url.pathname.startsWith(p))) return;
-
-  if (url.pathname.startsWith("/static/") || url.pathname === "/manifest.json") {
-    event.respondWith(caches.match(req).then((cached) => cached || fetch(req)));
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (["/chat", "/cerca-web", "/estrai-pdf", "/verifica-accesso", "/ping"].some((p) => url.pathname.startsWith(p))) return;
+  if (e.request.mode === "navigate" || url.pathname === "/") {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req).catch(() =>
-        new Response(
-          "<!doctype html><html lang='it'><body style='background:#020617;color:#e2e8f0;font-family:sans-serif;text-align:center;padding:40px'><h2>Sei offline</h2><p>Controlla la connessione e riapri J.A.R.V.I.S.</p></body></html>",
-          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
-        )
-      )
-    );
-  }
+  e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
 });
