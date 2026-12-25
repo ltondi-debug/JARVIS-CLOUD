@@ -657,6 +657,7 @@ footer {
 .scheda label { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; color: var(--muto); }
 .scheda select { width: 100%; max-width: none; height: 42px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--bg); color: var(--testo); padding: 0 10px; }
 .scheda #bozzaTesto { height: 30vh; }
+.scheda #nuovaRichiesta { height: 22vh; }
 
 .attivo {
   background: rgba(var(--neon2-rgb), 0.16);
@@ -1142,8 +1143,18 @@ footer {
       <input type="search" id="cerca" placeholder="Cerca: mittente, parola, from:nome..." aria-label="Cerca nella posta" enterkeyhint="search">
       <button type="submit">Cerca</button>
     </form>
-    <button type="button" id="riassumiElenco" class="attivo">Riassumi questo elenco</button>
+    <div class="azioni" id="filtri">
+      <button type="button" data-q="" class="attivo">In arrivo</button>
+      <button type="button" data-q="in:inbox is:unread">Non lette</button>
+      <button type="button" data-q="has:attachment">Con allegati</button>
+      <button type="button" data-q="newer_than:1d">Ultime 24 ore</button>
+    </div>
+    <div class="azioni">
+      <button type="button" id="nuovaEmail">✍️ Nuova email</button>
+      <button type="button" id="riassumiElenco" class="attivo">Riassumi questo elenco</button>
+    </div>
     <div id="elencoPosta"></div>
+    <button type="button" id="caricaAltre" hidden>Carica altre</button>
   </div>
   <div class="posta-corpo" id="vistaEmail" hidden>
     <div class="azioni">
@@ -1151,15 +1162,22 @@ footer {
       <button type="button" id="riassumiEmail">Riassumi</button>
       <button type="button" id="rispondiEmail" class="attivo">Prepara risposta</button>
     </div>
+    <div class="azioni">
+      <button type="button" id="segnaLetta"></button>
+      <button type="button" id="segnaStella"></button>
+      <button type="button" id="archivia">Archivia</button>
+      <button type="button" id="cestina">🗑️ Cestino</button>
+    </div>
     <h3 id="emailOggetto"></h3>
     <p id="emailDa"></p>
+    <div class="azioni" id="emailAllegati"></div>
     <pre id="emailTesto"></pre>
   </div>
 </div>
 
 <div class="modale" id="modaleBozza" hidden>
   <form class="scheda" id="formBozza" role="dialog" aria-modal="true" aria-labelledby="titoloBozza">
-    <h2 id="titoloBozza">// Bozza di risposta</h2>
+    <h2 id="titoloBozza">// Bozza email</h2>
     <label>A<input id="bozzaA" type="text" required></label>
     <label>Oggetto<input id="bozzaOggetto" type="text"></label>
     <label>Testo<textarea id="bozzaTesto" required></textarea></label>
@@ -1167,6 +1185,19 @@ footer {
     <div class="pulsanti">
       <button type="button" id="chiudiBozza">Annulla</button>
       <button type="submit" id="salvaBozza" class="attivo">Salva bozza</button>
+    </div>
+  </form>
+</div>
+
+<div class="modale" id="modaleNuova" hidden>
+  <form class="scheda" id="formNuova" role="dialog" aria-modal="true" aria-labelledby="titoloNuova">
+    <h2 id="titoloNuova">✍️ Nuova email</h2>
+    <label>A (puoi scriverlo dopo)<input id="nuovaA" type="text"></label>
+    <label>Oggetto<input id="nuovaOggetto" type="text"></label>
+    <label>Cosa vuoi dire?<textarea id="nuovaRichiesta" required placeholder="Es. chiedi al prof se posso consegnare il progetto lunedì"></textarea></label>
+    <div class="pulsanti">
+      <button type="button" id="chiudiNuova">Annulla</button>
+      <button type="submit" class="attivo">Scrivi con J.A.R.V.I.S.</button>
     </div>
   </form>
 </div>
@@ -1889,7 +1920,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sembraRichiestaNews = !sembraDomandaCodice && /\b(news|notizi[ea]|ultim[' ]?or[ae]|rassegna(?:\s+stampa)?|attualit[aà]|novit[aà]\s+(?:tech|tecnolog|di\s+oggi)|cosa\s+(?:è|e)\s+successo\s+oggi)\b/i.test(testo);
     const tipoWebAuto = extra.tipoWeb || (/\b(tech|tecnolog|informatic|smartphone|iphone|android|apple|samsung|google|microsoft|tesla|nvidia|intel|amd|ai|ia|pc|software|hardware|chip|cyber)\b/i.test(testo) ? "tech" : "auto");
     const queryWebAuto = extra.queryWeb || (tipoWebAuto === "tech" && sembraRichiestaNews ? "Tecnologia (oggi)" : testo);
-    const usaRicercaWeb = Boolean(extra.forzaWeb || webAttivo || sembraRichiestaNews);
+    const usaRicercaWeb = !extra.senzaWeb && Boolean(extra.forzaWeb || webAttivo || sembraRichiestaNews);
     aggiornaStato(usaRicercaWeb ? "WEB_SCAN..." : "STREAMING...");
 
     let inAttesa = false;
@@ -2817,8 +2848,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function collegaGmail() {
     const attuale = autenticazione.currentUser;
     const provider = providerGoogle();
-    provider.addScope("https://www.googleapis.com/auth/gmail.readonly");
-    provider.addScope("https://www.googleapis.com/auth/gmail.compose");
+    provider.addScope("https://www.googleapis.com/auth/gmail.modify");
     let esito;
     if (!attuale) esito = await autenticazione.signInWithPopup(provider);
     else if (attuale.providerData.some((d) => d.providerId === "google.com")) esito = await attuale.reauthenticateWithPopup(provider);
@@ -2895,35 +2925,162 @@ document.addEventListener("DOMContentLoaded", () => {
     $("schermoPosta").hidden = true;
   }
 
-  async function caricaPosta(ricerca) {
-    const numero = ++ricercaCorrente;
-    elencoEmail = [];
-    $("elencoPosta").textContent = "Carico...";
+  let filtroCorrente = "";
+  let paginaSuccessiva = "";
+
+  function disegnaElenco() {
+    $("elencoPosta").replaceChildren(...elencoEmail.map((m) => pulsante(
+      ((m.labelIds || []).includes("STARRED") ? "⭐ " : "") + intestazioneEmail(m, "from") + "\n" + (intestazioneEmail(m, "subject") || "(senza oggetto)"),
+      () => apriEmail(m.id),
+      (m.labelIds || []).includes("UNREAD") ? "nonletta" : ""
+    )));
+    if (!elencoEmail.length) $("elencoPosta").textContent = "Nessuna email trovata.";
+    $("caricaAltre").hidden = !paginaSuccessiva;
+  }
+
+  async function caricaPosta(ricerca, altre) {
+    const numero = altre ? ricercaCorrente : ++ricercaCorrente;
+    if (!altre) {
+      filtroCorrente = ricerca;
+      paginaSuccessiva = "";
+      elencoEmail = [];
+      $("elencoPosta").textContent = "Carico...";
+      $("caricaAltre").hidden = true;
+    }
+    $("caricaAltre").disabled = true;
     try {
-      const filtro = ricerca ? "q=" + encodeURIComponent(ricerca) : "labelIds=INBOX";
-      const elenco = await gmail("messages?maxResults=10&" + filtro);
+      const filtro = filtroCorrente ? "q=" + encodeURIComponent(filtroCorrente) : "labelIds=INBOX";
+      const pagina = altre ? "&pageToken=" + encodeURIComponent(paginaSuccessiva) : "";
+      const elenco = await gmail("messages?maxResults=10&" + filtro + pagina);
       const messaggi = await Promise.all((elenco.messages || []).map((m) => gmail("messages/" + m.id + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")));
       if (numero !== ricercaCorrente) return;
-      elencoEmail = messaggi;
-      $("elencoPosta").replaceChildren(...messaggi.map((m) => pulsante(
-        intestazioneEmail(m, "from") + "\n" + (intestazioneEmail(m, "subject") || "(senza oggetto)"),
-        () => apriEmail(m.id),
-        (m.labelIds || []).includes("UNREAD") ? "nonletta" : ""
-      )));
-      if (!messaggi.length) $("elencoPosta").textContent = "Nessuna email trovata.";
+      elencoEmail = elencoEmail.concat(messaggi);
+      paginaSuccessiva = elenco.nextPageToken || "";
+      disegnaElenco();
     } catch (e) {
       if (numero !== ricercaCorrente) return;
-      $("elencoPosta").textContent = "";
+      if (!altre) $("elencoPosta").textContent = "";
+      erroreGmail(e);
+    } finally {
+      $("caricaAltre").disabled = false;
+    }
+  }
+
+  function mostraElenco() {
+    $("vistaEmail").hidden = true;
+    $("vistaElenco").hidden = false;
+  }
+
+  function aggiornaStatoEmail() {
+    const etichette = emailAperta.labelIds || [];
+    $("segnaLetta").textContent = etichette.includes("UNREAD") ? "Segna come letta" : "Segna da leggere";
+    $("segnaStella").textContent = etichette.includes("STARRED") ? "⭐ Togli stella" : "☆ Metti stella";
+    $("archivia").hidden = !etichette.includes("INBOX");
+  }
+
+  async function modificaEmail(aggiungi, togli) {
+    const m = emailAperta;
+    if (!m) return false;
+    try {
+      if (!(await assicuraGmail())) return false;
+      await gmail("messages/" + m.id + "/modify", { addLabelIds: aggiungi, removeLabelIds: togli });
+      const applica = (lista) => (lista || []).filter((x) => !togli.includes(x)).concat(aggiungi);
+      m.labelIds = applica(m.labelIds);
+      const inElenco = elencoEmail.find((x) => x.id === m.id);
+      if (inElenco) inElenco.labelIds = applica(inElenco.labelIds);
+      disegnaElenco();
+      if (emailAperta === m) aggiornaStatoEmail();
+      return true;
+    } catch (e) {
+      erroreGmail(e);
+      return false;
+    }
+  }
+
+  function togliDallElenco(id) {
+    elencoEmail = elencoEmail.filter((x) => x.id !== id);
+    disegnaElenco();
+    mostraElenco();
+  }
+
+  async function cestinaEmail() {
+    const m = emailAperta;
+    if (!m || !window.confirm("Spostare questa email nel cestino di Gmail?")) return;
+    try {
+      if (!(await assicuraGmail())) return;
+      await gmail("messages/" + m.id + "/trash", {});
+      togliDallElenco(m.id);
+      avvisa("Spostata nel cestino.");
+    } catch (e) {
       erroreGmail(e);
     }
+  }
+
+  function allegatiPdf(parte, trovati) {
+    if (parte.filename && parte.body && parte.body.attachmentId && (parte.mimeType === "application/pdf" || /\.pdf$/i.test(parte.filename))) trovati.push(parte);
+    (parte.parts || []).forEach((figlia) => allegatiPdf(figlia, trovati));
+    return trovati;
+  }
+
+  async function riassumiAllegato(m, parte, bottone) {
+    if (generazione || caricamento) return;
+    if (parte.body.size > 10 * 1024 * 1024) {
+      avvisa("PDF troppo grande (oltre 10 MB).");
+      return;
+    }
+    if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) {
+      chiudiPosta();
+      richiediPassword();
+      return;
+    }
+    bottone.disabled = true;
+    avvisa("Leggo il PDF...");
+    try {
+      const allegato = await gmail("messages/" + m.id + "/attachments/" + parte.body.attachmentId);
+      const binario = atob(allegato.data.replace(/-/g, "+").replace(/_/g, "/"));
+      const dati = new FormData();
+      dati.append("file", new Blob([Uint8Array.from(binario, (c) => c.charCodeAt(0))], { type: "application/pdf" }), parte.filename);
+      const res = await fetch("/estrai-pdf", { method: "POST", headers: { "X-App-Password": leggi(CHIAVI.password, "") }, body: dati });
+      if (res.status === 401) {
+        chiudiPosta();
+        accessoScaduto();
+        return;
+      }
+      if (!res.ok) throw new Error("Lettura del PDF fallita (" + res.status + ").");
+      const json = await res.json();
+      if (!json.testo || !json.testo.trim()) throw new Error("Nel PDF non c'è testo estraibile.");
+      if (emailAperta !== m || !window.confirm('Invio al modello IA il testo di "' + parte.filename + '". Continuare?')) return;
+      chiediModello("Allegato " + parte.filename + ":\n" + json.testo.slice(0, 12000), "Riassumi questo allegato PDF.");
+    } catch (e) {
+      erroreGmail(e);
+    } finally {
+      bottone.disabled = false;
+    }
+  }
+
+  function scriviNuova() {
+    if (generazione || caricamento) return;
+    const a = $("nuovaA").value.trim();
+    const oggetto = $("nuovaOggetto").value.trim();
+    const richiesta = $("nuovaRichiesta").value.trim();
+    if (!richiesta) return;
+    $("modaleNuova").hidden = true;
+    $("formNuova").reset();
+    bozzaInAttesa = { a: a, oggetto: oggetto, idMessaggio: "" };
+    chiudiPosta();
+    invia("Scrivi il testo di una email" + (oggetto ? ' con oggetto "' + oggetto + '"' : "") + ". Restituisci solo il testo dell'email, senza oggetto e senza commenti. Cosa voglio dire: " + richiesta, { senzaWeb: true });
+  }
+
+  function segnaFiltro(scelto) {
+    Array.from($("filtri").children).forEach((b) => b.classList.toggle("attivo", b === scelto));
   }
 
   async function apriPosta() {
     if (generazione || caricamento) return;
     try {
       if (!(await assicuraGmail())) return;
-      $("vistaElenco").hidden = false;
-      $("vistaEmail").hidden = true;
+      mostraElenco();
+      segnaFiltro($("filtri").firstElementChild);
       $("schermoPosta").hidden = false;
       $("cerca").value = "";
       await caricaPosta("");
@@ -2941,6 +3098,8 @@ document.addEventListener("DOMContentLoaded", () => {
       $("emailOggetto").textContent = intestazioneEmail(m, "subject") || "(senza oggetto)";
       $("emailDa").textContent = "Da: " + intestazioneEmail(m, "from") + " · " + intestazioneEmail(m, "date");
       $("emailTesto").textContent = testoEmail(m);
+      aggiornaStatoEmail();
+      $("emailAllegati").replaceChildren(...allegatiPdf(m.payload, []).map((parte) => pulsante("📎 Riassumi " + parte.filename, (b) => riassumiAllegato(m, parte, b))));
       $("vistaElenco").hidden = true;
       $("vistaEmail").hidden = false;
       $("vistaEmail").scrollTop = 0;
@@ -2955,7 +3114,7 @@ document.addEventListener("DOMContentLoaded", () => {
     aggiornaContestoEmail();
     bozzaInAttesa = bozza || null;
     chiudiPosta();
-    invia(richiesta);
+    invia(richiesta, { senzaWeb: true });
   }
 
   function riassumiElenco() {
@@ -3038,6 +3197,8 @@ document.addEventListener("DOMContentLoaded", () => {
       aggiornaContestoEmail();
       chiudiPosta();
       $("modaleBozza").hidden = true;
+      $("modaleNuova").hidden = true;
+      $("formNuova").reset();
     }
     mostraIngresso(!nuovo && !saltato);
     aggiornaAvatar();
@@ -3152,12 +3313,38 @@ document.addEventListener("DOMContentLoaded", () => {
   $("chiudiPosta").addEventListener("click", chiudiPosta);
   $("formCerca").addEventListener("submit", (e) => {
     e.preventDefault();
+    segnaFiltro(null);
     caricaPosta($("cerca").value.trim());
   });
   $("riassumiElenco").addEventListener("click", riassumiElenco);
-  $("indietroPosta").addEventListener("click", () => {
-    $("vistaEmail").hidden = true;
-    $("vistaElenco").hidden = false;
+  $("indietroPosta").addEventListener("click", mostraElenco);
+  Array.from($("filtri").children).forEach((b) => b.addEventListener("click", () => {
+    segnaFiltro(b);
+    $("cerca").value = "";
+    caricaPosta(b.dataset.q);
+  }));
+  $("caricaAltre").addEventListener("click", () => caricaPosta(filtroCorrente, true));
+  $("segnaLetta").addEventListener("click", () => {
+    const daLeggere = (emailAperta.labelIds || []).includes("UNREAD");
+    modificaEmail(daLeggere ? [] : ["UNREAD"], daLeggere ? ["UNREAD"] : []);
+  });
+  $("segnaStella").addEventListener("click", () => {
+    const stella = (emailAperta.labelIds || []).includes("STARRED");
+    modificaEmail(stella ? [] : ["STARRED"], stella ? ["STARRED"] : []);
+  });
+  $("archivia").addEventListener("click", async () => {
+    const id = emailAperta && emailAperta.id;
+    if (await modificaEmail([], ["INBOX"])) {
+      if (!filtroCorrente || filtroCorrente.includes("in:inbox")) togliDallElenco(id);
+      avvisa("Archiviata.");
+    }
+  });
+  $("cestina").addEventListener("click", cestinaEmail);
+  $("nuovaEmail").addEventListener("click", () => { $("modaleNuova").hidden = false; });
+  $("chiudiNuova").addEventListener("click", () => { $("modaleNuova").hidden = true; });
+  $("formNuova").addEventListener("submit", (e) => {
+    e.preventDefault();
+    scriviNuova();
   });
   $("riassumiEmail").addEventListener("click", () => usaEmail(false));
   $("rispondiEmail").addEventListener("click", () => usaEmail(true));
