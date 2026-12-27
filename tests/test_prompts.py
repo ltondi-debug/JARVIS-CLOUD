@@ -46,16 +46,24 @@ class PromptTest(unittest.TestCase):
             self.assertIn('senza aggiungere fatti esterni', system)
 
     def test_appunti_prompt_preserva_dati_e_json(self):
-        pacchetto = {'materia': 'Test', 'titolo': 'Test', 'sintesi': 'Sintesi di prova',
+        pacchetto = {'materia': 'Test', 'titolo': 'Test', 'sintesi': 'Gli appunti scelti sono di prova.',
+                     'punti': [{'testo': 'Gli appunti scelti sono di prova', 'riferimento': '§1'}],
+                     'parole_chiave': ['appunti'],
                      'flashcards': [], 'quiz': []}
         with patch.object(jarvis, 'crea_completamento', return_value=risposta(json.dumps(pacchetto))) as crea:
-            res = self.client.post('/api/appunti/analizza', json={'testo': 'Appunti scelti di prova'})
+            res = self.client.post('/api/appunti/analizza', json={'testo': 'Gli appunti scelti sono di prova.'})
             self.assertEqual(res.status_code, 200)
-            self.assertTrue(res.get_json()['ok'])
+            dati = res.get_json()
+            self.assertTrue(dati['ok'])
+            appunti = dati['appunti']
+            self.assertIn('punti', appunti)
+            self.assertIn('avvisi', appunti)
+            self.assertTrue(appunti['controllo']['verificato'])
             prompt = crea.call_args.kwargs['messages'][0]['content']
-            self.assertIn('Appunti scelti di prova', prompt)
+            self.assertIn('appunti scelti sono di prova', prompt)
             self.assertIn('non inventare correzioni', prompt)
             self.assertIn('oggetto JSON valido', prompt)
+            self.assertIn('marcatori', prompt)
 
 
 if __name__ == '__main__':

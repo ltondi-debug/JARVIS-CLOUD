@@ -4688,17 +4688,34 @@ document.addEventListener("DOMContentLoaded", () => {
           domanda: String((d && (d.domanda || d.question)) || "").trim(),
           opzioni: opzioni,
           corretta: corretta,
-          spiegazione: String((d && (d.spiegazione || d.explanation)) || "").trim()
+          spiegazione: String((d && (d.spiegazione || d.explanation)) || "").trim(),
+          riferimento: String((d && d.riferimento) || "").trim()
         };
       })
       .filter((d) => d.domanda && d.opzioni.length >= 2 && Number.isInteger(d.corretta) && d.corretta >= 0 && d.corretta < d.opzioni.length);
+    const puntiGrezzi = campoAppunti(dati, ["punti", "key_points"]) || [];
+    const punti = (Array.isArray(puntiGrezzi) ? puntiGrezzi : [])
+      .map((pt) => (pt && typeof pt === "object")
+        ? { testo: String(pt.testo || pt.text || "").trim(), riferimento: String(pt.riferimento || "").trim() }
+        : { testo: String(pt || "").trim(), riferimento: "" })
+      .filter((pt) => pt.testo);
+    const avvisiGrezzi = campoAppunti(dati, ["avvisi", "warnings"]) || [];
+    const avvisi = (Array.isArray(avvisiGrezzi) ? avvisiGrezzi : [String(avvisiGrezzi || "")])
+      .map((a) => String(a || "").trim()).filter(Boolean);
     return {
       materia: String(campoAppunti(dati, ["materia", "subject"]) || "Studio").trim() || "Studio",
       titolo: String(campoAppunti(dati, ["titolo", "title"]) || "Appunti caricati").trim(),
       argomento: String(campoAppunti(dati, ["argomento", "topic"]) || "").trim(),
       sintesi: String(campoAppunti(dati, ["sintesi", "summary", "riassunto"]) || "").trim(),
-      paroleChiave: campoAppunti(dati, ["parole_chiave", "keywords", "key_points", "punti_chiave"]) || [],
-      flashcards: flashcards,
+      paroleChiave: campoAppunti(dati, ["parole_chiave", "keywords", "punti_chiave"]) || [],
+      punti: punti,
+      avvisi: avvisi,
+      controllo: campoAppunti(dati, ["controllo", "verifica"]) || null,
+      flashcards: flashcards.map((c) => ({
+        fronte: c.fronte,
+        retro: c.retro,
+        riferimento: String((c && c.riferimento) || "").trim()
+      })),
       quiz: quiz
     };
   }
@@ -4729,6 +4746,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (stato) stato.textContent = "ANALISI APPUNTI...";
     try {
       let testo = "";
+      let testoConRiferimenti = "";
       let immagine = "";
       if (ePdf) {
         const dati = new FormData();
@@ -4745,6 +4763,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!res.ok) throw new Error(await leggiErroreHttp(res, "Lettura del PDF fallita (" + res.status + ")."));
         const json = await res.json();
         testo = String(json.testo || "").trim();
+        testoConRiferimenti = String(json.testo_con_riferimenti || "").trim();
         if (!testo) throw new Error("Nel PDF non c'è testo estraibile. Se è una scansione, caricala come foto pagina per pagina.");
       } else {
         const foto = await ridimensiona(file);
@@ -4757,6 +4776,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({
           password: leggi(CHIAVI.password, ""),
           testo: testo.slice(0, 12000),
+          testo_con_riferimenti: testoConRiferimenti.slice(0, 16000),
           immagine: immagine,
           nome_file: file.name || (ePdf ? "appunti.pdf" : "foto-appunti.jpg"),
           modello: $("modello") ? $("modello").value : "openai/gpt-oss-20b"
@@ -4798,6 +4818,44 @@ document.addEventListener("DOMContentLoaded", () => {
     sintesiBox.innerHTML = appunti.sintesi ? markdown(appunti.sintesi) : "";
     if (!appunti.sintesi) sintesiBox.appendChild(elM("p", "Sintesi non disponibile per questo documento."));
     contenitore.append(elM("h4", "Sintesi"), sintesiBox);
+
+    if (Array.isArray(appunti.punti) && appunti.punti.length) {
+      const elencoPunti = document.createElement("ul");
+      appunti.punti.forEach((pt) => {
+        const voce = document.createElement("li");
+        voce.textContent = pt.testo;
+        if (pt.riferimento) {
+          const rif = document.createElement("small");
+          rif.textContent = " (" + pt.riferimento + ")";
+          rif.style.opacity = "0.75";
+          voce.appendChild(rif);
+        }
+        elencoPunti.appendChild(voce);
+      });
+      contenitore.append(elM("h4", "Punti verificati"), elencoPunti);
+    }
+
+    const avvisiControllo = Array.isArray(appunti.avvisi) ? appunti.avvisi : [];
+    if (avvisiControllo.length) {
+      const boxAvvisi = document.createElement("div");
+      boxAvvisi.className = "sintesi-markdown";
+      const titoloAvvisi = document.createElement("strong");
+      titoloAvvisi.textContent = "⚠️ Controllo anti-errori: cose da ricontrollare";
+      boxAvvisi.appendChild(titoloAvvisi);
+      const listaAvvisi = document.createElement("ul");
+      avvisiControllo.forEach((a) => {
+        const voce = document.createElement("li");
+        voce.textContent = a;
+        listaAvvisi.appendChild(voce);
+      });
+      boxAvvisi.appendChild(listaAvvisi);
+      contenitore.appendChild(boxAvvisi);
+    }
+    if (appunti.controllo && appunti.controllo.nota) {
+      const notaControllo = elM("p", appunti.controllo.nota);
+      notaControllo.style.opacity = "0.8";
+      contenitore.appendChild(notaControllo);
+    }
 
     const chiave = campoAppunti(appunti, ["paroleChiave", "parole_chiave", "keywords", "key_points"]);
     const parole = Array.isArray(chiave) ? chiave : (typeof chiave === "string" ? chiave.split(/[;,]/).map((x) => x.trim()).filter(Boolean) : []);
