@@ -65,6 +65,66 @@ def _modello_visione_effettivo():
         return MODELLO_VISIONE
     return OPENROUTER_MODELLO_VISIONE
 
+# --- Contatore quota gratuita (stima) ---
+# Conta le chiamate fatte dall'app in giornata verso il provider attivo.
+# E una stima onesta: il conteggio esatto lato OpenRouter non e disponibile
+# senza la chiave; il contatore si azzera a mezzanotte UTC e ai riavvii.
+QUOTA_GIORNALIERA_GRATUITA = 50
+_contatore_chiamate = {"giorno": None, "usate": 0}
+
+
+def _giorno_utc():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def _registra_chiamata():
+    """Segna una chiamata al provider; conta solo con OpenRouter attivo."""
+    if _client_openrouter is None:
+        return
+    oggi = _giorno_utc()
+    if _contatore_chiamate["giorno"] != oggi:
+        _contatore_chiamate["giorno"] = oggi
+        _contatore_chiamate["usate"] = 0
+    _contatore_chiamate["usate"] += 1
+
+
+def _stato_quota():
+    """Richieste gratuite stimate rimaste oggi (mai negative)."""
+    if _client_openrouter is None:
+        return {
+            "attivo": False,
+            "stima": True,
+            "usate": 0,
+            "limite": QUOTA_GIORNALIERA_GRATUITA,
+            "rimaste": None,
+            "messaggio": "Provider abituale attivo: contatore quota non disponibile.",
+        }
+    oggi = _giorno_utc()
+    usate = _contatore_chiamate["usate"] if _contatore_chiamate["giorno"] == oggi else 0
+    rimaste = max(0, QUOTA_GIORNALIERA_GRATUITA - usate)
+    if rimaste <= 0:
+        messaggio = "Quota gratuita di oggi quasi finita: attendi domani."
+    elif rimaste <= 10:
+        messaggio = f"Attenzione: restano circa {rimaste} richieste gratuite oggi."
+    else:
+        messaggio = f"Richieste gratuite stimate rimaste oggi: circa {rimaste} su {QUOTA_GIORNALIERA_GRATUITA}."
+    return {
+        "attivo": True,
+        "stima": True,
+        "usate": usate,
+        "limite": QUOTA_GIORNALIERA_GRATUITA,
+        "rimaste": rimaste,
+        "messaggio": messaggio,
+    }
+
+
+@app.route("/api/quota", methods=["GET"])
+def api_quota():
+    """Stato stimato della quota gratuita; non espone mai la chiave API."""
+    risposta = jsonify(_stato_quota())
+    risposta.headers["Cache-Control"] = "no-store"
+    return risposta
+
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
 FILE_APPUNTI = os.path.join(CARTELLA_BASE, "appunti.txt")
 FILE_STATO = os.environ.get("JARVIS_STATE_FILE") or os.path.join(CARTELLA_BASE, "jarvis_state.json")
@@ -541,12 +601,14 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
         kwargs.update(reasoning_effort="low")
     elif kwargs.get("model"):
         kwargs["model"] = _modello_effettivo(kwargs["model"])
+    _registra_chiamata()
     try:
         return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
     except Exception as e:
         testo = str(e).lower()
         if "413" not in testo and "too large" not in testo:
             raise
+        _registra_chiamata()
         return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
 
 
@@ -735,6 +797,7 @@ def chat():
     def genera():
         try:
             if immagine_b64:
+                _registra_chiamata()
                 flusso = _client_chat().chat.completions.create(
                     model=_modello_visione_effettivo(),
                     messages=messaggi_invio,
@@ -1164,6 +1227,7 @@ def analizza_appunti():
     trascrizione_incerta = False
     if immagine and immagine.startswith("data:image/"):
         try:
+            _registra_chiamata()
             risposta_visione = _client_chat().chat.completions.create(
                 model=_modello_visione_effettivo(),
                 max_tokens=2500,

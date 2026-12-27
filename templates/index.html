@@ -232,6 +232,11 @@ html[data-effetti="si"] .app::before {
   color: var(--testo);
 }
 
+.quota-box { padding: 8px 10px; border: 1px solid var(--bordo); border-radius: 10px; font-size: 12px; line-height: 1.4; background: rgba(255,255,255,.03); }
+.quota-box.quota-bassa { border-color: #d9a441; color: #ffd88a; }
+.quota-box.quota-finita { border-color: #d9534f; color: #ffb3b0; }
+.quota-barra { height: 6px; border-radius: 999px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+.quota-barra-piena { height: 100%; width: 100%; border-radius: 999px; background: currentColor; transition: width .3s ease; }
 .sidebar-spacer { flex: 1; }
 .sidebar-bottom {
   display: flex;
@@ -886,6 +891,13 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
         <option value="openai/gpt-oss-120b">Prof (120B)</option>
       </select>
+    </div>
+    <div class="sidebar-group">
+      <span class="sidebar-label">Quota gratuita oggi</span>
+      <div class="quota-box" id="quotaBox" title="Stima delle richieste gratuite rimaste oggi. Il conteggio esatto e di OpenRouter: questo e un conteggio delle chiamate fatte da JARVIS in giornata.">
+        <span id="quotaTesto">Controllo quota…</span>
+        <div class="quota-barra" aria-hidden="true"><div class="quota-barra-piena" id="quotaBarra"></div></div>
+      </div>
     </div>
 
     <div class="sidebar-group">
@@ -2877,6 +2889,39 @@ document.addEventListener("DOMContentLoaded", () => {
     creaChat();
   });
   $("modello").addEventListener("change", () => scrivi(CHIAVI.modello, $("modello").value));
+
+  async function aggiornaQuota() {
+    const box = $("quotaBox");
+    const testo = $("quotaTesto");
+    const barra = $("quotaBarra");
+    if (!box || !testo || !barra) return;
+    try {
+      const res = await fetch("/api/quota", { cache: "no-store" });
+      if (!res.ok) throw new Error("quota " + res.status);
+      const q = await res.json();
+      box.classList.remove("quota-bassa", "quota-finita");
+      if (!q.attivo || q.rimaste === null) {
+        testo.textContent = "Quota: non disponibile con il provider abituale.";
+        barra.style.width = "100%";
+        return;
+      }
+      const rimaste = Math.max(0, Number(q.rimaste) || 0);
+      const limite = Math.max(1, Number(q.limite) || 50);
+      testo.textContent = "Circa " + rimaste + " richieste gratuite rimaste oggi (stima).";
+      barra.style.width = Math.round((rimaste / limite) * 100) + "%";
+      if (rimaste <= 0) {
+        box.classList.add("quota-finita");
+        testo.textContent = "Quota gratuita di oggi finita (stima): riprova domani.";
+      } else if (rimaste <= 10) {
+        box.classList.add("quota-bassa");
+        testo.textContent = "Attenzione: circa " + rimaste + " richieste gratuite rimaste oggi (stima).";
+      }
+    } catch (e) {
+      testo.textContent = "Quota: controllo non riuscito.";
+    }
+  }
+  aggiornaQuota();
+  setInterval(aggiornaQuota, 60000);
   $("tutor").addEventListener("click", () => impostaTutor(!tutor));
   $("webToggle").addEventListener("click", () => {
     impostaWeb(!webAttivo);
