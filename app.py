@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import asyncio
 from flask import Flask, render_template, request, Response, stream_with_context, jsonify, send_from_directory
 from groq import Groq
+from openai import OpenAI
 from pypdf import PdfReader
 from ddgs import DDGS
 from google.oauth2 import id_token as google_id_token
@@ -24,6 +25,23 @@ APP_PASSWORD = os.environ.get("APP_PASSWORD", "").strip()
 
 MODELLI_TESTO = {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
 MODELLO_VISIONE = "qwen/qwen3.8-27b"
+
+# --- Provider alternativo per account creato/gestito da un adulto reale ---
+# Se su Render esiste OPENROUTER_API_KEY (chiave dell'adulto, mai nel repo),
+# le chiamate passano da OpenRouter; altrimenti comportamento invariato (Groq).
+# OpenRouter e compatibile OpenAI: stessi modelli gpt-oss e visione qwen.
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+_client_openrouter = None
+if OPENROUTER_API_KEY:
+    _client_openrouter = OpenAI(
+        api_key=OPENROUTER_API_KEY,
+        base_url="https://openrouter.ai/api/v1",
+    )
+
+
+def _client_chat():
+    """Restituisce il client da usare: OpenRouter se configurato, altrimenti Groq."""
+    return _client_openrouter or client
 
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
 FILE_APPUNTI = os.path.join(CARTELLA_BASE, "appunti.txt")
@@ -495,15 +513,17 @@ def limita_storico(messaggi):
 
 
 def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
-    """Chiama Groq con ragionamento breve; se la richiesta supera il limite, riprova più corta."""
-    kwargs.update(reasoning_effort="low")
+    """Chiama il provider attivo; se la richiesta supera il limite, riprova più corta."""
+    client_attivo = _client_chat()
+    if client_attivo is client:
+        kwargs.update(reasoning_effort="low")
     try:
-        return client.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
+        return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
     except Exception as e:
         testo = str(e).lower()
         if "413" not in testo and "too large" not in testo:
             raise
-        return client.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
+        return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
 
 
 def flusso_completo(modello, messaggi):
@@ -691,7 +711,7 @@ def chat():
     def genera():
         try:
             if immagine_b64:
-                flusso = client.chat.completions.create(
+                flusso = _client_chat().chat.completions.create(
                     model=MODELLO_VISIONE,
                     messages=messaggi_invio,
                     stream=True,
@@ -1120,7 +1140,7 @@ def analizza_appunti():
     trascrizione_incerta = False
     if immagine and immagine.startswith("data:image/"):
         try:
-            risposta_visione = client.chat.completions.create(
+            risposta_visione = _client_chat().chat.completions.create(
                 model=MODELLO_VISIONE,
                 max_tokens=2500,
                 messages=[{
