@@ -31,6 +31,27 @@ class PromptTest(unittest.TestCase):
             system = args['messages'][0]['content']
             for elemento in ('aspirapolvere', 'fonti', 'risultati web', 'promemoria', 'tabelle Markdown', 'Appunti di prova'):
                 self.assertIn(elemento, system)
+            # Senza livello scelto il predefinito e "superiori".
+            self.assertIn('LIVELLO SUPERIORI', system)
+
+    def test_livello_superiori_e_medie(self):
+        casi = {
+            'superiori': ('LIVELLO SUPERIORI', 'termini tecnici'),
+            'medie': ('LIVELLO MEDIE', 'scuola media'),
+            'valore-strano': ('LIVELLO SUPERIORI', 'termini tecnici'),
+        }
+        for livello, attesi in casi.items():
+            with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+                res = self.client.post('/chat', json={
+                    'cronologia': [{'role': 'user', 'content': 'Spiegami come funziona un alternatore'}],
+                    'modello': 'openai/gpt-oss-20b', 'appunti': '', 'livello': livello
+                })
+                self.assertEqual(res.status_code, 200)
+                system = crea.call_args.kwargs['messages'][0]['content']
+                for elemento in attesi:
+                    self.assertIn(elemento, system)
+                if livello == 'medie':
+                    self.assertNotIn('LIVELLO SUPERIORI', system)
 
     def test_studio_usa_documento_fornito(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:

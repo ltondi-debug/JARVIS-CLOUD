@@ -893,6 +893,13 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       </select>
     </div>
     <div class="sidebar-group">
+      <span class="sidebar-label">Livello risposte</span>
+      <select class="sidebar-select" id="livello" aria-label="Livello risposte">
+        <option value="superiori">Superiori</option>
+        <option value="medie">Medie</option>
+      </select>
+    </div>
+    <div class="sidebar-group">
       <span class="sidebar-label">Quota gratuita oggi</span>
       <div class="quota-box" id="quotaBox" title="Stima delle richieste gratuite rimaste oggi. Il conteggio esatto e di OpenRouter: questo e un conteggio delle chiamate fatte da JARVIS in giornata.">
         <span id="quotaTesto">Controllo quota…</span>
@@ -1428,6 +1435,7 @@ document.addEventListener("DOMContentLoaded", () => {
     password: "jarvis_password",
     appunti: "jarvis_appunti",
     modello: "jarvis_modello",
+    livello: "jarvis_livello",
     tutor: "jarvis_tutor",
     web: "jarvis_web",
     profilo: "jarvis_profilo",
@@ -2213,6 +2221,7 @@ document.addEventListener("DOMContentLoaded", () => {
           password: leggi(CHIAVI.password, ""),
           cronologia: cronologia,
           modello: $("modello").value,
+          livello: $("livello") ? $("livello").value : "superiori",
           appunti: leggi(CHIAVI.appunti, ""),
           pdf_testo: pdfTesto,
           immagine: immagine,
@@ -2889,6 +2898,7 @@ document.addEventListener("DOMContentLoaded", () => {
     creaChat();
   });
   $("modello").addEventListener("change", () => scrivi(CHIAVI.modello, $("modello").value));
+  $("livello").addEventListener("change", () => scrivi(CHIAVI.livello, $("livello").value));
 
   async function aggiornaQuota() {
     const box = $("quotaBox");
@@ -4103,6 +4113,8 @@ document.addEventListener("DOMContentLoaded", () => {
   applicaAspetto();
   $("modello").value = leggi(CHIAVI.modello, "openai/gpt-oss-20b");
   if (!$("modello").value) $("modello").value = "openai/gpt-oss-20b";
+  $("livello").value = leggi(CHIAVI.livello, "superiori");
+  if (!$("livello").value) $("livello").value = "superiori";
   impostaTutor(tutor);
   impostaWeb(webAttivo);
   if (!chatAttiva()) {
