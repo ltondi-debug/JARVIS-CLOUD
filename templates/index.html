@@ -843,6 +843,23 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 #areaStudio button.carta { width: 100%; min-height: 220px; padding: 24px; font-size: 1.2rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; border-color: var(--neon); box-shadow: 0 0 24px rgba(var(--neon-rgb), .2); }
 :focus-visible, .barra textarea:focus-visible, #scorri:focus-visible { outline: 3px solid var(--neon); outline-offset: 2px; }
 #scorri:focus-visible { outline-offset: -3px; }
+/* Maggiordomo: briefing, memoria e ripasso */
+.maggiordomo-riga { display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--bordo); border-radius: 12px; background: var(--pannello); }
+.maggiordomo-riga textarea, .maggiordomo-riga input { width: 100%; }
+.maggiordomo-riga small { color: var(--muto); }
+.maggiordomo-riga p { margin: 0; }
+#contenutoBriefing p, #contenutoRipasso p { line-height: 1.5; overflow-wrap: anywhere; }
+#contenutoRipasso { display: flex; flex-direction: column; gap: 12px; }
+#contenutoRipasso button.opzione { width: 100%; min-height: 48px; text-align: left; }
+#contenutoRipasso button.carta { width: 100%; min-height: 220px; padding: 24px; font-size: 1.2rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; border-color: var(--neon); box-shadow: 0 0 24px rgba(var(--neon-rgb), .2); }
+#bannerPromemoria { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#bannerPromemoria[hidden] { display: none !important; }
+#formNuovoRicordo { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+#formNuovoRicordo label { display: flex; flex-direction: column; gap: 4px; color: var(--muto); font-size: .9rem; }
+/* Upload appunti */
+#areaUpload .foto-appunti { max-width: 100%; border-radius: 12px; border: 1px solid var(--bordo); }
+#areaUpload pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+.sintesi-markdown { line-height: 1.55; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -877,6 +894,10 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       <button type="button" class="sidebar-item" id="tutor" aria-pressed="false">Tutor: OFF</button>
       <button type="button" class="sidebar-item" id="apriAppunti">📝 Appunti</button>
       <button type="button" class="sidebar-item" id="esportaPdf">📄 Esporta PDF</button>
+      <button type="button" class="sidebar-item" id="apriBriefing">☀️ Briefing del mattino</button>
+      <button type="button" class="sidebar-item" id="apriUpload">📎 Carica appunti</button>
+      <button type="button" class="sidebar-item" id="apriRipasso">🔁 Ripasso</button>
+      <button type="button" class="sidebar-item" id="apriMemoria">🧠 Cosa ricordo di te</button>
     </div>
 
     <div class="sidebar-spacer"></div>
@@ -912,6 +933,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
         <button type="button" id="chipEmail">📧 Email</button>
         <button type="button" id="chipRiassunto">📄 PDF Riassunto</button>
         <button type="button" id="chipStudio">🧠 Quiz e Flashcard</button>
+        <button type="button" id="chipBriefing">☀️ Briefing</button>
       </div>
       <div class="contesto-bar" id="contestoEmailBar" hidden>
         <span>📧 Contesto email collegato a questa chat</span>
@@ -1281,6 +1303,83 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="avviso" id="avviso" role="status" hidden></div>
 
+<div class="schermo" id="schermoUpload" role="dialog" aria-modal="true" aria-labelledby="titoloUpload" hidden>
+  <div class="testata">
+    <h2 id="titoloUpload">// CARICA APPUNTI</h2>
+    <button type="button" id="chiudiUpload">Chiudi</button>
+  </div>
+  <div class="posta-corpo">
+    <p>Carica un PDF o la foto di una pagina dei tuoi appunti: JARVIS crea sintesi, flashcard e quiz da quel materiale.</p>
+    <div class="pulsanti">
+      <button type="button" id="scegliFotoUpload">📷 Carica foto appunti</button>
+      <button type="button" id="scegliPdfUpload" class="attivo">📄 Carica PDF</button>
+    </div>
+    <input type="file" id="fotoUpload" accept="image/*" hidden aria-label="Foto degli appunti">
+    <input type="file" id="pdfUpload" accept="application/pdf,.pdf" hidden aria-label="PDF degli appunti">
+    <p id="statoUpload" aria-live="polite"></p>
+    <div id="areaUpload" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="schermo" id="schermoBriefing" role="dialog" aria-modal="true" aria-labelledby="titoloBriefing" hidden>
+  <div class="testata">
+    <h2 id="titoloBriefing">// BRIEFING DEL MATTINO</h2>
+    <button type="button" id="chiudiBriefing">Chiudi</button>
+  </div>
+  <div class="posta-corpo">
+    <div id="contenutoBriefing" aria-live="polite"></div>
+    <div class="pulsanti">
+      <button type="button" id="aggiornaBriefing">🔄 Aggiorna</button>
+      <button type="button" id="ascoltaBriefing" class="attivo">🔊 Ascolta il briefing</button>
+    </div>
+  </div>
+</div>
+
+<div class="schermo" id="schermoRipasso" role="dialog" aria-modal="true" aria-labelledby="titoloRipasso" hidden>
+  <div class="testata">
+    <h2 id="titoloRipasso">// RIPASSO</h2>
+    <button type="button" id="chiudiRipasso">Chiudi</button>
+  </div>
+  <div class="posta-corpo">
+    <p>Ripetizione scaglionata: se non sai una carta, la rivedi tra 10 minuti; se la sai bene, la rivedrai tra qualche giorno. Puoi anche rispondere a voce e far correggere JARVIS.</p>
+    <div id="contenutoRipasso" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="schermo" id="schermoMemoria" role="dialog" aria-modal="true" aria-labelledby="titoloMemoria" hidden>
+  <div class="testata">
+    <h2 id="titoloMemoria">// COSA RICORDO DI TE</h2>
+    <button type="button" id="chiudiMemoria">Chiudi</button>
+  </div>
+  <div class="posta-corpo">
+    <form id="formNuovoRicordo">
+      <label>Nuovo ricordo
+        <input id="nuovoRicordo" type="text" placeholder="Es. la verifica di storia è venerdì" autocomplete="off">
+      </label>
+      <button type="submit" class="attivo">Salva ricordo</button>
+    </form>
+    <h3>📍 Città per il meteo</h3>
+    <div class="maggiordomo-riga">
+      <input id="cittaMeteo" type="text" placeholder="Es. Roma" autocomplete="off" aria-label="Città per il meteo">
+      <button type="button" id="salvaCitta">Salva città</button>
+    </div>
+    <h3>🧠 Ricordi</h3>
+    <div id="listaMemorie"></div>
+    <h3>⏰ Promemoria</h3>
+    <div id="listaPromemoria"></div>
+    <h3>🔁 Flashcard di ripasso</h3>
+    <p id="conteggioCarte"></p>
+    <div id="listaCarte"></div>
+  </div>
+</div>
+
+<div class="avviso" id="bannerPromemoria" role="alert" hidden>
+  <span id="testoPromemoria"></span>
+  <button type="button" id="ascoltaPromemoria">🔊 Ascolta</button>
+  <button type="button" id="posponiPromemoria">Posponi 10 min</button>
+  <button type="button" id="fattoPromemoria" class="attivo">Fatto ✓</button>
+</div>
+
 <script>
 const RICHIEDE_PWD = {{ richiede_password | tojson }};
 
@@ -1323,7 +1422,9 @@ document.addEventListener("DOMContentLoaded", () => {
     profiloOra: "jarvis_profilo_ora",
     appuntiOra: "jarvis_appunti_ora",
     eliminate: "jarvis_eliminate",
-    proprietario: "jarvis_proprietario"
+    proprietario: "jarvis_proprietario",
+    maggiordomo: "jarvis_maggiordomo",
+    maggiordomoOra: "jarvis_maggiordomo_ora"
   };
   const MAX_CRONOLOGIA = 24;
   const Riconoscimento = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1377,8 +1478,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const campi = { nome: "Nome", eta: "Età", ruolo: "Ruolo", interessi: "Interessi", lunghezza: "Lunghezza risposte", tono: "Tono", emoji: "Uso di emoji" };
     const righe = Object.keys(campi).filter((k) => p[k]).map((k) => "- " + campi[k] + ": " + p[k]);
     if (p.stile !== "naturale") righe.push("- Personalità: parla come un maggiordomo J.A.R.V.I.S.: preciso, garbato, calmo, con un filo di ironia; rivolgiti a me chiamandomi " + (p.nome || "signore") + ". Sei un'IA e nelle spiegazioni resti chiaro.");
-    if (!righe.length) return "";
-    return "[Preferenze impostate nel mio profilo. Usale per adattare le risposte, senza citarle.]\n" + righe.join("\n");
+    const memorie = (() => {
+      try {
+        const d = JSON.parse(leggi(CHIAVI.maggiordomo, "{}")) || {};
+        const lista = Array.isArray(d.memorie) ? d.memorie.filter((m) => m && m.testo).slice(-15) : [];
+        const prom = Array.isArray(d.promemoria)
+          ? d.promemoria.filter((p) => p && !p.fatto && p.testo && p.scadenza).sort((a, b) => a.scadenza - b.scadenza).slice(0, 5)
+          : [];
+        const pezzi = [];
+        if (lista.length) pezzi.push("Ricordi salvati su di me:\n" + lista.map((m) => "- " + m.testo + (m.data ? " (data: " + m.data + ")" : "")).join("\n"));
+        if (prom.length) pezzi.push("Promemoria attivi:\n" + prom.map((p) => "- " + p.testo + " (scadenza: " + new Date(p.scadenza).toLocaleString("it-IT") + ")").join("\n"));
+        return pezzi.length ? "\n\n" + pezzi.join("\n\n") : "";
+      } catch (e) { return ""; }
+    })();
+    if (!righe.length && !memorie) return "";
+    return (righe.length ? "[Preferenze impostate nel mio profilo. Usale per adattare le risposte, senza citarle.]\n" + righe.join("\n") : "") + memorie;
   }
 
   let timerAvviso;
@@ -1979,6 +2093,24 @@ document.addEventListener("DOMContentLoaded", () => {
     fermaDettatura();
     fermaVoce();
     sbloccaVoce();
+
+    const comandoMaggiordomo = gestisciComandoMaggiordomo(testo);
+    if (comandoMaggiordomo) {
+      const chatCmd = chatAttiva();
+      chatCmd.messaggi.push({ role: "user", content: testo });
+      chatCmd.messaggi.push({ role: "assistant", content: comandoMaggiordomo.risposta });
+      chatCmd.aggiornata = Date.now();
+      if (!chatCmd.messaggi.length || chatCmd.messaggi.length <= 2) {
+        chatCmd.titolo = testo.length > 32 ? testo.slice(0, 32) + "…" : testo;
+      }
+      salvaChat();
+      aggiornaListaChat();
+      if (!testoForzato) { $("testo").value = ""; adattaAltezza(); }
+      disegnaChat();
+      scendi();
+      if (comandoMaggiordomo.apri) apriSchermoMaggiordomo(comandoMaggiordomo.apri);
+      return;
+    }
 
     const domanda = { role: "user", content: testo };
     if (allegato && !allegato.mostrato) {
@@ -2774,7 +2906,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const FINESTRE = {
     schermoStudio: "chiudiStudio", schermoChat: "chiudiChat", modaleAppunti: "chiudiAppunti",
     modaleProfilo: "chiudiProfilo", modaleAccount: "chiudiAccount", schermoPosta: "chiudiPosta",
-    modaleBozza: "chiudiBozza", modaleNuova: "chiudiNuova", schermoAccesso: null, modalePassword: null
+    modaleBozza: "chiudiBozza", modaleNuova: "chiudiNuova", schermoAccesso: null, modalePassword: null,
+    schermoBriefing: "chiudiBriefing", schermoRipasso: "chiudiRipasso", schermoMemoria: "chiudiMemoria", schermoUpload: "chiudiUpload"
   };
   const pila = [];
   const ritorni = new Map();
@@ -3065,7 +3198,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const lontane = impostazioni.data() || {};
       const nuove = {};
-      [["profilo", CHIAVI.profilo, CHIAVI.profiloOra], ["appunti", CHIAVI.appunti, CHIAVI.appuntiOra]].forEach(([nome, chiave, chiaveOra]) => {
+      [["profilo", CHIAVI.profilo, CHIAVI.profiloOra], ["appunti", CHIAVI.appunti, CHIAVI.appuntiOra], ["maggiordomo", CHIAVI.maggiordomo, CHIAVI.maggiordomoOra]].forEach(([nome, chiave, chiaveOra]) => {
         const oraLocale = Number(leggi(chiaveOra, "0"));
         const oraRemota = lontane[nome + "Ora"] || 0;
         if (oraRemota > oraLocale && lontane[nome] !== undefined) {
@@ -3112,7 +3245,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function svuotaDatiLocali() {
-    ["chat", "attiva", "appunti", "profilo", "profiloOra", "appuntiOra", "eliminate", "proprietario"].forEach((nome) => {
+    ["chat", "attiva", "appunti", "profilo", "profiloOra", "appuntiOra", "eliminate", "proprietario", "maggiordomo", "maggiordomoOra"].forEach((nome) => {
       try { localStorage.removeItem(CHIAVI[nome]); } catch (e) { avvisa("Impossibile cancellare i dati locali."); }
     });
     chats = [];
@@ -3816,7 +3949,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) throw new Error(await leggiErroreHttp(res, "Errore del server (" + res.status + ")."));
       const elenco = leggiElenco(await res.text(), modo);
       if (studioInCorso !== richiesta) return;
-      if (modo === "carte") mostraCarte(elenco);
+      if (modo === "carte") { salvaCarteDaStudio(elenco, "Studio"); mostraCarte(elenco); }
       else mostraQuiz(elenco);
       if (testo.length > MAX_STUDIO) $("areaStudio").appendChild(elemento("p", "Nota: il documento è lungo, ho usato solo la prima parte."));
     } catch (e) {
@@ -3938,6 +4071,804 @@ document.addEventListener("DOMContentLoaded", () => {
   aggiornaContestoEmail();
   avviaAccount();
   if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
+
+  // === Maggiordomo: memoria, promemoria, briefing e ripasso a ripetizione scaglionata ===
+  const elM = (tag, testo, classe) => {
+    const e = document.createElement(tag);
+    if (testo !== null && testo !== undefined) e.textContent = testo;
+    if (classe) e.className = classe;
+    return e;
+  };
+  const normalizza = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function fmtData(ts) {
+    return new Date(ts).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  function aISO(data) {
+    const p = (n) => String(n).padStart(2, "0");
+    return data.getFullYear() + "-" + p(data.getMonth() + 1) + "-" + p(data.getDate());
+  }
+
+  function leggiMaggiordomo() {
+    try {
+      const d = JSON.parse(leggi(CHIAVI.maggiordomo, "{}")) || {};
+      return {
+        memorie: Array.isArray(d.memorie) ? d.memorie.filter((m) => m && m.testo) : [],
+        promemoria: Array.isArray(d.promemoria) ? d.promemoria.filter((p) => p && p.testo && p.scadenza) : [],
+        carte: Array.isArray(d.carte) ? d.carte.filter((c) => c && c.fronte && c.retro) : [],
+        citta: typeof d.citta === "string" ? d.citta : ""
+      };
+    } catch (e) {
+      return { memorie: [], promemoria: [], carte: [], citta: "" };
+    }
+  }
+
+  let timerStatoServer = null;
+  function salvaMaggiordomo(dati) {
+    const puliti = {
+      memorie: (dati.memorie || []).slice(-200),
+      promemoria: (dati.promemoria || []).slice(-200),
+      carte: (dati.carte || []).slice(-500),
+      citta: String(dati.citta || "").slice(0, 80)
+    };
+    if (scrivi(CHIAVI.maggiordomo, JSON.stringify(puliti))) {
+      scrivi(CHIAVI.maggiordomoOra, String(Date.now()));
+      programmaSincronia();
+      clearTimeout(timerStatoServer);
+      timerStatoServer = setTimeout(() => {
+        fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-App-Password": leggi(CHIAVI.password, "") },
+          body: JSON.stringify({
+            password: leggi(CHIAVI.password, ""),
+            memories: puliti.memorie,
+            reminders: puliti.promemoria,
+            cards: puliti.carte,
+            city: puliti.citta
+          })
+        }).catch(() => {});
+      }, 800);
+    }
+    return puliti;
+  }
+
+  function aggiornaMaggiordomo(modifica) {
+    const d = leggiMaggiordomo();
+    modifica(d);
+    return salvaMaggiordomo(d);
+  }
+
+  function estraiDataRicordo(testo) {
+    const s = normalizza(testo);
+    const ore = s.match(/alle\s+(\d{1,2})[:.](\d{2})/);
+    const base = new Date();
+    base.setHours(ore ? Number(ore[1]) : 9, ore ? Number(ore[2]) : 0, 0, 0);
+    let m = s.match(/tra\s+(\d+)\s+giorni/);
+    if (m) { base.setDate(base.getDate() + Number(m[1])); return aISO(base); }
+    if (/\bdomani\b/.test(s)) { base.setDate(base.getDate() + 1); return aISO(base); }
+    const giorni = { lunedi: 1, martedi: 2, mercoledi: 3, giovedi: 4, venerdi: 5, sabato: 6, domenica: 0 };
+    for (const nome of Object.keys(giorni)) {
+      if (new RegExp("\\b" + nome + "\\b").test(s)) {
+        const diff = (giorni[nome] - base.getDay() + 7) % 7;
+        base.setDate(base.getDate() + diff);
+        return aISO(base);
+      }
+    }
+    m = s.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+    if (m) {
+      const d = new Date(base.getFullYear(), Number(m[2]) - 1, Number(m[1]), base.getHours(), base.getMinutes());
+      if (m[3]) d.setFullYear(Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]));
+      return aISO(d);
+    }
+    if (/\boggi\b/.test(s)) return aISO(base);
+    return "";
+  }
+
+  function aggiungiMemoria(testo) {
+    const pulito = String(testo || "").trim().slice(0, 500);
+    if (!pulito) return null;
+    const memoria = { id: nuovoId(), testo: pulito, creatoAt: Date.now(), data: estraiDataRicordo(pulito) };
+    aggiornaMaggiordomo((d) => { d.memorie.push(memoria); });
+    return memoria;
+  }
+
+  function parsePromemoria(testo) {
+    const t = String(testo || "");
+    let m = t.match(/ricordami tra\s+(\d+)\s*(secondi?|sec|minuti?|min|ore|ora)\s+(?:di\s+|che\s+)?(.+)/i);
+    if (m) {
+      const n = Number(m[1]);
+      const unita = normalizza(m[2]);
+      const ms = unita.startsWith("sec") ? n * 1000 : unita.startsWith("or") ? n * 3600000 : n * 60000;
+      return { testo: m[3].trim(), scadenza: Date.now() + ms };
+    }
+    m = t.match(/ricordami tra\s+(\d+)\s+giorni\s+(?:di\s+)?(.+)/i);
+    if (m) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(m[1]));
+      d.setHours(9, 0, 0, 0);
+      return { testo: m[2].trim(), scadenza: d.getTime() };
+    }
+    m = t.match(/ricordami domani(?:\s+alle\s+(\d{1,2})[:.](\d{2}))?\s+(?:di\s+)?(.+)/i);
+    if (m) {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(m[1] ? Number(m[1]) : 9, m[2] ? Number(m[2]) : 0, 0, 0);
+      return { testo: m[3].trim(), scadenza: d.getTime() };
+    }
+    m = t.match(/ricordami il\s+(\d{1,2})[\/\-](\d{1,2})(?:\s+alle\s+(\d{1,2})[:.](\d{2}))?\s+(?:di\s+)?(.+)/i);
+    if (m) {
+      const d = new Date();
+      d.setMonth(Number(m[2]) - 1, Number(m[1]));
+      d.setHours(m[3] ? Number(m[3]) : 9, m[4] ? Number(m[4]) : 0, 0, 0);
+      if (d.getTime() < Date.now()) d.setFullYear(d.getFullYear() + 1);
+      return { testo: m[5].trim(), scadenza: d.getTime() };
+    }
+    m = t.match(/ricordami alle\s+(\d{1,2})[:.](\d{2})\s+(?:di\s+)?(.+)/i);
+    if (m) {
+      const d = new Date();
+      d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+      if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+      return { testo: m[3].trim(), scadenza: d.getTime() };
+    }
+    return null;
+  }
+
+  function gestisciComandoMaggiordomo(testo) {
+    const t = String(testo || "").trim();
+    const low = normalizza(t);
+    if (/^(briefing|dammi il briefing|briefing del mattino|fammi il briefing)\b/.test(low)) {
+      return { risposta: "Certamente, signore. Ecco il suo briefing del mattino.", apri: "schermoBriefing" };
+    }
+    if (/^(cosa ricordi di me|cosa sai di me|mostrami i ricordi|apri i ricordi|cosa ricordi)\b/.test(low)) {
+      const n = leggiMaggiordomo().memorie.length;
+      return {
+        risposta: n
+          ? "Ricordo " + n + (n === 1 ? " cosa" : " cose") + " di lei. Le mostro la pagina per modificarla."
+          : "Non ho ancora ricordi salvati, signore. Mi dica «ricorda che...» e li terrò per lei.",
+        apri: "schermoMemoria"
+      };
+    }
+    const prom = parsePromemoria(t);
+    if (prom && prom.testo) {
+      aggiornaMaggiordomo((d) => {
+        d.promemoria.push({ id: nuovoId(), testo: prom.testo.slice(0, 300), scadenza: prom.scadenza, fatto: false, creatoAt: Date.now() });
+      });
+      if ("Notification" in window && Notification.permission === "default") {
+        try { Notification.requestPermission().catch(() => {}); } catch (e) {}
+      }
+      controllaPromemoria();
+      return { risposta: "Promemoria impostato per " + fmtData(prom.scadenza) + ": «" + prom.testo + "». Glielo ricorderò qui mentre JARVIS è aperto." };
+    }
+    let m = t.match(/^(?:ricorda|non dimenticare)(?:\s+che|\s+di|:)?\s+([\s\S]+)$/i);
+    if (m && m[1].trim()) {
+      const memoria = aggiungiMemoria(m[1]);
+      return { risposta: "Ricordato, signore: «" + memoria.testo + "»." };
+    }
+    m = t.match(/^(?:dimentica|elimina|rimuovi)\s+(?:tutto|tutti i ricordi|ogni ricordo)\b/i);
+    if (m) {
+      aggiornaMaggiordomo((d) => { d.memorie = []; });
+      return { risposta: "Ho cancellato tutti i ricordi, signore." };
+    }
+    m = t.match(/^(?:dimentica|elimina|rimuovi)\s+(?:il ricordo\s+|che\s+)?(.+)$/i);
+    if (m && m[1].trim()) {
+      const chiave = normalizza(m[1]);
+      let rimossi = 0;
+      aggiornaMaggiordomo((d) => {
+        const prima = d.memorie.length;
+        d.memorie = d.memorie.filter((x) => !normalizza(x.testo).includes(chiave));
+        rimossi = prima - d.memorie.length;
+      });
+      return {
+        risposta: rimossi
+          ? "Dimenticato: ho rimosso " + rimossi + (rimossi === 1 ? " ricordo" : " ricordi") + " su «" + m[1].trim() + "»."
+          : "Non ho trovato ricordi che contengono «" + m[1].trim() + "»."
+      };
+    }
+    return null;
+  }
+
+  let promemoriaMostrato = "";
+  function controllaPromemoria() {
+    const banner = $("bannerPromemoria");
+    if (!banner) return;
+    const ora = Date.now();
+    const scaduti = leggiMaggiordomo().promemoria
+      .filter((p) => !p.fatto && p.scadenza <= ora)
+      .sort((a, b) => a.scadenza - b.scadenza);
+    if (!scaduti.length) {
+      banner.hidden = true;
+      promemoriaMostrato = "";
+      return;
+    }
+    const p = scaduti[0];
+    $("testoPromemoria").textContent = "⏰ " + p.testo + " (doveva essere " + fmtData(p.scadenza) + ")";
+    banner.hidden = false;
+    if (promemoriaMostrato !== p.id) {
+      promemoriaMostrato = p.id;
+      avvisa("Promemoria: " + p.testo);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification("J.A.R.V.I.S. — Promemoria", { body: p.testo }); } catch (e) {}
+      }
+    }
+  }
+
+  function carteDaRipassare(dati) {
+    const d = dati || leggiMaggiordomo();
+    const ora = Date.now();
+    return d.carte.filter((c) => !c.scadenza || c.scadenza <= ora);
+  }
+
+  function salvaCarteDaStudio(elenco, materia) {
+    if (!Array.isArray(elenco) || !elenco.length) return;
+    aggiornaMaggiordomo((d) => {
+      elenco.forEach((c) => {
+        const fronte = String((c && (c.fronte || c.domanda)) || "").trim();
+        const retro = String((c && c.retro) || "").trim();
+        if (!fronte || !retro) return;
+        d.carte.push({
+          id: nuovoId(), fronte: fronte, retro: retro,
+          materia: String(materia || "Studio").slice(0, 60),
+          ripetizioni: 0, facilita: 2.5, intervalloGiorni: 0,
+          scadenza: Date.now(), creataAt: Date.now()
+        });
+      });
+    });
+  }
+
+  function valutaCarta(id, grado) {
+    aggiornaMaggiordomo((d) => {
+      const c = d.carte.find((x) => x.id === id);
+      if (!c) return;
+      c.ripetizioni = Number(c.ripetizioni) || 0;
+      c.facilita = Number(c.facilita) || 2.5;
+      c.intervalloGiorni = Number(c.intervalloGiorni) || 0;
+      if (grado === 0) {
+        c.ripetizioni = 0;
+        c.facilita = Math.max(1.3, c.facilita - 0.2);
+        c.intervalloGiorni = 0;
+        c.scadenza = Date.now() + 10 * 60 * 1000;
+        return;
+      }
+      c.ripetizioni++;
+      if (grado === 1) {
+        c.intervalloGiorni = c.ripetizioni === 1 ? 1 : Math.max(1, Math.round(c.intervalloGiorni * 0.6));
+      } else if (grado === 2) {
+        c.intervalloGiorni = c.ripetizioni === 1 ? 1 : c.ripetizioni === 2 ? 3 : Math.round(c.intervalloGiorni * c.facilita);
+      } else {
+        c.facilita = Math.min(2.8, c.facilita + 0.15);
+        c.intervalloGiorni = c.ripetizioni === 1 ? 4 : Math.max(4, Math.round(c.intervalloGiorni * c.facilita * 1.3));
+      }
+      c.intervalloGiorni = Math.max(1, Math.min(c.intervalloGiorni || 1, 60));
+      c.scadenza = Date.now() + c.intervalloGiorni * 86400000;
+    });
+  }
+
+  function renderMemoria() {
+    const dati = leggiMaggiordomo();
+    const box = $("listaMemorie");
+    if (!box) return;
+    box.replaceChildren();
+    if (!dati.memorie.length) {
+      box.appendChild(elM("p", "Nessun ricordo ancora. Scrivi in chat: «ricorda che la verifica di storia è venerdì»."));
+    }
+    dati.memorie.slice().reverse().forEach((m) => {
+      const riga = elM("div", null, "maggiordomo-riga");
+      const campo = document.createElement("textarea");
+      campo.value = m.testo;
+      campo.rows = 2;
+      campo.setAttribute("aria-label", "Ricordo salvato");
+      riga.append(
+        campo,
+        elM("small", "Salvato il " + fmtData(m.creatoAt || Date.now()) + (m.data ? " · data: " + m.data : "")),
+        pulsante("Salva modifica", () => {
+          aggiornaMaggiordomo((d) => {
+            const x = d.memorie.find((y) => y.id === m.id);
+            if (x) { x.testo = campo.value.trim(); x.data = estraiDataRicordo(campo.value); }
+          });
+          avvisa("Ricordo aggiornato.");
+          renderMemoria();
+        }, "opzione"),
+        pulsante("Elimina", () => {
+          aggiornaMaggiordomo((d) => { d.memorie = d.memorie.filter((y) => y.id !== m.id); });
+          renderMemoria();
+        }, "opzione")
+      );
+      box.appendChild(riga);
+    });
+
+    const boxP = $("listaPromemoria");
+    boxP.replaceChildren();
+    if (!dati.promemoria.length) boxP.appendChild(elM("p", "Nessun promemoria. Scrivi in chat: «ricordami tra 20 minuti di chiamare...»."));
+    dati.promemoria.slice().sort((a, b) => a.scadenza - b.scadenza).forEach((p) => {
+      const riga = elM("div", null, "maggiordomo-riga");
+      riga.append(
+        elM("p", (p.fatto ? "✓ " : "⏰ ") + p.testo),
+        elM("small", fmtData(p.scadenza)),
+        pulsante(p.fatto ? "Riattiva" : "Fatto ✓", () => {
+          aggiornaMaggiordomo((d) => { const x = d.promemoria.find((y) => y.id === p.id); if (x) x.fatto = !x.fatto; });
+          controllaPromemoria();
+          renderMemoria();
+        }, "opzione"),
+        pulsante("Posponi 10 min", () => {
+          aggiornaMaggiordomo((d) => { const x = d.promemoria.find((y) => y.id === p.id); if (x) { x.scadenza = Math.max(Date.now(), x.scadenza) + 10 * 60000; x.fatto = false; } });
+          controllaPromemoria();
+          renderMemoria();
+        }, "opzione"),
+        pulsante("Elimina", () => {
+          aggiornaMaggiordomo((d) => { d.promemoria = d.promemoria.filter((y) => y.id !== p.id); });
+          controllaPromemoria();
+          renderMemoria();
+        }, "opzione")
+      );
+      boxP.appendChild(riga);
+    });
+
+    $("conteggioCarte").textContent = dati.carte.length
+      ? dati.carte.length + " flashcard salvate · " + carteDaRipassare(dati).length + " da ripassare ora"
+      : "Nessuna flashcard ancora: creale dallo Studio.";
+    const boxC = $("listaCarte");
+    boxC.replaceChildren();
+    dati.carte.slice(-30).reverse().forEach((c) => {
+      const riga = elM("div", null, "maggiordomo-riga");
+      riga.append(
+        elM("p", c.fronte),
+        elM("small", (c.materia || "Studio") + " · prossima ripetizione: " + fmtData(c.scadenza || Date.now())),
+        pulsante("Elimina", () => {
+          aggiornaMaggiordomo((d) => { d.carte = d.carte.filter((y) => y.id !== c.id); });
+          renderMemoria();
+        }, "opzione")
+      );
+      boxC.appendChild(riga);
+    });
+    $("cittaMeteo").value = dati.citta || "";
+  }
+
+  let ultimoTestoBriefing = "";
+  async function renderBriefing() {
+    const dati = leggiMaggiordomo();
+    const box = $("contenutoBriefing");
+    if (!box) return;
+    box.replaceChildren(elM("p", "Preparo il briefing, signore..."));
+    const oggi = new Date();
+    const titolo = "Briefing di " + oggi.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+    const righeTesto = [titolo + "."];
+    const sezioni = [elM("h3", titolo)];
+
+    let meteoTxt = "";
+    try {
+      const res = await fetch("/api/meteo?citta=" + encodeURIComponent(dati.citta || ""), {
+        headers: { "X-App-Password": leggi(CHIAVI.password, "") }
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        accessoScaduto();
+        throw new Error("Accesso non autorizzato.");
+      }
+      if (json.ok && json.meteo) {
+        const m = json.meteo;
+        meteoTxt = "Meteo a " + m.citta + ": " + m.condizione + ", " + m.temperatura + "°C (min " + m.minima + ", max " + m.massima + "), vento " + m.vento + " km/h"
+          + (m.precipitazioni !== "" && m.precipitazioni !== null && m.precipitazioni !== undefined ? ", probabilità di pioggia " + m.precipitazioni + "%" : "") + ".";
+      } else {
+        meteoTxt = json.errore || "Meteo non disponibile.";
+      }
+    } catch (e) {
+      meteoTxt = e.message || "Meteo non disponibile.";
+    }
+    sezioni.push(elM("p", "🌤️ " + meteoTxt));
+    righeTesto.push(meteoTxt);
+
+    const fineOggi = new Date(oggi);
+    fineOggi.setHours(23, 59, 59, 999);
+    const diOggi = dati.promemoria.filter((p) => !p.fatto && p.scadenza <= fineOggi.getTime()).sort((a, b) => a.scadenza - b.scadenza);
+    const prossimi = dati.promemoria.filter((p) => !p.fatto && p.scadenza > fineOggi.getTime()).sort((a, b) => a.scadenza - b.scadenza).slice(0, 3);
+    const txtProm = diOggi.length
+      ? "Promemoria per oggi: " + diOggi.map((p) => p.testo + " (" + fmtData(p.scadenza) + ")").join("; ") + "."
+      : "Nessun promemoria per oggi.";
+    sezioni.push(elM("p", "⏰ " + txtProm));
+    righeTesto.push(txtProm);
+    if (prossimi.length) {
+      const t = "Prossimi promemoria: " + prossimi.map((p) => p.testo + " (" + fmtData(p.scadenza) + ")").join("; ") + ".";
+      sezioni.push(elM("p", t));
+      righeTesto.push(t);
+    }
+
+    const oggiISO = aISO(oggi);
+    const rilevanti = dati.memorie.filter((m) => m.data && m.data >= oggiISO).sort((a, b) => (a.data < b.data ? -1 : 1)).slice(0, 5);
+    if (rilevanti.length) {
+      const t = "Ricordi importanti: " + rilevanti.map((m) => m.testo + " (" + m.data + ")").join("; ") + ".";
+      sezioni.push(elM("p", "🧠 " + t));
+      righeTesto.push(t);
+    } else if (dati.memorie.length) {
+      const t = "Ha " + dati.memorie.length + " ricordi salvati: apra «Cosa ricordo di te» per vederli.";
+      sezioni.push(elM("p", "🧠 " + t));
+      righeTesto.push(t);
+    }
+
+    const n = carteDaRipassare(dati).length;
+    const txtCarte = n ? "Ha " + n + " flashcard da ripassare oggi." : "Ripasso completato: nessuna flashcard in scadenza.";
+    sezioni.push(elM("p", "🔁 " + txtCarte));
+    righeTesto.push(txtCarte);
+
+    ultimoTestoBriefing = righeTesto.join(" ");
+    box.replaceChildren(...sezioni);
+  }
+
+  let statoRipasso = null;
+  function interrogazioneVoce(carta, bottone) {
+    if (!Riconoscimento) {
+      avvisa("Riconoscimento vocale non supportato: usa Safari, Chrome o Edge, oppure fai valutare la risposta scritta in chat.");
+      return;
+    }
+    fermaVoce();
+    fermaDettatura();
+    const rec = new Riconoscimento();
+    rec.lang = "it-IT";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (evento) => {
+      const detto = Array.from(evento.results).map((r) => r[0].transcript).join("").trim();
+      if (statoRipasso) { statoRipasso.detto = detto; statoRipasso.girata = false; }
+      disegnaRipasso();
+    };
+    rec.onerror = (evento) => {
+      if (evento.error !== "aborted") avvisa("Non sono riuscito a sentire la risposta (" + evento.error + "). Riprova o gira la carta.");
+    };
+    rec.onend = () => { if (bottone) bottone.textContent = "🎤 Rispondi a voce"; };
+    let avviato = false;
+    const avvia = () => {
+      if (avviato) return;
+      avviato = true;
+      try {
+        rec.start();
+        if (bottone) bottone.textContent = "🔴 Ti ascolto... parla ora";
+      } catch (e) {
+        avvisa("Impossibile avviare il microfono.");
+      }
+    };
+    ascolta("Domanda: " + carta.fronte, bottone, avvia);
+    setTimeout(avvia, 9000);
+  }
+
+  function disegnaRipasso() {
+    const box = $("contenutoRipasso");
+    if (!box) return;
+    const dati = leggiMaggiordomo();
+    if (!statoRipasso || !statoRipasso.coda.length) {
+      const daFare = carteDaRipassare(dati);
+      box.replaceChildren(elM("p", dati.carte.length
+        ? "Flashcard totali: " + dati.carte.length + " · da ripassare ora: " + daFare.length + ". Se le sai, le rivedrai tra qualche giorno; se non le sai, le rivedrai tra 10 minuti."
+        : "Non hai ancora flashcard. Creale dallo Studio: carica un PDF o una foto dei tuoi appunti e scegli «Sintesi + flashcard + quiz»."));
+      if (daFare.length) {
+        box.appendChild(pulsante("▶ Inizia il ripasso (" + daFare.length + ")", () => {
+          statoRipasso = { coda: daFare.slice(), indice: 0, girata: false, detto: "" };
+          disegnaRipasso();
+        }, "opzione attivo"));
+      }
+      return;
+    }
+    const r = statoRipasso;
+    if (r.indice >= r.coda.length) {
+      box.replaceChildren(
+        elM("p", "Ripasso finito, signore. 🎉", "studio-domanda"),
+        pulsante("Mostra la situazione", () => { statoRipasso = null; disegnaRipasso(); }, "opzione")
+      );
+      return;
+    }
+    const carta = r.coda[r.indice];
+    const faccia = pulsante(r.girata ? carta.retro : carta.fronte, () => {
+      r.girata = !r.girata;
+      disegnaRipasso();
+    }, "carta");
+    box.replaceChildren(
+      elM("p", "Carta " + (r.indice + 1) + " di " + r.coda.length + (carta.materia ? " · " + carta.materia : "") + " · tocca la carta per girarla"),
+      faccia
+    );
+    if (r.detto) box.appendChild(elM("p", "Hai detto: «" + r.detto + "»"));
+    box.appendChild(pulsante("🎤 Rispondi a voce", (b) => interrogazioneVoce(carta, b), "opzione"));
+    if (r.detto) {
+      box.appendChild(pulsante("💬 Fai valutare la mia risposta a J.A.R.V.I.S.", () => {
+        const detto = r.detto;
+        statoRipasso = null;
+        $("schermoRipasso").hidden = true;
+        invia("Valutami come un professore severo ma giusto. Domanda: \"" + carta.fronte + "\". La mia risposta è: \"" + detto + "\". Risposta giusta: \"" + carta.retro + "\". Dimmi se è giusta, correggi gli errori e suggerisci come ricordarla meglio.", { senzaWeb: true });
+      }, "opzione"));
+    }
+    [["🔁 Non la so (tra 10 minuti)", 0], ["😐 Quasi (tra 1 giorno)", 1], ["✅ La so bene", 2], ["🚀 Facile", 3]].forEach(([etichetta, grado]) => {
+      box.appendChild(pulsante(etichetta, () => {
+        valutaCarta(carta.id, grado);
+        r.detto = "";
+        r.girata = false;
+        r.indice++;
+        disegnaRipasso();
+      }, "opzione"));
+    });
+  }
+
+  function apriSchermoMaggiordomo(id) {
+    ["schermoBriefing", "schermoRipasso", "schermoMemoria"].forEach((s) => {
+      const el = $(s);
+      if (el) el.hidden = s !== id;
+    });
+    if (id === "schermoRipasso") disegnaRipasso();
+    if (id === "schermoMemoria") renderMemoria();
+    if (id === "schermoBriefing") renderBriefing();
+  }
+
+  const collegaMaggiordomo = (id, fn) => {
+    const el = $(id);
+    if (el) el.addEventListener("click", fn);
+  };
+  collegaMaggiordomo("apriBriefing", () => apriSchermoMaggiordomo("schermoBriefing"));
+  collegaMaggiordomo("chipBriefing", () => apriSchermoMaggiordomo("schermoBriefing"));
+  collegaMaggiordomo("apriRipasso", () => apriSchermoMaggiordomo("schermoRipasso"));
+  collegaMaggiordomo("apriMemoria", () => apriSchermoMaggiordomo("schermoMemoria"));
+  collegaMaggiordomo("chiudiBriefing", () => { $("schermoBriefing").hidden = true; fermaVoce(); });
+  collegaMaggiordomo("chiudiRipasso", () => { $("schermoRipasso").hidden = true; statoRipasso = null; fermaVoce(); fermaDettatura(); });
+  collegaMaggiordomo("chiudiMemoria", () => { $("schermoMemoria").hidden = true; });
+  collegaMaggiordomo("aggiornaBriefing", () => renderBriefing());
+  collegaMaggiordomo("ascoltaBriefing", (e) => { if (ultimoTestoBriefing) ascolta(ultimoTestoBriefing, e.currentTarget); });
+  collegaMaggiordomo("salvaCitta", () => {
+    aggiornaMaggiordomo((d) => { d.citta = $("cittaMeteo").value.trim(); });
+    avvisa("Città salvata per il meteo del briefing.");
+  });
+  collegaMaggiordomo("fattoPromemoria", () => {
+    const scaduti = leggiMaggiordomo().promemoria.filter((p) => !p.fatto && p.scadenza <= Date.now()).sort((a, b) => a.scadenza - b.scadenza);
+    if (!scaduti.length) return;
+    aggiornaMaggiordomo((d) => { const x = d.promemoria.find((y) => y.id === scaduti[0].id); if (x) x.fatto = true; });
+    promemoriaMostrato = "";
+    controllaPromemoria();
+  });
+  collegaMaggiordomo("posponiPromemoria", () => {
+    const scaduti = leggiMaggiordomo().promemoria.filter((p) => !p.fatto && p.scadenza <= Date.now()).sort((a, b) => a.scadenza - b.scadenza);
+    if (!scaduti.length) return;
+    aggiornaMaggiordomo((d) => { const x = d.promemoria.find((y) => y.id === scaduti[0].id); if (x) x.scadenza = Date.now() + 10 * 60000; });
+    promemoriaMostrato = "";
+    controllaPromemoria();
+    avvisa("Promemoria posposto di 10 minuti.");
+  });
+  collegaMaggiordomo("ascoltaPromemoria", (e) => ascolta($("testoPromemoria").textContent, e.currentTarget));
+  const formRicordo = $("formNuovoRicordo");
+  if (formRicordo) {
+    formRicordo.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const valore = $("nuovoRicordo").value.trim();
+      if (!valore) return;
+      aggiungiMemoria(valore);
+      $("nuovoRicordo").value = "";
+      renderMemoria();
+      avvisa("Ricordo salvato.");
+    });
+  }
+  setInterval(controllaPromemoria, 15000);
+  controllaPromemoria();
+
+
+  // === Upload appunti: PDF o foto -> sintesi, flashcard e quiz ===
+  let materialeStudioCorrente = "";
+  const APPIA_CAMPI = [
+    "materia", "titolo", "argomento", "sintesi", "parole_chiave", "flashcards", "quiz",
+    "summary", "keywords", "key_points", "flashCards", "flash_cards", "cards", "domande", "questions"
+  ];
+  function appiattisciJson(valore) {
+    if (Array.isArray(valore)) return valore.map(appiattisciJson);
+    if (valore && typeof valore === "object") {
+      const fuori = {};
+      Object.entries(valore).forEach(([k, v]) => { fuori[k] = appiattisciJson(v); });
+      return fuori;
+    }
+    return valore;
+  }
+  function campoAppunti(oggetto, nomi) {
+    if (!oggetto || typeof oggetto !== "object") return undefined;
+    for (const nome of nomi) {
+      if (oggetto[nome] !== undefined && oggetto[nome] !== null) return oggetto[nome];
+    }
+    return undefined;
+  }
+  function normalizzaAppunti(grezzo) {
+    const dati = appiattisciJson(grezzo || {});
+    const flashcardsGrezze = campoAppunti(dati, ["flashcards", "flashCards", "flash_cards", "cards", "carte"]) || [];
+    const quizGrezzo = campoAppunti(dati, ["quiz", "domande", "questions"]) || [];
+    const flashcards = (Array.isArray(flashcardsGrezze) ? flashcardsGrezze : [])
+      .map((c) => ({
+        fronte: String((c && (c.fronte || c.front || c.domanda || c.question)) || "").trim(),
+        retro: String((c && (c.retro || c.back || c.risposta || c.answer)) || "").trim()
+      }))
+      .filter((c) => c.fronte && c.retro);
+    const quiz = (Array.isArray(quizGrezzo) ? quizGrezzo : [])
+      .map((d) => {
+        const opzioni = Array.isArray(d && d.opzioni) ? d.opzioni.map((x) => String(x).trim()).filter(Boolean) : [];
+        let corretta = Number(d && d.corretta);
+        if (!Number.isInteger(corretta) && d && typeof d.risposta === "string") {
+          corretta = opzioni.findIndex((x) => normalizza(x) === normalizza(d.risposta));
+        }
+        return {
+          domanda: String((d && (d.domanda || d.question)) || "").trim(),
+          opzioni: opzioni,
+          corretta: corretta,
+          spiegazione: String((d && (d.spiegazione || d.explanation)) || "").trim()
+        };
+      })
+      .filter((d) => d.domanda && d.opzioni.length >= 2 && Number.isInteger(d.corretta) && d.corretta >= 0 && d.corretta < d.opzioni.length);
+    return {
+      materia: String(campoAppunti(dati, ["materia", "subject"]) || "Studio").trim() || "Studio",
+      titolo: String(campoAppunti(dati, ["titolo", "title"]) || "Appunti caricati").trim(),
+      argomento: String(campoAppunti(dati, ["argomento", "topic"]) || "").trim(),
+      sintesi: String(campoAppunti(dati, ["sintesi", "summary", "riassunto"]) || "").trim(),
+      paroleChiave: campoAppunti(dati, ["parole_chiave", "keywords", "key_points", "punti_chiave"]) || [],
+      flashcards: flashcards,
+      quiz: quiz
+    };
+  }
+
+  async function analizzaAppunti(file, pulsanteOrigine) {
+    if (!file) {
+      avvisa("Scegli prima un PDF o una foto dei tuoi appunti.");
+      return;
+    }
+    const ePdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const eImmagine = file.type.startsWith("image/");
+    if (!ePdf && !eImmagine) {
+      avvisa("Puoi caricare solo un PDF o una foto (JPG/PNG).");
+      return;
+    }
+    if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) {
+      richiediPassword();
+      return;
+    }
+    const area = $("areaUpload");
+    const stato = $("statoUpload");
+    const originale = pulsanteOrigine ? pulsanteOrigine.textContent : "";
+    if (pulsanteOrigine) {
+      pulsanteOrigine.disabled = true;
+      pulsanteOrigine.textContent = "Analisi in corso...";
+    }
+    if (area) area.replaceChildren(elM("p", ePdf ? "Leggo il PDF e preparo sintesi, flashcard e quiz..." : "Leggo la foto e preparo sintesi, flashcard e quiz..."));
+    if (stato) stato.textContent = "ANALISI APPUNTI...";
+    try {
+      let testo = "";
+      let immagine = "";
+      if (ePdf) {
+        const dati = new FormData();
+        dati.append("file", file);
+        const res = await fetch("/estrai-pdf", {
+          method: "POST",
+          headers: { "X-App-Password": leggi(CHIAVI.password, "") },
+          body: dati
+        });
+        if (res.status === 401) {
+          accessoScaduto();
+          return;
+        }
+        if (!res.ok) throw new Error(await leggiErroreHttp(res, "Lettura del PDF fallita (" + res.status + ")."));
+        const json = await res.json();
+        testo = String(json.testo || "").trim();
+        if (!testo) throw new Error("Nel PDF non c'è testo estraibile. Se è una scansione, caricala come foto pagina per pagina.");
+      } else {
+        const foto = await ridimensiona(file);
+        immagine = foto.dati;
+      }
+
+      const res = await fetch("/api/appunti/analizza", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-App-Password": leggi(CHIAVI.password, "") },
+        body: JSON.stringify({
+          password: leggi(CHIAVI.password, ""),
+          testo: testo.slice(0, 12000),
+          immagine: immagine,
+          nome_file: file.name || (ePdf ? "appunti.pdf" : "foto-appunti.jpg"),
+          modello: $("modello") ? $("modello").value : "openai/gpt-oss-20b"
+        })
+      });
+      if (res.status === 401) {
+        accessoScaduto();
+        return;
+      }
+      if (!res.ok) throw new Error(await leggiErroreHttp(res, "Analisi non riuscita (" + res.status + ")."));
+      const json = await res.json();
+      const appunti = normalizzaAppunti(json.appunti || json);
+      materialeStudioCorrente = testo || "";
+      mostraAppuntiAnalizzati(appunti, file.name, testo, immagine);
+    } catch (e) {
+      const msg = e instanceof TypeError ? "Connessione non riuscita durante l'analisi." : e.message;
+      if (area) area.replaceChildren(elM("p", "Non sono riuscito a completare l'analisi: " + msg));
+      avvisa(msg);
+    } finally {
+      if (pulsanteOrigine) {
+        pulsanteOrigine.disabled = false;
+        pulsanteOrigine.textContent = originale;
+      }
+      if (stato) stato.textContent = "ONLINE";
+    }
+  }
+
+  function mostraAppuntiAnalizzati(appunti, nomeFile, testoOriginale, immagineB64) {
+    const area = $("areaUpload");
+    if (!area) return;
+    const contenitore = document.createElement("div");
+    contenitore.className = "maggiordomo-riga";
+    const titolo = elM("h3", appunti.titolo);
+    const meta = elM("p", "📄 " + (nomeFile || "appunti") + " · Materia: " + appunti.materia + (appunti.argomento ? " · Argomento: " + appunti.argomento : ""));
+    contenitore.append(titolo, meta);
+
+    const sintesiBox = document.createElement("div");
+    sintesiBox.className = "sintesi-markdown";
+    sintesiBox.innerHTML = appunti.sintesi ? markdown(appunti.sintesi) : "";
+    if (!appunti.sintesi) sintesiBox.appendChild(elM("p", "Sintesi non disponibile per questo documento."));
+    contenitore.append(elM("h4", "Sintesi"), sintesiBox);
+
+    const chiave = campoAppunti(appunti, ["paroleChiave", "parole_chiave", "keywords", "key_points"]);
+    const parole = Array.isArray(chiave) ? chiave : (typeof chiave === "string" ? chiave.split(/[;,]/).map((x) => x.trim()).filter(Boolean) : []);
+    if (parole.length) contenitore.append(elM("p", "Parole chiave: " + parole.map((x) => String(x)).join(", ")));
+
+    contenitore.append(
+      pulsante("🔁 Salva le flashcard nel ripasso", () => {
+        salvaCarteDaStudio(appunti.flashcards, appunti.materia);
+        avvisa(appunti.flashcards.length + " flashcard salvate nel ripasso.");
+      }, "opzione"),
+      pulsante("📝 Salva la sintesi negli appunti", () => {
+        const attuale = leggi(CHIAVI.appunti, "");
+        const blocco = "\n\n--- " + appunti.titolo + " (" + appunti.materia + ") ---\n" + appunti.sintesi;
+        if (scrivi(CHIAVI.appunti, (attuale + blocco).slice(-12000))) {
+          scrivi(CHIAVI.appuntiOra, String(Date.now()));
+          programmaSincronia();
+          avvisa("Sintesi aggiunta ai tuoi appunti.");
+        }
+      }, "opzione")
+    );
+
+    if (appunti.quiz.length) {
+      contenitore.appendChild(pulsante("▶ Fai il quiz (" + appunti.quiz.length + " domande)", () => {
+        $("schermoUpload").hidden = true;
+        $("schermoStudio").hidden = false;
+        $("areaStudio").replaceChildren();
+        mostraQuiz(appunti.quiz);
+      }, "opzione attivo"));
+    } else {
+      contenitore.appendChild(elM("p", "Quiz non generato per questo documento: riprova con un documento più lungo o una foto più nitida."));
+    }
+
+    if (testoOriginale) {
+      contenitore.appendChild(elM("details", null));
+      const det = contenitore.lastElementChild;
+      det.append(elM("summary", "Testo estratto dal documento"));
+      const pre = document.createElement("pre");
+      pre.textContent = testoOriginale.slice(0, 4000);
+      det.appendChild(pre);
+    }
+    if (immagineB64) {
+      const img = document.createElement("img");
+      img.src = immagineB64;
+      img.alt = "Foto degli appunti caricata";
+      img.className = "foto-appunti";
+      contenitore.appendChild(img);
+    }
+
+    area.replaceChildren(contenitore);
+    contenitore.scrollIntoView({ block: "start" });
+  }
+
+  const collegaUpload = (id, fn) => {
+    const el = $(id);
+    if (el) el.addEventListener("click", fn);
+  };
+  collegaUpload("apriUpload", () => { $("schermoUpload").hidden = false; });
+  collegaUpload("chiudiUpload", () => { $("schermoUpload").hidden = true; });
+  collegaUpload("scegliFotoUpload", () => { const f = $("fotoUpload"); if (f) f.click(); });
+  collegaUpload("scegliPdfUpload", () => { const f = $("pdfUpload"); if (f) f.click(); });
+  const inputFoto = $("fotoUpload");
+  if (inputFoto) inputFoto.addEventListener("change", () => {
+    const file = inputFoto.files && inputFoto.files[0];
+    if (file) analizzaAppunti(file, $("scegliFotoUpload"));
+    inputFoto.value = "";
+  });
+  const inputPdf = $("pdfUpload");
+  if (inputPdf) inputPdf.addEventListener("change", () => {
+    const file = inputPdf.files && inputPdf.files[0];
+    if (file) analizzaAppunti(file, $("scegliPdfUpload"));
+    inputPdf.value = "";
+  });
+
+
 });
 
 if ("serviceWorker" in navigator) {
