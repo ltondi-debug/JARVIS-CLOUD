@@ -612,6 +612,125 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
         return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
 
 
+# --- Guide rapide fisse (motori + informatica) ---
+# Risposte gia pronte, senza chiamare il modello: non consumano quota gratuita.
+# Solo controlli semplici e sicuri; per lavori su parti pericolose si rimanda
+# a un meccanico o a un tecnico.
+
+def _normalizza_domanda(testo):
+    testo = (testo or "").lower()
+    testo = testo.replace("’", "'")
+    return re.sub(r"\s+", " ", testo).strip()
+
+
+GUIDA_MOTO_NON_PARTE = (
+    "Certo, signore. Procediamo con ordine, dal piu semplice al piu complicato.\n\n"
+    "1. **Sicurezza prima di tutto**: moto in folle o con cavalletto laterale sollevato, "
+    "motore freddo, lontano da fiamme. Se senti odore forte di benzina, fermati e chiama un adulto o un meccanico.\n"
+    "2. **Chiave e interruttori**: chiave girata, pulsante rosso di spegnimento su ON, "
+    "se c'e il sensore del cavalletto, sollevalo del tutto.\n"
+    "3. **Benzina**: c'e benzina nel serbatoio? Agita delicatamente la moto e guarda l'indicatore; "
+    "se sei a riserva da tempo, il problema potrebbe essere li.\n"
+    "4. **Batteria**: premi il clacson e accendi le luci. Se sono deboli o assenti, "
+    "la batteria e scarica: ricaricala o fai usare dei cavi da un adulto esperto.\n"
+    "5. **Motorino di avviamento**: se premi il pulsante e senti solo un *click*, "
+    "di solito e la batteria; se non senti nulla, controlla i fusibili.\n"
+    "6. **Fusibili**: nella scatoletta sotto la sella ce n'e quasi sempre uno di riserva: "
+    "se un fusibile e bruciato (filo interrotto), sostituiscilo con uno uguale per amperaggio.\n"
+    "7. **Candela** (solo se hai esperienza e attrezzi giusti): scollega la pipetta, "
+    "svita la candela con la chiave apposita e guarda se e bagnata o nera di fuliggine. "
+    "Se e sporca, puliscila o cambiala con una uguale.\n\n"
+    "Se dopo questi controlli la moto non parte ancora, meglio portarla da un meccanico: "
+    "potrebbe essere la pompa della benzina, l'iniezione o un problema elettrico piu serio.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
+GUIDA_MOTO_BATTERIA = (
+    "Volentieri, signore. La batteria scarica e la causa piu comune.\n\n"
+    "1. **Segnali**: luci e clacson deboli, oppure premi l'avviamento e senti solo un *click*.\n"
+    "2. **Controllo**: guarda i morsetti: se sono coperti di polvere biancastra o verdastra, "
+    "puliscili con uno spazzolino asciutto (a motore spento).\n"
+    "3. **Ricarica**: usa un caricabatterie adatto, con l'aiuto di un adulto, "
+    "in un posto ventilato e lontano da fiamme.\n"
+    "4. **Avviamento con cavi**: solo con un adulto esperto e un'altra batteria da 12V; "
+    "mai invertire positivo e negativo.\n"
+    "5. **Se si scarica spesso**: potrebbe essere vecchia o il regolatore di carica non funziona: "
+    "portala da un elettrauto.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
+GUIDA_PC_SCHERMO_BLU = (
+    "Certamente, signore. Procediamo con calma e in ordine.\n\n"
+    "1. **Annota il codice**: se compare un nome tipo `CRITICAL_PROCESS_DIED` o `MEMORY_MANAGEMENT`, "
+    "scrividelo: aiuta a capire la causa.\n"
+    "2. **Riavvia una volta**: se non ricapita, spesso era un problema momentaneo.\n"
+    "3. **Scollega le periferiche nuove**: chiavette USB, hard disk esterni, stampanti collegate da poco.\n"
+    "4. **Aggiornamenti**: entra in Impostazioni > Windows Update e installa gli aggiornamenti in attesa, "
+    "poi riavvia.\n"
+    "5. **Driver**: se il problema e iniziato dopo un nuovo programma o driver, "
+    "disinstallalo da Impostazioni > App.\n"
+    "6. **Controllo memoria e disco**: usa `mdsched` per la RAM e il controllo errori del disco "
+    "da Esplora file (tasto destro sul disco > Proprieta > Strumenti).\n"
+    "7. **Se ricapita spesso**: fai una scansione antivirus completa e, se non si risolve, "
+    "chiedi aiuto a un tecnico portando con te il codice annotato al punto 1.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
+GUIDA_PC_PROGRAMMA_NON_SI_APRE = (
+    "Subito, signore. Proviamo in ordine.\n\n"
+    "1. **Riavvia il PC**: chiudi tutto e riavvia; poi riprova ad aprire il programma.\n"
+    "2. **Controlla se e gia aperto**: guarda la barra delle applicazioni in basso; "
+    "a volte il programma e aperto ma nascosto dietro altre finestre.\n"
+    "3. **Avvia come amministratore**: tasto destro sull'icona > Esegui come amministratore.\n"
+    "4. **Compatibilita**: tasto destro > Proprieta > Compatibilita: prova "
+    "\"Esegui questo programma in modalita compatibilita\" con una versione precedente di Windows.\n"
+    "5. **Aggiorna o reinstalla**: installa gli aggiornamenti del programma; "
+    "se non si risolve, disinstallalo e reinstallalo dalla fonte ufficiale.\n"
+    "6. **Antivirus troppo zelante**: controlla nella quarantena dell'antivirus "
+    "se il programma e stato bloccato per errore.\n\n"
+    "Se il programma si chiude subito con un messaggio di errore, annota il testo esatto: "
+    "con quello si capisce molto di piu.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
+GUIDA_PC_LENTO = (
+    "Certo, signore. Un PC lento si cura un passo alla volta.\n\n"
+    "1. **Riavvia**: il riavvio libera memoria e chiude processi bloccati.\n"
+    "2. **Programmi all'avvio**: Gestione attivita (Ctrl+Shift+Esc) > scheda Avvio: "
+    "disabilita i programmi che non servono subito.\n"
+    "3. **Spazio su disco**: se il disco e quasi pieno, libera spazio eliminando file inutili "
+    "e svuotando il Cestino.\n"
+    "4. **Schede del browser**: chiudi le schede che non usi; molte schede aperte rendono tutto lento.\n"
+    "5. **Antivirus**: fai una scansione completa; i virus rallentano molto il PC.\n"
+    "6. **Temperatura**: se le ventole girano fortissimo sempre, le prese d'aria potrebbero "
+    "essere piene di polvere: fai pulire il PC da un adulto o un tecnico.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
+_RISPOSTE_RAPIDE = [
+    (("schermo blu", "bsod", "schermata blu"), GUIDA_PC_SCHERMO_BLU),
+    (("non si apre", "non si avvia", "si chiude subito", "non parte il programma"), GUIDA_PC_PROGRAMMA_NON_SI_APRE),
+    (("pc lento", "computer lento", "va lento"), GUIDA_PC_LENTO),
+    (("non parte", "non si avvia la moto", "moto non parte"), GUIDA_MOTO_NON_PARTE),
+    (("batteria scarica", "batteria moto", "batteria della moto"), GUIDA_MOTO_BATTERIA),
+]
+
+
+def _risposta_rapida(testo):
+    """Cerca una guida fissa per le domande piu comuni; None se non c'e corrispondenza."""
+    domanda = _normalizza_domanda(testo)
+    if len(domanda) < 8:
+        return None
+    if any(parola in domanda for parola in ("moto", "motocicletta")):
+        if "batteria" in domanda:
+            return GUIDA_MOTO_BATTERIA
+        return GUIDA_MOTO_NON_PARTE
+    for parole_chiave, guida in _RISPOSTE_RAPIDE:
+        if any(parola in domanda for parola in parole_chiave):
+            return guida
+    return None
+
+
 def flusso_completo(modello, messaggi):
     """Streaming della risposta; se viene tagliata per lunghezza, continua una volta."""
     messaggi = list(messaggi)
@@ -748,6 +867,17 @@ def chat():
 
     if studio:
         return genera_studio(modello, testo_pdf, storico_browser)
+
+    # Guide rapide fisse: rispondono senza chiamare il modello (quota salva).
+    if not immagine_b64 and not testo_pdf and not modalita_tutor:
+        ultimo_utente = ""
+        for msg in reversed(storico_browser):
+            if msg.get("role") == "user":
+                ultimo_utente = str(msg.get("content") or "")
+                break
+        guida = _risposta_rapida(ultimo_utente)
+        if guida:
+            return Response(guida, mimetype="text/plain")
 
     istruzioni = (
         "Sei J.A.R.V.I.S., l'assistente IA personale creato da uno studente del primo anno "
