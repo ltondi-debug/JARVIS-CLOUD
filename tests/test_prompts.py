@@ -53,6 +53,38 @@ class PromptTest(unittest.TestCase):
                 if livello == 'medie':
                     self.assertNotIn('LIVELLO SUPERIORI', system)
 
+    def test_istruzioni_speciali_per_domanda(self):
+        casi = [
+            ("Mi è comparso un errore 0x0000007B, cosa significa?",
+             ('TRADUTTORE ERRORI PC', 'UNO ALLA VOLTA')),
+            ("Aiutami con un esercizio in Python: somma due numeri",
+             ('AIUTO CODICE', 'riga per riga')),
+            ("Fammi un piano di studio per la verifica di storia del 10/01/2027",
+             ('PIANO STUDIO PER UNA VERIFICA', 'giorno per giorno')),
+        ]
+        for domanda, attesi in casi:
+            with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+                res = self.client.post('/chat', json={
+                    'cronologia': [{'role': 'user', 'content': domanda}],
+                    'modello': 'openai/gpt-oss-20b', 'appunti': '', 'livello': 'superiori'
+                })
+                self.assertEqual(res.status_code, 200)
+                system = crea.call_args.kwargs['messages'][0]['content']
+                for elemento in attesi:
+                    self.assertIn(elemento, system)
+
+    def test_domanda_generica_non_ha_istruzione_speciale(self):
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Che cosa è un buco nero?'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': ''
+            })
+            self.assertEqual(res.status_code, 200)
+            system = crea.call_args.kwargs['messages'][0]['content']
+            self.assertNotIn('TRADUTTORE ERRORI PC', system)
+            self.assertNotIn('AIUTO CODICE', system)
+            self.assertNotIn('PIANO STUDIO PER UNA VERIFICA', system)
+
     def test_studio_usa_documento_fornito(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:
             res = self.client.post('/chat', json={

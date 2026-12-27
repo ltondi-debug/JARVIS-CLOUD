@@ -541,7 +541,7 @@ def api_state():
         attuale = _carica_stato_utente(uid)
         if isinstance(dati.get("profile"), dict):
             attuale["profile"] = dati["profile"]
-        for chiave, limite in (("notes", 200), ("history", 100), ("memories", 200), ("reminders", 200), ("cards", 500)):
+        for chiave, limite in (("notes", 200), ("history", 100), ("memories", 200), ("reminders", 200), ("cards", 500), ("moto", 500)):
             if isinstance(dati.get(chiave), list):
                 attuale[chiave] = dati[chiave][-limite:]
         if isinstance(dati.get("city"), str):
@@ -607,6 +607,72 @@ def _istruzione_livello(livello):
     """Restituisce l'istruzione sul livello scolastico; predefinito: superiori."""
     chiave = str(livello or "").strip().lower()
     return LIVELLI_SCOPO.get(chiave, LIVELLI_SCOPO["superiori"])
+
+
+# Istruzioni speciali per le funzioni 2, 3 e 4 (aggiunte solo quando servono,
+# in base alle parole della domanda: non allungano le risposte generiche).
+ISTRUZIONE_TRADUTTORE_ERRORI = (
+    "TRADUTTORE ERRORI PC: se l'utente incolla un messaggio di errore, un codice "
+    "(ad esempio uno stop code di schermo blu, un codice 0x..., un errore di un programma) "
+    "o descrive un problema del computer, fai cosi:\n"
+    "1. Prima traduci in italiano semplice/adatto al livello scelto che cosa significa, "
+    "senza inventare cause certe: distingui cio che il messaggio dice davvero dalle ipotesi.\n"
+    "2. Poi dai passaggi ordinati e sicuri da provare UNO ALLA VOLTA, dal piu semplice al piu "
+    "risolutivo, dicendo dopo quale passaggio fermarsi e ricontrollare. Non proporre modifiche "
+    "pericolose (niente comandi distruttivi, niente modifiche al registro o al BIOS senza "
+    "avvertire del rischio); per formattazione, smontaggio o dubbi su dati importanti rimanda a un adulto/tecnico.\n"
+    "3. Chiedi alla fine quale passaggio ha funzionato o che cosa si vede ora, cosi si procede un passo alla volta.\n"
+    "Se l'errore e gia coperto da una guida rapida, il sito la mostra senza consumare quota: "
+    "in quel caso non serve ripeterla qui.\n"
+)
+
+ISTRUZIONE_AIUTO_CODICE = (
+    "AIUTO CODICE (Python/HTML e informatica da superiori): quando l'utente porta un esercizio, "
+    "un programma o un pezzo di codice Python o HTML, aiuta a capire, non solo a copiare:\n"
+    "- prima spiega a parole che cosa deve fare il programma e quale concetto della materia viene usato;\n"
+    "- poi mostra la soluzione in un blocco di codice corretto e completo;\n"
+    "- spiega riga per riga o blocco per blocco (variabili, input/output, cicli, condizioni, funzioni; "
+    "per HTML: struttura, tag principali, attributi e come si collega al CSS);\n"
+    "- collega teoria e pratica: perche quella istruzione, che cosa succede se la cambi, quali sono gli errori comuni;\n"
+    "- chiudi con una mini-verifica: una piccola modifica da provare da solo o una domanda per controllare di aver capito.\n"
+    "Rispetta il livello scelto (superiori/medie) nel linguaggio. Se manca una parte dell'esercizio, dilla e chiedila invece di inventarla.\n"
+)
+
+ISTRUZIONE_PIANO_STUDIO = (
+    "PIANO STUDIO PER UNA VERIFICA: se l'utente dice materia/argomento e data della verifica (o un "
+    "giorno della settimana), crea un piano giorno per giorno da oggi fino alla verifica:\n"
+    "- dividi l'argomento in blocchi piccoli e verificabili (capire, schematizzare, esercizi, ripasso);\n"
+    "- assegna a ogni giorno un compito concreto e breve, con piu ripasso/spaziato vicino alla data e un riepilogo finale il giorno prima;\n"
+    "- integra flashcard e ripasso a ripetizione scaglionata e interrogazione (anche a voce) come metodo, "
+    "senza fingere di aver creato flashcard o promemoria che non sono stati davvero salvati dal sito;\n"
+    "- se nel contesto ci sono gia promemoria/ricordi per quella verifica, usali e non duplicarli;\n"
+    "- chiudi chiedendo se vuole che il sito salvi i promemoria giornalieri: solo il sito puo salvarli davvero.\n"
+    "Se la data manca o e nel passato, chiedila prima di fare il piano.\n"
+)
+
+
+def _istruzione_speciale(testo):
+    """Sceglie l'istruzione speciale in base alla domanda dell'utente (o nessuna)."""
+    domanda = _normalizza_domanda(testo or "")
+    if len(domanda) < 8:
+        return ""
+    if any(p in domanda for p in (
+        "piano di studio", "piano studio", "prepararmi alla verifica", "prepararmi per la verifica",
+        "organizza lo studio", "piano per la verifica", "piano per l'interrogazione",
+        "come studio per", "programma di studio",
+    )):
+        return ISTRUZIONE_PIANO_STUDIO
+    if any(p in domanda for p in (
+        "errore", "schermo blu", "bsod", "stop code", "0x0000", "codice di errore",
+        "messaggio di errore", "il pc si spegne", "il computer si riavvia",
+    )):
+        return ISTRUZIONE_TRADUTTORE_ERRORI
+    if any(p in domanda for p in (
+        "python", "html", "codice", "programma in", "esercizio di informatica",
+        "funzione in", "script", "pagina web",
+    )):
+        return ISTRUZIONE_AIUTO_CODICE
+    return ""
 
 
 def limita_storico(messaggi):
@@ -933,6 +999,15 @@ def chat():
         "CREAZIONE PDF: Se l'utente ti chiede esplicitamente di creare o generare un PDF, racchiudi il contenuto del documento tra "
         "[CREA_PDF:Titolo_Documento] e [/CREA_PDF]. Fuori dai tag scrivi solo una breve conferma."
     )
+    # Funzioni speciali 2-4: aggiunta solo per le domande pertinenti.
+    _ultima_domanda = ""
+    for _msg in reversed(storico_browser):
+        if _msg.get("role") == "user":
+            _ultima_domanda = str(_msg.get("content") or "")
+            break
+    _speciale = _istruzione_speciale(_ultima_domanda)
+    if _speciale:
+        istruzioni += "\n" + _speciale
     if system_custom:
         istruzioni += f"\n\nPreferenza aggiuntiva utente: {system_custom[:800]}"
 

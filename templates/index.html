@@ -917,6 +917,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       <button type="button" class="sidebar-item" id="apriUpload">📎 Carica appunti</button>
       <button type="button" class="sidebar-item" id="apriRipasso">🔁 Ripasso</button>
       <button type="button" class="sidebar-item" id="apriMemoria">🧠 Cosa ricordo di te</button>
+      <button type="button" class="sidebar-item" id="apriDiarioMoto">🏍️ Diario moto</button>
     </div>
 
     <div class="sidebar-spacer"></div>
@@ -1389,6 +1390,41 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
     <h3>🔁 Flashcard di ripasso</h3>
     <p id="conteggioCarte"></p>
     <div id="listaCarte"></div>
+  </div>
+</div>
+
+<div class="schermo" id="schermoDiarioMoto" role="dialog" aria-modal="true" aria-labelledby="titoloDiarioMoto" hidden>
+  <div class="testata">
+    <h2 id="titoloDiarioMoto">// DIARIO MOTO</h2>
+    <button type="button" id="chiudiDiarioMoto">Chiudi</button>
+  </div>
+  <div class="posta-corpo">
+    <p>Qui registri km, benzina, tagliando, revisione, lavori e spese. Puoi anche scriverlo in chat, per esempio: «ho fatto benzina 20 euro, 12 litri, km 4500» oppure «tagliando a 5000 km il 10/01/2027, 80 euro». JARVIS ti ricorda le scadenze nel briefing e calcola quanto hai speso. Da ospite i dati restano in questo browser; con il tuo account salvato entrano nella tua area privata, separata dagli altri utenti.</p>
+    <form id="formVoceMoto">
+      <label>Tipo
+        <select id="voceMotoTipo">
+          <option value="benzina">Benzina</option>
+          <option value="tagliando">Tagliando</option>
+          <option value="revisione">Revisione</option>
+          <option value="lavoro">Lavoro fatto</option>
+          <option value="spesa">Spesa</option>
+          <option value="km">Km percorsi</option>
+          <option value="altro">Altro</option>
+        </select>
+      </label>
+      <label>Data <input id="voceMotoData" type="date" aria-label="Data voce diario"></label>
+      <label>Km totali <input id="voceMotoKm" type="number" min="0" step="1" inputmode="numeric" placeholder="Es. 4500" aria-label="Km totali"></label>
+      <label>Litri (per la benzina) <input id="voceMotoLitri" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Es. 12" aria-label="Litri"></label>
+      <label>Spesa in euro <input id="voceMotoSpesa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Es. 20" aria-label="Spesa in euro"></label>
+      <label>Nota <input id="voceMotoNota" type="text" maxlength="160" placeholder="Es. benzina al distributore, cambio olio..." autocomplete="off" aria-label="Nota"></label>
+      <label>Prossima scadenza (data) <input id="voceMotoScadenza" type="date" aria-label="Prossima scadenza"></label>
+      <label>Prossima scadenza a km <input id="voceMotoScadenzaKm" type="number" min="0" step="1" inputmode="numeric" placeholder="Es. 6000" aria-label="Prossima scadenza a km"></label>
+      <button type="submit" class="attivo">Salva nel diario</button>
+    </form>
+    <h3>📊 Totali e scadenze</h3>
+    <div id="riepilogoDiarioMoto" aria-live="polite"></div>
+    <h3>🧾 Voci del diario</h3>
+    <div id="listaDiarioMoto"></div>
   </div>
 </div>
 
@@ -2962,7 +2998,7 @@ document.addEventListener("DOMContentLoaded", () => {
     schermoStudio: "chiudiStudio", schermoChat: "chiudiChat", modaleAppunti: "chiudiAppunti",
     modaleProfilo: "chiudiProfilo", modaleAccount: "chiudiAccount", schermoPosta: "chiudiPosta",
     modaleBozza: "chiudiBozza", modaleNuova: "chiudiNuova", schermoAccesso: null, modalePassword: null,
-    schermoBriefing: "chiudiBriefing", schermoRipasso: "chiudiRipasso", schermoMemoria: "chiudiMemoria", schermoUpload: "chiudiUpload"
+    schermoBriefing: "chiudiBriefing", schermoRipasso: "chiudiRipasso", schermoMemoria: "chiudiMemoria", schermoDiarioMoto: "chiudiDiarioMoto", schermoUpload: "chiudiUpload"
   };
   const pila = [];
   const ritorni = new Map();
@@ -4152,10 +4188,12 @@ document.addEventListener("DOMContentLoaded", () => {
         memorie: Array.isArray(d.memorie) ? d.memorie.filter((m) => m && m.testo) : [],
         promemoria: Array.isArray(d.promemoria) ? d.promemoria.filter((p) => p && p.testo && p.scadenza) : [],
         carte: Array.isArray(d.carte) ? d.carte.filter((c) => c && c.fronte && c.retro) : [],
+        moto: Array.isArray(d.moto) ? d.moto.filter((v) => v && v.tipo) : [],
+        piani: Array.isArray(d.piani) ? d.piani.filter((p) => p && p.materia) : [],
         citta: typeof d.citta === "string" ? d.citta : ""
       };
     } catch (e) {
-      return { memorie: [], promemoria: [], carte: [], citta: "" };
+      return { memorie: [], promemoria: [], carte: [], moto: [], piani: [], citta: "" };
     }
   }
 
@@ -4165,6 +4203,8 @@ document.addEventListener("DOMContentLoaded", () => {
       memorie: (dati.memorie || []).slice(-200),
       promemoria: (dati.promemoria || []).slice(-200),
       carte: (dati.carte || []).slice(-500),
+      moto: (dati.moto || []).slice(-500),
+      piani: (dati.piani || []).slice(-50),
       citta: String(dati.citta || "").slice(0, 80)
     };
     if (scrivi(CHIAVI.maggiordomo, JSON.stringify(puliti))) {
@@ -4183,7 +4223,7 @@ document.addEventListener("DOMContentLoaded", () => {
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token,
               "X-App-Password": leggi(CHIAVI.password, "") },
             body: JSON.stringify({ memories: puliti.memorie, reminders: puliti.promemoria,
-              cards: puliti.carte, city: puliti.citta })
+              cards: puliti.carte, moto: puliti.moto, city: puliti.citta })
           });
         } catch (e) { /* Il dato rimane nel browser; Firestore gestisce la sincronizzazione. */ }
       }, 800);
@@ -4275,6 +4315,22 @@ document.addEventListener("DOMContentLoaded", () => {
   function gestisciComandoMaggiordomo(testo) {
     const t = String(testo || "").trim();
     const low = normalizza(t);
+    // --- Diario moto in chat (punto 1): registrazione rapida senza modello ---
+    const motoInfo = parseVoceMoto(t);
+    if (motoInfo) {
+      aggiornaMaggiordomo((d) => { d.moto.push(motoInfo); });
+      return { risposta: descriviVoceMoto(motoInfo, leggiMaggiordomo()) };
+    }
+    if (/^(diario moto|apri (il )?diario|mostra (il )?diario|quanto ho speso (per la moto|in moto)|riepilogo moto|scadenze moto)\b/.test(low)) {
+      const d = leggiMaggiordomo();
+      return { risposta: riepilogoMotoTesto(d), apri: "schermoDiarioMoto" };
+    }
+    // --- Piano studio in chat (punto 4): salva promemoria giornalieri reali ---
+    const piano = parsePianoStudio(t);
+    if (piano) {
+      const esito = salvaPianoStudio(piano);
+      return { risposta: esito.testo };
+    }
     if (/^(briefing|dammi il briefing|briefing del mattino|fammi il briefing)\b/.test(low)) {
       return { risposta: "Certamente, signore. Ecco il suo briefing del mattino.", apri: "schermoBriefing" };
     }
@@ -4349,6 +4405,198 @@ document.addEventListener("DOMContentLoaded", () => {
         try { new Notification("J.A.R.V.I.S. — Promemoria", { body: p.testo }); } catch (e) {}
       }
     }
+  }
+
+  // === Diario moto (punto 1) ===
+  function numeroDaTesto(re) {
+    const m = String(re || "").replace(",", ".").match(/\d+(?:\.\d+)?/);
+    return m ? Number(m[0]) : null;
+  }
+  function parseVoceMoto(testo) {
+    const t = String(testo || "").trim();
+    const low = normalizza(t);
+    if (!/\b(moto|motocicletta|benzina|tagliando|revisione|carburante)\b/.test(low) &&
+        !/(ho fatto benzina|ho speso|ho pagato).*(moto|tagliando|revisione|gomme|catena|olio)/.test(low)) {
+      return null;
+    }
+    let tipo = "altro";
+    if (/\b(benzina|carburante)\b/.test(low)) tipo = "benzina";
+    else if (/\btagliando\b/.test(low)) tipo = "tagliando";
+    else if (/\brevisione\b/.test(low)) tipo = "revisione";
+    else if (/\b(km|chilometri)\b/.test(low) && /(fatto|percorsi|sono a|ora|adesso)/.test(low)) tipo = "km";
+    else if (/\b(lavoro|lavori|riparazione|cambio|montato|sostituito)\b/.test(low)) tipo = "lavoro";
+    else if (/\b(speso|pagato|spesa|costo)\b/.test(low)) tipo = "spesa";
+    let km = null;
+    let mKm = low.match(/(\d[\d\s.]*)\s*(?:km|chilometri)/);
+    if (mKm) km = numeroDaTesto(mKm[1].replace(/\s/g, "").replace(/\.(\d{3})\b/g, "$1"));
+    let litri = null;
+    let mL = low.match(/(\d+(?:[.,]\d+)?)\s*(?:litri|l)\b/);
+    if (mL) litri = numeroDaTesto(mL[1]);
+    let spesa = null;
+    let mE = t.match(/(\d+(?:[.,]\d+)?)\s*(?:€|euro)/i) || low.match(/(\d+(?:[.,]\d+)?)\s*euro/);
+    if (mE) spesa = numeroDaTesto(mE[1]);
+    if (spesa === null && tipo === "benzina") {
+      let mS = low.match(/(?:benzina|carburante)\s*(?:per|di)?\s*(\d+(?:[.,]\d+)?)/);
+      if (mS) spesa = numeroDaTesto(mS[1]);
+    }
+    const dataISO = estraiDataRicordo(t);
+    let scadenza = "";
+    let scadenzaKm = null;
+    let mScad = low.match(/(?:scadenza|prossimo tagliando|prossima revisione)[^0-9]*(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)/);
+    if (mScad) scadenza = estraiDataRicordo("il " + mScad[1]);
+    let mScadKm = low.match(/(?:a|tra)\s*(\d[\d\s.]*)\s*(?:km|chilometri)/);
+    if (mScadKm && /(tagliando|revisione|scadenza)/.test(low)) {
+      scadenzaKm = numeroDaTesto(mScadKm[1].replace(/\s/g, "").replace(/\.(\d{3})\b/g, "$1"));
+    }
+    // Serve almeno un dato concreto (km, litri, spesa o scadenza), altrimenti non e una registrazione.
+    if (km === null && litri === null && spesa === null && !scadenza && scadenzaKm === null) return null;
+    let nota = t.replace(/\s+/g, " ").slice(0, 160);
+    return {
+      id: nuovoId(), tipo: tipo, data: dataISO || aISO(new Date()),
+      km: km, litri: litri, spesa: spesa,
+      nota: nota, scadenza: scadenza || "", scadenzaKm: scadenzaKm,
+      creatoAt: Date.now()
+    };
+  }
+  function totaliMoto(dati) {
+    const voci = (dati && dati.moto) || [];
+    let spesaTotale = 0;
+    let benzinaLitri = 0;
+    let benzinaSpesa = 0;
+    let kmMax = 0;
+    voci.forEach((v) => {
+      if (Number(v.spesa) > 0) spesaTotale += Number(v.spesa);
+      if (v.tipo === "benzina") {
+        if (Number(v.litri) > 0) benzinaLitri += Number(v.litri);
+        if (Number(v.spesa) > 0) benzinaSpesa += Number(v.spesa);
+      }
+      if (Number(v.km) > kmMax) kmMax = Number(v.km);
+    });
+    const scadenze = voci.filter((v) => v.scadenza || Number(v.scadenzaKm) > 0)
+      .map((v) => ({ tipo: v.tipo, scadenza: v.scadenza || "", scadenzaKm: Number(v.scadenzaKm) || null, nota: v.nota || "" }))
+      .sort((a, b) => (a.scadenza || "9999").localeCompare(b.scadenza || "9999"));
+    return { voci: voci.length, spesaTotale: spesaTotale, benzinaLitri: benzinaLitri, benzinaSpesa: benzinaSpesa, kmMax: kmMax, scadenze: scadenze };
+  }
+  function fmtEuro(n) {
+    return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  }
+  function riepilogoMotoTesto(dati) {
+    const t = totaliMoto(dati || leggiMaggiordomo());
+    if (!t.voci) return "Il diario moto è ancora vuoto, signore. Mi scriva per esempio: «ho fatto benzina 20 euro, 12 litri, km 4500» e lo segno subito.";
+    let s = "Diario moto: " + t.voci + (t.voci === 1 ? " voce" : " voci") +
+      ", spesa totale registrata " + fmtEuro(t.spesaTotale) +
+      (t.benzinaLitri ? ", benzina " + t.benzinaLitri + " litri per " + fmtEuro(t.benzinaSpesa) : "") +
+      (t.kmMax ? ", ultimo km noto " + t.kmMax : "") + ".";
+    if (t.scadenze.length) {
+      s += " Scadenze registrate: " + t.scadenze.map((x) =>
+        x.tipo + (x.scadenza ? " il " + x.scadenza : "") + (x.scadenzaKm ? " a " + x.scadenzaKm + " km" : "")
+      ).join("; ") + ".";
+    }
+    return s;
+  }
+  function descriviVoceMoto(voce, dati) {
+    let s = "Segnato nel diario moto, signore: " + voce.tipo;
+    if (voce.km !== null && voce.km !== undefined) s += ", km " + voce.km;
+    if (voce.litri !== null && voce.litri !== undefined) s += ", " + voce.litri + " litri";
+    if (voce.spesa !== null && voce.spesa !== undefined) s += ", " + fmtEuro(voce.spesa);
+    s += " (data " + voce.data + ").";
+    const t = totaliMoto(dati);
+    s += " Totale speso finora nel diario: " + fmtEuro(t.spesaTotale) + ".";
+    if (voce.scadenza || voce.scadenzaKm) {
+      s += " Scadenza registrata" + (voce.scadenza ? " il " + voce.scadenza : "") + (voce.scadenzaKm ? " a " + voce.scadenzaKm + " km" : "") + ": la vedrà nel briefing.";
+    }
+    return s;
+  }
+  function renderDiarioMoto() {
+    const dati = leggiMaggiordomo();
+    const boxR = $("riepilogoDiarioMoto");
+    const box = $("listaDiarioMoto");
+    if (!boxR || !box) return;
+    boxR.replaceChildren(elM("p", riepilogoMotoTesto(dati)));
+    box.replaceChildren();
+    if (!dati.moto.length) {
+      box.appendChild(elM("p", "Nessuna voce ancora. Aggiungila dal modulo qui sopra o scrivila in chat."));
+      return;
+    }
+    dati.moto.slice().reverse().forEach((v) => {
+      const parti = [v.tipo, v.data || ""];
+      if (Number(v.km) > 0) parti.push(v.km + " km");
+      if (Number(v.litri) > 0) parti.push(v.litri + " litri");
+      if (Number(v.spesa) > 0) parti.push(fmtEuro(v.spesa));
+      if (v.scadenza) parti.push("scadenza " + v.scadenza);
+      if (Number(v.scadenzaKm) > 0) parti.push("a " + v.scadenzaKm + " km");
+      const riga = elM("div", null, "maggiordomo-riga");
+      riga.append(
+        elM("p", parti.join(" · ")),
+        elM("small", v.nota || ""),
+        pulsante("Elimina", () => {
+          aggiornaMaggiordomo((d) => { d.moto = d.moto.filter((x) => x.id !== v.id); });
+          renderDiarioMoto();
+        }, "opzione")
+      );
+      box.appendChild(riga);
+    });
+  }
+
+  // === Piano studio (punto 4) ===
+  function parsePianoStudio(testo) {
+    const t = String(testo || "").trim();
+    const low = normalizza(t);
+    if (!/(piano di studio|piano studio|prepararmi (alla|per la) verifica|organizza lo studio|piano per la verifica|piano per l'interrogazione|come studio per|programma di studio)/.test(low)) return null;
+    let materia = "";
+    let mMat = t.match(/(?:di|per|in)\s+([A-Za-zÀ-ÿ' ]{2,30}?)(?:\s+(?:il|per il|entro|prima del)\b|$)/i);
+    if (mMat) materia = mMat[1].replace(/\s+(il|per|entro)$/i, "").trim();
+    let data = estraiDataRicordo(t);
+    if (!data) {
+      let mData = t.match(/(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)/);
+      if (mData) data = estraiDataRicordo("il " + mData[1]);
+    }
+    if (!data) return null;
+    const verifica = new Date(data + "T09:00:00");
+    if (isNaN(verifica.getTime()) || verifica.getTime() < Date.now()) return null;
+    return { materia: (materia || "la verifica").slice(0, 60), dataISO: data, verifica: verifica };
+  }
+  function salvaPianoStudio(piano) {
+    const giorni = [];
+    const cursor = new Date();
+    cursor.setHours(9, 0, 0, 0);
+    const fine = new Date(piano.verifica);
+    fine.setHours(9, 0, 0, 0);
+    while (cursor.getTime() < fine.getTime() && giorni.length < 60) {
+      giorni.push(new Date(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    const totale = giorni.length;
+    const pianoRighe = giorni.map((g, i) => {
+      const ultimo = i === totale - 1;
+      const meta = i === Math.floor(totale / 2);
+      let compito;
+      if (ultimo) compito = "Ripasso finale: rileggi schemi e flashcard, fai un'interrogazione a voce e segna gli ultimi dubbi.";
+      else if (meta) compito = "Controllo a metà: ripeti con le flashcard (SRS), rifai gli esercizi sbagliati e correggi gli schemi.";
+      else if (i % 3 === 2) compito = "Esercizi e verifica: fai esercizi nuovi sull'argomento del giorno e ripeti le flashcard in scadenza.";
+      else compito = "Studio nuovo: studia un blocco piccolo, fai uno schema e crea/ripeti le flashcard di quel blocco.";
+      return { data: aISO(g), testo: "Studio " + piano.materia + ": " + compito };
+    });
+    let creati = 0;
+    aggiornaMaggiordomo((d) => {
+      pianoRighe.forEach((r) => {
+        const scadenza = new Date(r.data + "T16:00:00").getTime();
+        const esiste = d.promemoria.some((p) => !p.fatto && p.testo === r.testo && p.scadenza === scadenza);
+        if (!esiste) {
+          d.promemoria.push({ id: nuovoId(), testo: r.testo.slice(0, 300), scadenza: scadenza, fatto: false, creatoAt: Date.now() });
+          creati++;
+        }
+      });
+      d.piani.push({ id: nuovoId(), materia: piano.materia, data: piano.dataISO, giorni: totale, creatoAt: Date.now() });
+    });
+    controllaPromemoria();
+    const elenco = pianoRighe.slice(0, 14).map((r) => r.data + ": " + r.testo.replace("Studio " + piano.materia + ": ", "")).join("\n");
+    return {
+      creati: creati, giorni: totale,
+      testo: "Certamente, signore. Piano per " + piano.materia + " fino al " + piano.dataISO + ": " + totale + " giorni (" + creati + " promemoria giornalieri salvati alle 16:00, senza doppioni).\n" +
+        elenco + (totale > 14 ? "\n…e gli altri giorni nei promemoria e nel briefing." : "") +
+        "\nMetodo: alterna studio nuovo, esercizi, flashcard con ripetizione scaglionata e interrogazione a voce. Trova i promemoria in «Cosa ricordo di te» e il riepilogo nel briefing."
+    };
   }
 
   function carteDaRipassare(dati) {
@@ -4548,6 +4796,18 @@ document.addEventListener("DOMContentLoaded", () => {
     sezioni.push(elM("p", "🔁 " + txtCarte));
     righeTesto.push(txtCarte);
 
+    if (dati.moto && dati.moto.length) {
+      const t = riepilogoMotoTesto(dati);
+      sezioni.push(elM("p", "🏍️ " + t));
+      righeTesto.push(t);
+    }
+    const pianiAttivi = (dati.piani || []).filter((p) => p.data && p.data >= oggiISO);
+    if (pianiAttivi.length) {
+      const t = "Piani di studio attivi: " + pianiAttivi.map((p) => p.materia + " fino al " + p.data + " (" + p.giorni + " giorni)").join("; ") + ".";
+      sezioni.push(elM("p", "📚 " + t));
+      righeTesto.push(t);
+    }
+
     ultimoTestoBriefing = righeTesto.join(" ");
     box.replaceChildren(...sezioni);
   }
@@ -4644,13 +4904,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function apriSchermoMaggiordomo(id) {
-    ["schermoBriefing", "schermoRipasso", "schermoMemoria"].forEach((s) => {
+    ["schermoBriefing", "schermoRipasso", "schermoMemoria", "schermoDiarioMoto"].forEach((s) => {
       const el = $(s);
       if (el) el.hidden = s !== id;
     });
     if (id === "schermoRipasso") disegnaRipasso();
     if (id === "schermoMemoria") renderMemoria();
     if (id === "schermoBriefing") renderBriefing();
+    if (id === "schermoDiarioMoto") renderDiarioMoto();
   }
 
   const collegaMaggiordomo = (id, fn) => {
@@ -4661,9 +4922,11 @@ document.addEventListener("DOMContentLoaded", () => {
   collegaMaggiordomo("chipBriefing", () => apriSchermoMaggiordomo("schermoBriefing"));
   collegaMaggiordomo("apriRipasso", () => apriSchermoMaggiordomo("schermoRipasso"));
   collegaMaggiordomo("apriMemoria", () => apriSchermoMaggiordomo("schermoMemoria"));
+  collegaMaggiordomo("apriDiarioMoto", () => apriSchermoMaggiordomo("schermoDiarioMoto"));
   collegaMaggiordomo("chiudiBriefing", () => { $("schermoBriefing").hidden = true; fermaVoce(); });
   collegaMaggiordomo("chiudiRipasso", () => { $("schermoRipasso").hidden = true; statoRipasso = null; fermaVoce(); fermaDettatura(); });
   collegaMaggiordomo("chiudiMemoria", () => { $("schermoMemoria").hidden = true; });
+  collegaMaggiordomo("chiudiDiarioMoto", () => { $("schermoDiarioMoto").hidden = true; });
   collegaMaggiordomo("aggiornaBriefing", () => renderBriefing());
   collegaMaggiordomo("ascoltaBriefing", (e) => { if (ultimoTestoBriefing) ascolta(ultimoTestoBriefing, e.currentTarget); });
   collegaMaggiordomo("salvaCitta", () => {
@@ -4698,6 +4961,43 @@ document.addEventListener("DOMContentLoaded", () => {
       avvisa("Ricordo salvato.");
     });
   }
+  const formVoceMoto = $("formVoceMoto");
+  if (formVoceMoto) {
+    formVoceMoto.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const num = (id) => {
+        const v = $(id) ? $(id).value.trim().replace(",", ".") : "";
+        const n = Number(v);
+        return v !== "" && isFinite(n) && n >= 0 ? n : null;
+      };
+      const voce = {
+        id: nuovoId(),
+        tipo: $("voceMotoTipo").value,
+        data: $("voceMotoData").value || aISO(new Date()),
+        km: num("voceMotoKm"),
+        litri: num("voceMotoLitri"),
+        spesa: num("voceMotoSpesa"),
+        nota: $("voceMotoNota").value.trim().slice(0, 160),
+        scadenza: $("voceMotoScadenza").value || "",
+        scadenzaKm: num("voceMotoScadenzaKm"),
+        creatoAt: Date.now()
+      };
+      if (voce.km === null && voce.litri === null && voce.spesa === null && !voce.nota && !voce.scadenza && voce.scadenzaKm === null) {
+        avvisa("Inserisci almeno km, litri, spesa o una nota per salvare la voce.");
+        return;
+      }
+      aggiornaMaggiordomo((d) => { d.moto.push(voce); });
+      $("voceMotoKm").value = "";
+      $("voceMotoLitri").value = "";
+      $("voceMotoSpesa").value = "";
+      $("voceMotoNota").value = "";
+      $("voceMotoScadenzaKm").value = "";
+      renderDiarioMoto();
+      avvisa(descriviVoceMoto(voce, leggiMaggiordomo()));
+    });
+  }
+  const dataMotoInput = $("voceMotoData");
+  if (dataMotoInput && !dataMotoInput.value) dataMotoInput.value = aISO(new Date());
   setInterval(controllaPromemoria, 15000);
   controllaPromemoria();
 

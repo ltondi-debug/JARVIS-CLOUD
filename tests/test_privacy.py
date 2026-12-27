@@ -44,6 +44,19 @@ class PrivacyTest(unittest.TestCase):
             self.client.post('/api/state', headers=b, json={'memories': [{'testo': 'test account B'}]})
             self.assertEqual(self.client.get('/api/state', headers=a).get_json()['memories'], data['memories'])
 
+    def test_diario_moto_isolato_per_account(self):
+        def verify(token, req, audience):
+            if token not in ('account_a', 'account_b'):
+                raise ValueError('invalid')
+            return {'sub': token}
+        with patch.object(jarvis.google_id_token, 'verify_firebase_token', side_effect=verify):
+            a = {'Authorization': 'Bearer account_a'}
+            b = {'Authorization': 'Bearer account_b'}
+            voce = {'id': '1', 'tipo': 'benzina', 'km': 4500, 'litri': 12, 'spesa': 20}
+            self.assertEqual(self.client.post('/api/state', headers=a, json={'moto': [voce]}).status_code, 200)
+            self.assertEqual(self.client.get('/api/state', headers=a).get_json()['moto'], [voce])
+            self.assertEqual(self.client.get('/api/state', headers=b).get_json(), {})
+
     def test_weather_without_city_does_not_reveal_previous_shared_city(self):
         with patch.dict(os.environ, {'METEO_CITTA': ''}):
             res = self.client.get('/api/meteo')
