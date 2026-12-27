@@ -43,6 +43,28 @@ def _client_chat():
     """Restituisce il client da usare: OpenRouter se configurato, altrimenti Groq."""
     return _client_openrouter or client
 
+
+# Su OpenRouter i modelli attuali esistono ma sono a pagamento; per restare
+# nel piano Free l'adulto puo impostare questi nomi (variabili d'ambiente,
+# valori predefiniti gratuiti verificati nel catalogo OpenRouter):
+#   OPENROUTER_MODELLO_TESTO  (predefinito: openrouter/free)
+#   OPENROUTER_MODELLO_VISIONE (predefinito: google/gemma-4-26b-a4b-it:free)
+OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "openrouter/free").strip() or "openrouter/free"
+OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "google/gemma-4-26b-a4b-it:free").strip() or "google/gemma-4-26b-a4b-it:free"
+
+
+def _modello_effettivo(modello):
+    """Con OpenRouter attivo usa il modello gratuito configurato; su Groq resta tutto uguale."""
+    if _client_openrouter is None:
+        return modello
+    return OPENROUTER_MODELLO_TESTO
+
+
+def _modello_visione_effettivo():
+    if _client_openrouter is None:
+        return MODELLO_VISIONE
+    return OPENROUTER_MODELLO_VISIONE
+
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
 FILE_APPUNTI = os.path.join(CARTELLA_BASE, "appunti.txt")
 FILE_STATO = os.environ.get("JARVIS_STATE_FILE") or os.path.join(CARTELLA_BASE, "jarvis_state.json")
@@ -517,6 +539,8 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
     client_attivo = _client_chat()
     if client_attivo is client:
         kwargs.update(reasoning_effort="low")
+    elif kwargs.get("model"):
+        kwargs["model"] = _modello_effettivo(kwargs["model"])
     try:
         return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
     except Exception as e:
@@ -712,7 +736,7 @@ def chat():
         try:
             if immagine_b64:
                 flusso = _client_chat().chat.completions.create(
-                    model=MODELLO_VISIONE,
+                    model=_modello_visione_effettivo(),
                     messages=messaggi_invio,
                     stream=True,
                     max_tokens=1200,
@@ -1141,7 +1165,7 @@ def analizza_appunti():
     if immagine and immagine.startswith("data:image/"):
         try:
             risposta_visione = _client_chat().chat.completions.create(
-                model=MODELLO_VISIONE,
+                model=_modello_visione_effettivo(),
                 max_tokens=2500,
                 messages=[{
                     "role": "user",

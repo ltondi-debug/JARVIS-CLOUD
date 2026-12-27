@@ -39,6 +39,14 @@ class ProviderOpzionaleTest(unittest.TestCase):
                 jarvis.crea_completamento(model='openai/gpt-oss-20b', messages=[])
         self.assertEqual(crea.call_args.kwargs.get('reasoning_effort'), 'low')
 
+    def test_mappa_modelli_solo_con_openrouter(self):
+        with patch.object(jarvis, '_client_openrouter', None):
+            self.assertEqual(jarvis._modello_effettivo('openai/gpt-oss-20b'), 'openai/gpt-oss-20b')
+            self.assertEqual(jarvis._modello_visione_effettivo(), jarvis.MODELLO_VISIONE)
+        with patch.object(jarvis, '_client_openrouter', object()):
+            self.assertEqual(jarvis._modello_effettivo('openai/gpt-oss-20b'), jarvis.OPENROUTER_MODELLO_TESTO)
+            self.assertEqual(jarvis._modello_visione_effettivo(), jarvis.OPENROUTER_MODELLO_VISIONE)
+
 
 if __name__ == '__main__':
     unittest.main()
