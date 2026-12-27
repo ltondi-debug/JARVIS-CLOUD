@@ -749,7 +749,10 @@ def _risposta_rapida(testo):
         return None
     # Le spiegazioni ("spiegami come funziona...") non sono emergenze:
     # passano al modello, cosi il livello scelto (superiori/medie) viene usato.
-    if any(p in domanda for p in ("spiegami", "spiegare", "come funziona", "che cos'e", "che cosa e", "differenza tra")):
+    if any(p in domanda for p in (
+        "spiegami", "spiegare", "come funziona", "che cos'e", "che cosa e",
+        "differenza tra", "differenza c'e tra", "differenza fra",
+    )):
         return None
     e_moto = any(parola in domanda for parola in ("moto", "motocicletta"))
     problema_avvio = any(p in domanda for p in (
