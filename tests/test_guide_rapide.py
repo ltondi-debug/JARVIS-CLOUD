@@ -37,6 +37,13 @@ class GuideRapideTest(unittest.TestCase):
         self.assertIsNone(jarvis._risposta_rapida("Dimmi una barzelletta"))
         self.assertIsNone(jarvis._risposta_rapida("ciao"))
 
+    def test_spiegazione_non_usa_guida_rapida(self):
+        # Le domande di spiegazione devono passare al modello (livello superiori/medie).
+        self.assertIsNone(jarvis._risposta_rapida(
+            "Spiegami a livello superiori come funziona l'alternatore di una moto e come capisco se e guasto"))
+        self.assertIsNone(jarvis._risposta_rapida("Come funziona la batteria di una moto?"))
+        self.assertIsNone(jarvis._risposta_rapida("Che differenza c'e tra schermo blu e schermo nero?"))
+
     def test_guida_rapida_non_chiama_il_modello_e_non_consuma_quota(self):
         with patch.object(jarvis, 'crea_completamento') as crea:
             res = self.client.post('/chat', json={

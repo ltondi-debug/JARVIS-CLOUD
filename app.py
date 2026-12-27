@@ -747,10 +747,21 @@ def _risposta_rapida(testo):
     domanda = _normalizza_domanda(testo)
     if len(domanda) < 8:
         return None
-    if any(parola in domanda for parola in ("moto", "motocicletta")):
-        if "batteria" in domanda:
-            return GUIDA_MOTO_BATTERIA
+    # Le spiegazioni ("spiegami come funziona...") non sono emergenze:
+    # passano al modello, cosi il livello scelto (superiori/medie) viene usato.
+    if any(p in domanda for p in ("spiegami", "spiegare", "come funziona", "che cos'e", "che cosa e", "differenza tra")):
+        return None
+    e_moto = any(parola in domanda for parola in ("moto", "motocicletta"))
+    problema_avvio = any(p in domanda for p in (
+        "non parte", "non si avvia", "non si accende", "non gira il motorino",
+        "fa solo un click", "non riesco ad avviar",
+    ))
+    if e_moto and problema_avvio:
         return GUIDA_MOTO_NON_PARTE
+    if e_moto and "batteria" in domanda:
+        return GUIDA_MOTO_BATTERIA
+    if "batteria" in domanda and problema_avvio:
+        return GUIDA_MOTO_BATTERIA
     for parole_chiave, guida in _RISPOSTE_RAPIDE:
         if any(parola in domanda for parola in parole_chiave):
             return guida
