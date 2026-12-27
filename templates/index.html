@@ -1566,6 +1566,118 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const imgDataSicura = (valore) => typeof valore === "string" && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(valore);
 
+  // Parser SSE lossless: i byte UTF-8 e i frame possono arrivare in qualunque frammento.
+  class SSEParser {
+    constructor(onData, onDone) {
+      this.onData = onData;
+      this.onDone = onDone;
+      this.decoder = new TextDecoder("utf-8");
+      this.buffer = "";
+      this.event = "";
+      this.data = [];
+      this.done = false;
+    }
+    push(value) {
+      this.buffer += typeof value === "string" ? value : this.decoder.decode(value, { stream: true });
+      this._righe();
+    }
+    _righe() {
+      while (this.buffer) {
+        const n = this.buffer.indexOf("\n");
+        if (n < 0) return;
+        // Il backend emette LF come framing SSE. Un eventuale CR prima di
+        // quel LF appartiene al testo provider e va conservato lossless.
+        const linea = this.buffer.slice(0, n);
+        this.buffer = this.buffer.slice(n + 1);
+        this._linea(linea);
+      }
+    }
+    _linea(linea) {
+      if (!linea) {
+        if (!this.data.length && !this.event) return;
+        const contenuto = this.data.join("\n");
+        if (this.event === "done" && contenuto === "") {
+          this.done = true;
+          if (this.onDone) this.onDone();
+        } else if (this.onData && this.event !== "done") {
+          // Il backend invia ogni chunk come una stringa JSON: così newline,
+          // CR, virgolette e backslash del provider restano lossless.
+          const valore = JSON.parse(contenuto);
+          if (typeof valore !== "string") throw new Error("Payload SSE non valido: attesa una stringa JSON.");
+          this.onData(valore);
+        }
+        this.event = "";
+        this.data = [];
+        return;
+      }
+      if (linea[0] === ":") return;
+      const separatore = linea.indexOf(":");
+      const campo = separatore < 0 ? linea : linea.slice(0, separatore);
+      let valore = separatore < 0 ? "" : linea.slice(separatore + 1);
+      if (valore[0] === " ") valore = valore.slice(1);
+      if (campo === "event") this.event = valore;
+      else if (campo === "data") this.data.push(valore);
+    }
+    finish() {
+      this.buffer += this.decoder.decode();
+      this._righe();
+      // Una chiusura prematura può lasciare una riga data senza newline: non
+      // è un evento completo (quindi non abilita done), ma il testo parziale
+      // va comunque consegnato all’interfaccia.
+      if (this.buffer) {
+        const linea = this.buffer;
+        this.buffer = "";
+        this._linea(linea);
+        if (this.data.length && this.event !== "done") {
+          const contenuto = this.data.join("\n");
+          this.data = [];
+          this.event = "";
+          const valore = JSON.parse(contenuto);
+          if (typeof valore !== "string") throw new Error("Payload SSE non valido: attesa una stringa JSON.");
+          if (this.onData) this.onData(valore);
+        }
+      }
+      return this.done;
+    }
+  }
+
+  // Consuma il reader senza contaminare il testo con il framing SSE. Separata
+  // da invia() per consentire test con fetch/reader simulati.
+  async function leggiRispostaStream(res, risposta, quandoCambia) {
+    const lettore = res.body.getReader();
+    const tipo = res.headers && res.headers.get("Content-Type");
+    const sse = typeof tipo === "string" && tipo.toLowerCase().split(";", 1)[0].trim() === "text/event-stream";
+    let inAttesa = false;
+    const aggiungi = (testo) => {
+      if (!testo) return;
+      risposta.content += testo;
+      if (!inAttesa) {
+        inAttesa = true;
+        requestAnimationFrame(() => {
+          inAttesa = false;
+          quandoCambia();
+        });
+      }
+    };
+    if (sse) {
+      const parser = new SSEParser(aggiungi);
+      while (true) {
+        const { value, done } = await lettore.read();
+        if (done) break;
+        parser.push(value);
+      }
+      if (!parser.finish()) throw new Error("Flusso SSE terminato prematuramente: evento done mancante.");
+    } else {
+      const decoder = new TextDecoder();
+      while (true) {
+        const { value, done } = await lettore.read();
+        if (done) break;
+        aggiungi(decoder.decode(value, { stream: true }));
+      }
+      aggiungi(decoder.decode());
+    }
+  }
+
   async function leggiErroreHttp(res, fallback) {
     try {
       const testo = await res.text();
@@ -2251,7 +2363,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const res = await fetch("/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
         signal: generazione.signal,
         body: JSON.stringify({
           password: leggi(CHIAVI.password, ""),
@@ -2274,18 +2386,7 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(dettaglio);
       }
 
-      const lettore = res.body.getReader();
-      const decoder = new TextDecoder();
-      while (true) {
-        const { value, done } = await lettore.read();
-        if (done) break;
-        risposta.content += decoder.decode(value, { stream: true });
-        if (!inAttesa) {
-          inAttesa = true;
-          requestAnimationFrame(ridisegna);
-        }
-      }
-      risposta.content += decoder.decode();
+      await leggiRispostaStream(res, risposta, ridisegna);
       if (!risposta.content.trim()) throw new Error("Risposta vuota dal server.");
     } catch (e) {
       if (e.name === "AbortError") {

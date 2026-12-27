@@ -9,6 +9,9 @@ import tempfile
 import re
 import urllib.parse
 import urllib.request
+import queue
+import threading
+import time
 from datetime import datetime, timezone
 import asyncio
 from flask import Flask, render_template, request, Response, stream_with_context, jsonify, send_from_directory
@@ -71,6 +74,7 @@ def _modello_visione_effettivo():
 # senza la chiave; il contatore si azzera a mezzanotte UTC e ai riavvii.
 QUOTA_GIORNALIERA_GRATUITA = 50
 _contatore_chiamate = {"giorno": None, "usate": 0}
+_contatore_chiamate_lock = threading.Lock()
 
 
 def _giorno_utc():
@@ -82,10 +86,11 @@ def _registra_chiamata():
     if _client_openrouter is None:
         return
     oggi = _giorno_utc()
-    if _contatore_chiamate["giorno"] != oggi:
-        _contatore_chiamate["giorno"] = oggi
-        _contatore_chiamate["usate"] = 0
-    _contatore_chiamate["usate"] += 1
+    with _contatore_chiamate_lock:
+        if _contatore_chiamate["giorno"] != oggi:
+            _contatore_chiamate["giorno"] = oggi
+            _contatore_chiamate["usate"] = 0
+        _contatore_chiamate["usate"] += 1
 
 
 def _stato_quota():
@@ -100,7 +105,8 @@ def _stato_quota():
             "messaggio": "Provider abituale attivo: contatore quota non disponibile.",
         }
     oggi = _giorno_utc()
-    usate = _contatore_chiamate["usate"] if _contatore_chiamate["giorno"] == oggi else 0
+    with _contatore_chiamate_lock:
+        usate = _contatore_chiamate["usate"] if _contatore_chiamate["giorno"] == oggi else 0
     rimaste = max(0, QUOTA_GIORNALIERA_GRATUITA - usate)
     if rimaste <= 0:
         messaggio = "Quota gratuita di oggi quasi finita: attendi domani."
@@ -891,6 +897,100 @@ def flusso_completo(modello, messaggi):
     yield "\n\n*Risposta troppo lunga: scrivi \"continua\" per avere il resto.*"
 
 
+# Il percorso SSE usa un numero finito di worker e una coda finita: una richiesta
+# lenta non puo creare thread illimitati ne accumulare tutti i chunk in memoria.
+# Il limite vale per processo Gunicorn; 2 lascia thread disponibili (gthread=4)
+# per health check, quota e richieste non-streaming.
+SSE_WORKER_LIMIT = 2
+SSE_QUEUE_SIZE = 32
+SSE_QUEUE_TIMEOUT = 0.5
+SSE_HEARTBEAT_INTERVAL = 15.0
+_sse_worker_slots = threading.BoundedSemaphore(SSE_WORKER_LIMIT)
+
+
+def _accepts_event_stream(header):
+    """True quando Accept contiene esattamente il media type SSE."""
+    return any(
+        parte.split(";", 1)[0].strip().lower() == "text/event-stream"
+        for parte in (header or "").split(",")
+    )
+
+
+def _sse_event_data(testo):
+    """Un chunk per evento, serializzato per preservare CR, LF e caratteri speciali."""
+    return f"data: {json.dumps(str(testo), ensure_ascii=False)}\n\n"
+
+
+def _sse_stream(produci):
+    """Adatta un generatore di testo a SSE con heartbeat e shutdown bounded."""
+    # Il primo byte non dipende dal provider: evita che un upstream bloccato
+    # faccia attendere il browser prima del primo byte.
+    yield ": ready\n\n"
+    if not _sse_worker_slots.acquire(timeout=SSE_QUEUE_TIMEOUT):
+        yield _sse_event_data("Errore API: troppi flussi simultanei; riprova tra poco.")
+        yield "event: done\ndata: \n\n"
+        return
+
+    coda = queue.Queue(maxsize=SSE_QUEUE_SIZE)
+    stop = threading.Event()
+    sentinel = object()
+
+    def inserisci(elemento):
+        while not stop.is_set():
+            try:
+                coda.put(elemento, timeout=SSE_QUEUE_TIMEOUT)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    def lavoro():
+        try:
+            for pezzo in produci():
+                if not inserisci(("chunk", pezzo)):
+                    return
+            inserisci(("done", sentinel))
+        except Exception as errore:
+            # L'errore e testo applicativo gestito: il client puo distinguere
+            # questa chiusura normale dalla morte/disconnessione del worker.
+            inserisci(("chunk", f"Errore API: {errore}"))
+            inserisci(("done", sentinel))
+        finally:
+            # Il bound rappresenta anche chiamate SDK ancora bloccate: su abort
+            # il consumer non libera lo slot prima della terminazione effettiva.
+            _sse_worker_slots.release()
+
+    worker = threading.Thread(target=lavoro, name="jarvis-sse", daemon=True)
+    try:
+        worker.start()
+    except Exception as errore:
+        _sse_worker_slots.release()
+        yield _sse_event_data(f"Errore API: {errore}")
+        yield "event: done\ndata: \n\n"
+        return
+    ultimo_heartbeat = time.monotonic()
+    try:
+        while True:
+            try:
+                tipo, valore = coda.get(timeout=min(SSE_HEARTBEAT_INTERVAL, 0.5))
+            except queue.Empty:
+                adesso = time.monotonic()
+                if adesso - ultimo_heartbeat >= SSE_HEARTBEAT_INTERVAL:
+                    yield ": heartbeat\n\n"
+                    ultimo_heartbeat = adesso
+                continue
+            if tipo == "chunk":
+                yield _sse_event_data(valore)
+            else:
+                yield "event: done\ndata: \n\n"
+                return
+    finally:
+        # L'interruzione e cooperativa: non si tenta di fermare l'SDK gia dentro
+        # una chiamata bloccante. Lo slot resta occupato fino alla terminazione
+        # del worker, mentre stop impedisce di accodare altro appena possibile.
+        stop.set()
+
+
 def genera_studio(modello, documento, storico):
     """Quiz e flashcard: il modello vede SOLO il documento dello studente."""
     if not documento:
@@ -1147,6 +1247,11 @@ def chat():
         except Exception as e:
             yield f"Errore API: {str(e)}"
 
+    if _accepts_event_stream(request.headers.get("Accept")):
+        risposta_sse = Response(_sse_stream(genera), mimetype="text/event-stream")
+        risposta_sse.headers["Cache-Control"] = "no-cache, no-transform"
+        risposta_sse.headers["X-Accel-Buffering"] = "no"
+        return risposta_sse
     return Response(stream_with_context(genera()), mimetype="text/plain")
 
 
