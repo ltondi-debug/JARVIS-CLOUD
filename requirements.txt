@@ -3,3 +3,4 @@ groq
 gunicorn
 pypdf
 ddgs
+edge-tts==7.4.3

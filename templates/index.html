@@ -1116,7 +1116,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
               <label class="settings-field">
                 <span>Stile voce</span>
                 <select name="stile">
-                  <option value="jarvis" selected>J.A.R.V.I.S. (robotica)</option>
+                  <option value="jarvis" selected>Maggiordomo J.A.R.V.I.S. (neurale)</option>
                   <option value="naturale">Naturale</option>
                 </select>
               </label>
@@ -1372,6 +1372,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const p = leggiProfilo();
     const campi = { nome: "Nome", eta: "Età", ruolo: "Ruolo", interessi: "Interessi", lunghezza: "Lunghezza risposte", tono: "Tono", emoji: "Uso di emoji" };
     const righe = Object.keys(campi).filter((k) => p[k]).map((k) => "- " + campi[k] + ": " + p[k]);
+    if (p.stile !== "naturale") righe.push("- Personalità: parla come un maggiordomo J.A.R.V.I.S.: preciso, garbato, calmo, con un filo di ironia; rivolgiti a me chiamandomi " + (p.nome || "signore") + ". Sei un'IA e nelle spiegazioni resti chiaro.");
     if (!righe.length) return "";
     return "[Preferenze impostate nel mio profilo. Usale per adattare le risposte, senza citarle.]\n" + righe.join("\n");
   }
@@ -2348,6 +2349,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let pulsanteVoce = null;
   function fermaVoce() {
+    fermaAudio();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (pulsanteVoce) pulsanteVoce.textContent = "Ascolta";
     pulsanteVoce = null;
@@ -2376,7 +2378,148 @@ document.addEventListener("DOMContentLoaded", () => {
     if ($("sceltaVoce").selectedIndex < 0) $("sceltaVoce").value = "";
   }
 
+  let contestoAudio = null;
+  let audioInCorso = null;
+
+  function preparaAudio() {
+    const Contesto = window.AudioContext || window.webkitAudioContext;
+    if (!Contesto) return null;
+    if (!contestoAudio) contestoAudio = new Contesto();
+    if (contestoAudio.state !== "running") contestoAudio.resume().catch(() => {});
+    return contestoAudio;
+  }
+
+  function tipoSessione(tipo) {
+    if (navigator.audioSession) navigator.audioSession.type = tipo;
+  }
+
+  function fermaAudio() {
+    if (!audioInCorso) return;
+    const attuale = audioInCorso;
+    audioInCorso = null;
+    attuale.richiesta.abort();
+    if (attuale.sorgente) attuale.sorgente.stop();
+    tipoSessione("auto");
+  }
+
+  // Effetto "computer di bordo": voce più presente, lieve doppiatura metallica e riverbero corto
+  function creaEffetto(ctx) {
+    const ingresso = ctx.createBiquadFilter();
+    ingresso.type = "highpass";
+    ingresso.frequency.value = 110;
+    const presenza = ctx.createBiquadFilter();
+    presenza.type = "peaking";
+    presenza.frequency.value = 2600;
+    presenza.gain.value = 4;
+    ingresso.connect(presenza);
+    presenza.connect(ctx.destination);
+
+    const ritardo = ctx.createDelay();
+    ritardo.delayTime.value = 0.011;
+    const metallo = ctx.createGain();
+    metallo.gain.value = 0.28;
+    presenza.connect(ritardo);
+    ritardo.connect(metallo);
+    metallo.connect(ctx.destination);
+
+    const impulso = ctx.createBuffer(2, Math.round(ctx.sampleRate * 0.35), ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const dati = impulso.getChannelData(c);
+      for (let i = 0; i < dati.length; i++) dati[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dati.length, 3);
+    }
+    const riverbero = ctx.createConvolver();
+    riverbero.buffer = impulso;
+    const quanto = ctx.createGain();
+    quanto.gain.value = 0.12;
+    presenza.connect(riverbero);
+    riverbero.connect(quanto);
+    quanto.connect(ctx.destination);
+    return ingresso;
+  }
+
+  function segnale(ctx) {
+    [[880, 0], [1320, 0.09]].forEach(([frequenza, inizio]) => {
+      const nota = ctx.createOscillator();
+      const volume = ctx.createGain();
+      nota.frequency.value = frequenza;
+      volume.gain.setValueAtTime(0.0001, ctx.currentTime + inizio);
+      volume.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + inizio + 0.01);
+      volume.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + inizio + 0.08);
+      nota.connect(volume);
+      volume.connect(ctx.destination);
+      nota.start(ctx.currentTime + inizio);
+      nota.stop(ctx.currentTime + inizio + 0.09);
+    });
+  }
+
+  async function scaricaVoce(testo, opzioni, signal) {
+    const res = await fetch("/voce", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: signal,
+      body: JSON.stringify({
+        password: leggi(CHIAVI.password, ""),
+        testo: testo,
+        ritmo: Math.round(((Number(opzioni.ritmo) || 1) - 1) * 100) - 2,
+        tono: Math.round(((Number(opzioni.altezza) || 1) - 1) * 30) - 4
+      })
+    });
+    if (!res.ok) throw new Error("voce " + res.status);
+    return preparaAudio().decodeAudioData(await res.arrayBuffer());
+  }
+
+  // Legge i pezzi con la voce neurale; se qualcosa non va passa alla voce del dispositivo
+  async function parlaMaggiordomo(pezzi, opzioni, fine, ripiego) {
+    const ctx = preparaAudio();
+    if (!ctx) {
+      ripiego(pezzi);
+      return;
+    }
+    const corrente = { richiesta: new AbortController(), sorgente: null };
+    audioInCorso = corrente;
+    const scarica = (testo) => {
+      const attesa = scaricaVoce(testo, opzioni, corrente.richiesta.signal);
+      attesa.catch(() => {});
+      return attesa;
+    };
+    let prossimo = scarica(pezzi[0]);
+    for (let i = 0; i < pezzi.length; i++) {
+      let audio;
+      try {
+        audio = await prossimo;
+        if (ctx.state !== "running") await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))]);
+        if (ctx.state !== "running") throw new Error("audio bloccato");
+      } catch (e) {
+        if (audioInCorso !== corrente) return;
+        audioInCorso = null;
+        ripiego(pezzi.slice(i));
+        return;
+      }
+      if (audioInCorso !== corrente) return;
+      if (i + 1 < pezzi.length) prossimo = scarica(pezzi[i + 1]);
+      tipoSessione("playback");
+      if (i === 0) {
+        segnale(ctx);
+        await new Promise((r) => setTimeout(r, 220));
+        if (audioInCorso !== corrente) return;
+      }
+      await new Promise((risolvi) => {
+        const sorgente = ctx.createBufferSource();
+        sorgente.buffer = audio;
+        sorgente.connect(creaEffetto(ctx));
+        sorgente.onended = risolvi;
+        corrente.sorgente = sorgente;
+        sorgente.start();
+      });
+      if (audioInCorso !== corrente) return;
+    }
+    audioInCorso = null;
+    tipoSessione("auto");
+    fine();
+  }
+
   function sbloccaVoce() {
+    preparaAudio();
     if (!window.speechSynthesis || !leggiProfilo().vivavoce) return;
     const muta = new SpeechSynthesisUtterance(" ");
     muta.volume = 0;
@@ -2389,7 +2532,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function ascolta(testo, bottone, allaFine) {
-    if (!window.speechSynthesis) {
+    preparaAudio();
+    if (!window.speechSynthesis && !window.AudioContext && !window.webkitAudioContext) {
       avvisa("Sintesi vocale non supportata da questo browser.");
       return;
     }
@@ -2408,19 +2552,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const opzioni = leggiProfilo();
     pulsanteVoce = bottone;
     bottone.textContent = "Ferma";
-    pezzi.forEach((pezzo, i) => {
-      const frase = creaFrase(pezzo.trim(), opzioni);
-      if (i === pezzi.length - 1) {
-        frase.onend = () => {
-          if (pulsanteVoce === bottone) {
-            bottone.textContent = "Ascolta";
-            pulsanteVoce = null;
-            if (allaFine) allaFine();
-          }
-        };
+    const fine = () => {
+      if (pulsanteVoce === bottone) {
+        bottone.textContent = "Ascolta";
+        pulsanteVoce = null;
+        if (allaFine) allaFine();
       }
-      window.speechSynthesis.speak(frase);
-    });
+    };
+    const conDispositivo = (rimasti) => {
+      if (!window.speechSynthesis) {
+        fine();
+        return;
+      }
+      rimasti.forEach((pezzo, i) => {
+        const frase = creaFrase(pezzo.trim(), opzioni);
+        if (i === rimasti.length - 1) frase.onend = fine;
+        window.speechSynthesis.speak(frase);
+      });
+    };
+    if (opzioni.stile === "naturale") conDispositivo(pezzi);
+    else parlaMaggiordomo(pezzi.map((p) => p.trim()).filter(Boolean), opzioni, fine, conDispositivo);
   }
 
   async function copia(testo, bottone) {
@@ -2648,12 +2799,19 @@ document.addEventListener("DOMContentLoaded", () => {
     window.speechSynthesis.addEventListener("voiceschanged", () => riempiVoci($("sceltaVoce").value || leggiProfilo().voce));
   }
   $("provaVoce").addEventListener("click", () => {
-    if (!window.speechSynthesis) {
-      avvisa("Sintesi vocale non supportata da questo browser.");
-      return;
-    }
+    preparaAudio();
     fermaVoce();
-    window.speechSynthesis.speak(creaFrase("Ciao, sono Jarvis. Questa è la mia voce.", Object.fromEntries(new FormData($("formProfilo")))));
+    const opzioni = Object.fromEntries(new FormData($("formProfilo")));
+    const frase = "Buongiorno " + (opzioni.nome || "signore") + ". Tutti i sistemi sono operativi. Come posso esserle utile?";
+    const conDispositivo = (pezzi) => {
+      if (!window.speechSynthesis) {
+        avvisa("Sintesi vocale non supportata da questo browser.");
+        return;
+      }
+      pezzi.forEach((pezzo) => window.speechSynthesis.speak(creaFrase(pezzo, opzioni)));
+    };
+    if (opzioni.stile === "naturale") conDispositivo([frase]);
+    else parlaMaggiordomo([frase], opzioni, () => {}, conDispositivo);
   });
   $("chiudiProfilo").addEventListener("click", () => { $("modaleProfilo").hidden = true; });
   $("formProfilo").addEventListener("submit", (evento) => {
@@ -3449,7 +3607,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let stato = "riposo";
     if (riconoscitore) stato = "ascolta";
     else if (generazione || studioInCorso) stato = "pensa";
-    else if (window.speechSynthesis && window.speechSynthesis.speaking) stato = "parla";
+    else if (audioInCorso || (window.speechSynthesis && window.speechSynthesis.speaking)) stato = "parla";
     if (nucleo.dataset.stato !== stato) nucleo.dataset.stato = stato;
   }, 200);
 

@@ -5,6 +5,7 @@ import ast
 import operator
 import base64
 from datetime import datetime, timezone
+import asyncio
 from flask import Flask, render_template, request, Response, stream_with_context, jsonify, send_from_directory
 from groq import Groq
 from pypdf import PdfReader
@@ -290,6 +291,41 @@ def cerca_web():
         return jsonify({"ok": False, "errore": msg, "risultati": []}), 502
 
     return jsonify({"ok": True, "risultati": risultati})
+
+# Voce neurale "maggiordomo" (edge-tts: servizio gratuito ma non ufficiale)
+VOCE_MAGGIORDOMO = os.environ.get("VOCE_TTS", "it-IT-DiegoNeural")
+
+
+async def _sintetizza(testo, ritmo, tono):
+    import edge_tts
+
+    voce = edge_tts.Communicate(testo, VOCE_MAGGIORDOMO, rate=f"{ritmo:+d}%", pitch=f"{tono:+d}Hz")
+    audio = bytearray()
+    async for pezzo in voce.stream():
+        if pezzo["type"] == "audio":
+            audio.extend(pezzo["data"])
+    return bytes(audio)
+
+
+@app.route("/voce", methods=["POST"])
+def voce():
+    dati = request.get_json(silent=True) or {}
+    if not verifica_password(dati):
+        return jsonify({"errore": "Non autorizzato"}), 401
+    testo = str(dati.get("testo") or "").strip()[:600]
+    if not testo:
+        return jsonify({"errore": "Testo mancante"}), 400
+    try:
+        ritmo = max(-40, min(50, int(dati.get("ritmo", 0))))
+        tono = max(-30, min(30, int(dati.get("tono", 0))))
+        audio = asyncio.run(asyncio.wait_for(_sintetizza(testo, ritmo, tono), timeout=20))
+        if not audio:
+            raise RuntimeError("audio vuoto")
+    except Exception as e:
+        app.logger.warning("Voce neurale non disponibile: %s", e)
+        return jsonify({"errore": "Voce neurale non disponibile"}), 502
+    return Response(audio, mimetype="audio/mpeg")
+
 
 @app.route("/estrai-pdf", methods=["POST"])
 def estrai_pdf():
