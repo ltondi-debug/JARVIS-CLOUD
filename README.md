@@ -20,7 +20,7 @@ Funzioni principali
 • Upload appunti: carica un PDF o la foto di una pagina e JARVIS crea sintesi, flashcard e quiz da quel materiale (pulsante «Carica appunti» nella barra laterale).
 • Modalità ripasso: flashcard con ripetizione scaglionata (non la sai → tra 10 minuti; la sai bene → tra qualche giorno) e interrogazione a voce con valutazione in chat.
 • Briefing da maggiordomo: pulsante «Briefing del mattino» (o scrivi «briefing») con meteo della tua città, promemoria di oggi e prossimi, ricordi importanti e flashcard da ripassare; ascoltabile a voce.
-• Memoria vera: comandi in chat «ricorda che la verifica di storia è venerdì», «ricordami tra 20 minuti di...», «cosa ricordi di me» e «dimentica ...»; pagina «Cosa ricordo di te» modificabile con ricordi, promemoria, flashcard e città del meteo. I dati si salvano nel browser, si sincronizzano con l'account e vengono copiati anche nel file di stato del server.
+• Memoria vera: comandi in chat «ricorda che la verifica di storia è venerdì», «ricordami tra 20 minuti di...», «cosa ricordi di me» e «dimentica ...»; pagina «Cosa ricordo di te» modificabile con ricordi, promemoria, flashcard e città del meteo. I dati si salvano nel browser e, dopo l'accesso, si sincronizzano con Firebase. L’API di stato richiede un token Firebase valido e separa i dati per account; il disco di Render può essere temporaneo.
 • Meteo gratuito: il briefing usa Open-Meteo (nessuna chiave API). Imposta la città in «Cosa ricordo di te» oppure con la variabile METEO_CITTA su Render.
 
 Struttura del progetto
@@ -57,7 +57,7 @@ Key Features
 • Notes Upload: upload a PDF or a photo of a page and JARVIS builds a summary, flashcards and a quiz from it ("Carica appunti" button in the sidebar).
 • Review Mode: flashcards with spaced repetition (don't know it → in 10 minutes; know it well → in a few days) plus voice quizzing graded in chat.
 • Butler Briefing: "Briefing del mattino" button (or type "briefing") with weather for your city, today's reminders and upcoming ones, important memories and due flashcards; listenable by voice.
-• Real Memory: chat commands "ricorda che...", "ricordami tra 20 minuti di...", "cosa ricordi di me" and "dimentica ..."; an editable "Cosa ricordo di te" page with memories, reminders, flashcards and weather city. Data is stored in the browser, synced with the account and also copied to the server state file.
+• Real Memory: chat commands "ricorda che...", "ricordami tra 20 minuti di...", "cosa ricordi di me" and "dimentica ..."; an editable "Cosa ricordo di te" page with memories, reminders, flashcards and weather city. Data is stored in the browser and synced with Firebase after sign-in. The state API requires a valid Firebase token and isolates each account; Render disk may be temporary.
 • Free Weather: the briefing uses Open-Meteo (no API key). Set the city in "Cosa ricordo di te" or with the METEO_CITTA variable on Render.
 
 Project Structure

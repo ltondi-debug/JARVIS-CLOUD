@@ -4,6 +4,8 @@ import json
 import ast
 import operator
 import base64
+import hashlib
+import tempfile
 import re
 import urllib.parse
 import urllib.request
@@ -13,6 +15,8 @@ from flask import Flask, render_template, request, Response, stream_with_context
 from groq import Groq
 from pypdf import PdfReader
 from ddgs import DDGS
+from google.oauth2 import id_token as google_id_token
+from google.auth.transport import requests as google_requests
 
 app = Flask(__name__)
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
@@ -48,35 +52,55 @@ def verifica_password(dati=None):
     return _estrai_password_richiesta(dati) == APP_PASSWORD
 
 
-def _carica_stato_disco():
-    if os.path.exists(FILE_STATO):
-        try:
-            with open(FILE_STATO, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict):
-                    return data
-        except Exception:
-            pass
-    return {
-        "profile": {"name": "Lorenzo", "role": "Studente & tecnico", "email": ""},
-        "notes": [],
-        "history": [],
-        "memories": [],
-        "reminders": [],
-        "cards": [],
-        "city": "",
-        "updatedAt": None,
-    }
+def _verifica_token_firebase():
+    """Verifica firma, audience, issuer e scadenza con le librerie Google ufficiali."""
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    token = header[7:].strip()
+    if not token or len(token) > 16000:
+        return None
+    config = _firebase_config_from_env() or {}
+    project_id = config.get("projectId") or "jarvis-cloud-a0921"
+    try:
+        claims = google_id_token.verify_firebase_token(
+            token, google_requests.Request(), audience=project_id
+        )
+        uid = claims.get("sub")
+        return uid if isinstance(uid, str) and 0 < len(uid) <= 128 else None
+    except Exception:
+        return None
 
 
-def _salva_stato_disco(payload):
-    cartella = os.path.dirname(os.path.abspath(FILE_STATO))
-    if cartella:
-        os.makedirs(cartella, exist_ok=True)
-    tmp_path = FILE_STATO + ".tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_path, FILE_STATO)
+def _file_stato_utente(uid):
+    # L'UID proviene solo dal token verificato, mai da parametri della richiesta.
+    directory = os.environ.get("JARVIS_STATE_DIR") or os.path.join(CARTELLA_BASE, "jarvis_users")
+    nome = hashlib.sha256(uid.encode("utf-8")).hexdigest() + ".json"
+    return os.path.join(directory, nome)
+
+
+def _carica_stato_utente(uid):
+    try:
+        with open(_file_stato_utente(uid), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _salva_stato_utente(uid, payload):
+    path = _file_stato_utente(uid)
+    directory = os.path.dirname(path)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    # Un file temporaneo diverso per ogni richiesta evita collisioni tra processi.
+    fd, tmp_path = tempfile.mkstemp(prefix=".stato-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
 
 
 # --- Strumenti Python reali (Tool Calling) ---
@@ -351,35 +375,32 @@ def estrai_pdf():
 
 @app.route("/api/state", methods=["GET", "POST"])
 def api_state():
+    uid = _verifica_token_firebase()
+    if not uid or not verifica_password({}):
+        risposta = jsonify({"errore": "Accedi al tuo account per usare lo stato cloud."})
+        risposta.headers["Cache-Control"] = "no-store"
+        return risposta, 401
     if request.method == "GET":
-        if not verifica_password({}):
-            return jsonify({"errore": "Non autorizzato"}), 401
-        stato = _carica_stato_disco()
-        return jsonify(stato)
-
-    dati = request.get_json(silent=True) or {}
-    if not verifica_password(dati):
-        return jsonify({"errore": "Non autorizzato"}), 401
-
-    attuale = _carica_stato_disco()
-    if isinstance(dati.get("profile"), dict):
-        attuale["profile"] = {**attuale.get("profile", {}), **dati["profile"]}
-    if isinstance(dati.get("notes"), list):
-        attuale["notes"] = [str(n) for n in dati["notes"][:200]]
-    if isinstance(dati.get("history"), list):
-        attuale["history"] = dati["history"][-100:]
-    if isinstance(dati.get("memories"), list):
-        attuale["memories"] = [m for m in dati["memories"][-200:] if isinstance(m, dict) and m.get("testo")]
-    if isinstance(dati.get("reminders"), list):
-        attuale["reminders"] = [r for r in dati["reminders"][-200:] if isinstance(r, dict) and r.get("testo") and r.get("scadenza")]
-    if isinstance(dati.get("cards"), list):
-        attuale["cards"] = [c for c in dati["cards"][-500:] if isinstance(c, dict) and c.get("fronte") and c.get("retro")]
-    if isinstance(dati.get("city"), str):
-        attuale["city"] = dati["city"].strip()[:80]
-    attuale["updatedAt"] = dati.get("updatedAt") or datetime.now(timezone.utc).isoformat()
-
-    _salva_stato_disco(attuale)
-    return jsonify({"ok": True, "updatedAt": attuale["updatedAt"]})
+        risposta = jsonify(_carica_stato_utente(uid))
+    else:
+        if request.content_length and request.content_length > 1000000:
+            return jsonify({"errore": "Dati troppo grandi"}), 413
+        dati = request.get_json(silent=True) or {}
+        if not isinstance(dati, dict):
+            return jsonify({"errore": "Dati non validi"}), 400
+        attuale = _carica_stato_utente(uid)
+        if isinstance(dati.get("profile"), dict):
+            attuale["profile"] = dati["profile"]
+        for chiave, limite in (("notes", 200), ("history", 100), ("memories", 200), ("reminders", 200), ("cards", 500)):
+            if isinstance(dati.get(chiave), list):
+                attuale[chiave] = dati[chiave][-limite:]
+        if isinstance(dati.get("city"), str):
+            attuale["city"] = dati["city"].strip()[:80]
+        attuale["updatedAt"] = datetime.now(timezone.utc).isoformat()
+        _salva_stato_utente(uid, attuale)
+        risposta = jsonify({"ok": True, "updatedAt": attuale["updatedAt"]})
+    risposta.headers["Cache-Control"] = "no-store"
+    return risposta
 
 
 REGOLE_ACCURATEZZA = (
@@ -555,17 +576,6 @@ def chat():
     if studio:
         return genera_studio(modello, testo_pdf, storico_browser)
 
-    stato_mag = _carica_stato_disco()
-    memorie_txt = ""
-    _mem = [m for m in (stato_mag.get("memories") or []) if isinstance(m, dict) and m.get("testo")][-15:]
-    if _mem:
-        memorie_txt += "\n\nRicordi salvati su Lorenzo:\n" + "\n".join(
-            "- " + str(m.get("testo")) + (f" (data: {m.get('data')})" if m.get("data") else "") for m in _mem
-        )
-    _prom = [r for r in (stato_mag.get("reminders") or []) if isinstance(r, dict) and r.get("testo") and not r.get("fatto")][-5:]
-    if _prom:
-        memorie_txt += "\n\nPromemoria attivi:\n" + "\n".join("- " + str(r.get("testo")) for r in _prom)
-
     istruzioni = (
         "Sei J.A.R.V.I.S., l'assistente IA personale creato da uno studente del primo anno "
         "appassionato di informatica e motori. Rispondi in italiano in modo chiaro, "
@@ -590,8 +600,6 @@ def chat():
         istruzioni += f"\n\nAppunti dello studente:\n{testo_appunti}"
     if testo_pdf:
         istruzioni += f"\n\nContenuto del file PDF allegato:\n{testo_pdf[:6000]}"
-    if memorie_txt:
-        istruzioni += memorie_txt
 
     messaggi_invio = [{"role": "system", "content": istruzioni}]
     ultimi = limita_storico(storico_browser[-10:])
@@ -842,10 +850,9 @@ def api_meteo():
         return jsonify({"ok": False, "errore": "Non autorizzato"}), 401
     citta = (request.args.get("citta") or "").strip()[:80]
     if not citta:
-        stato = _carica_stato_disco()
-        citta = str(stato.get("city") or "").strip()
+        citta = os.environ.get("METEO_CITTA", "").strip()
     if not citta:
-        citta = os.environ.get("METEO_CITTA", "").strip() or "Roma"
+        return jsonify({"ok": False, "errore": "Imposta la tua città in «Cosa ricordo di te» per il meteo."}), 400
     try:
         url_geo = (
             "https://geocoding-api.open-meteo.com/v1/search?name="

@@ -1,0 +1,6 @@
+
+# Dati privati e file Python locali
+jarvis_state.json
+jarvis_users/
+__pycache__/
+*.pyc

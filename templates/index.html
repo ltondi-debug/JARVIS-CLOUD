@@ -4114,18 +4114,21 @@ document.addEventListener("DOMContentLoaded", () => {
       scrivi(CHIAVI.maggiordomoOra, String(Date.now()));
       programmaSincronia();
       clearTimeout(timerStatoServer);
-      timerStatoServer = setTimeout(() => {
-        fetch("/api/state", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-App-Password": leggi(CHIAVI.password, "") },
-          body: JSON.stringify({
-            password: leggi(CHIAVI.password, ""),
-            memories: puliti.memorie,
-            reminders: puliti.promemoria,
-            cards: puliti.carte,
-            city: puliti.citta
-          })
-        }).catch(() => {});
+      // L'ospite salva solo nel proprio browser. Solo un account autenticato
+      // può inviare dati alla propria area server, usando un token Firebase.
+      if (utente) timerStatoServer = setTimeout(async () => {
+        try {
+          const account = utente;
+          const token = await account.getIdToken();
+          if (!utente || utente.uid !== account.uid) return;
+          await fetch("/api/state", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token,
+              "X-App-Password": leggi(CHIAVI.password, "") },
+            body: JSON.stringify({ memories: puliti.memorie, reminders: puliti.promemoria,
+              cards: puliti.carte, city: puliti.citta })
+          });
+        } catch (e) { /* Il dato rimane nel browser; Firestore gestisce la sincronizzazione. */ }
       }, 800);
     }
     return puliti;
