@@ -56,12 +56,28 @@ class GuideRapideTest(unittest.TestCase):
         self.assertEqual(jarvis._contatore_chiamate['usate'], 0)
 
     def test_errore_specifico_non_coperto_passa_al_traduttore(self):
-        # Un codice concreto non deve essere intercettato da una guida generica:
+        # Un codice diverso da quelli coperti non deve essere intercettato da una guida generica:
         # deve restare None, cosi in chat() parte l'istruzione traduttore errori.
         self.assertIsNone(jarvis._risposta_rapida(
-            "Mi è comparso un errore 0x0000007B INACCESSIBLE_BOOT_DEVICE, cosa significa?"))
+            "Mi è comparso un errore 0xDEADBEEF, cosa significa?"))
         self.assertIn('TRADUTTORE ERRORI PC', jarvis._istruzione_speciale(
-            "Mi è comparso un errore 0x0000007B INACCESSIBLE_BOOT_DEVICE, cosa significa?"))
+            "Mi è comparso un errore 0xDEADBEEF, cosa significa?"))
+
+    def test_inaccessible_boot_device_riconosce_codice_e_nome(self):
+        casi = (
+            "Errore PC 0x0000007B: quale controllo sicuro posso fare per primo?",
+            "Errore PC INACCESSIBLE_BOOT_DEVICE: quale controllo sicuro posso fare per primo?",
+        )
+        for domanda in casi:
+            guida = jarvis._risposta_rapida(domanda)
+            self.assertIsNotNone(guida)
+            self.assertIn("INACCESSIBLE_BOOT_DEVICE", guida)
+            self.assertIn("Primo controllo", guida)
+            self.assertIn("Non cambiare l'ordine di avvio nel BIOS", guida)
+
+    def test_inaccessible_boot_device_teorico_non_intercettato(self):
+        self.assertIsNone(jarvis._risposta_rapida(
+            "Che cosa significa il termine INACCESSIBLE_BOOT_DEVICE in teoria?"))
 
     def test_con_immagine_la_guida_rapida_non_interviene(self):
         with patch.object(jarvis, 'crea_completamento', return_value=None):

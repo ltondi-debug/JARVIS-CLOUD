@@ -617,10 +617,13 @@ ISTRUZIONE_TRADUTTORE_ERRORI = (
     "o descrive un problema del computer, fai cosi:\n"
     "1. Prima traduci in italiano semplice/adatto al livello scelto che cosa significa, "
     "senza inventare cause certe: distingui cio che il messaggio dice davvero dalle ipotesi.\n"
-    "2. Poi dai passaggi ordinati e sicuri da provare UNO ALLA VOLTA, dal piu semplice al piu "
-    "risolutivo, dicendo dopo quale passaggio fermarsi e ricontrollare. Non proporre modifiche "
-    "pericolose (niente comandi distruttivi, niente modifiche al registro o al BIOS senza "
-    "avvertire del rischio); per formattazione, smontaggio o dubbi su dati importanti rimanda a un adulto/tecnico.\n"
+    "2. Poi proponi un solo controllo prudente alla volta (UNO ALLA VOLTA), dal piu semplice al piu "
+    "risolutivo: dai soltanto il primo, chiedi il risultato e fermati prima del successivo. "
+    "In generale non proporre operazioni pericolose: niente comandi distruttivi, modifiche al "
+    "registro o al BIOS senza avvertire chiaramente del rischio. Per errori di avvio come INACCESSIBLE_BOOT_DEVICE "
+    "non suggerire di cambiare ordine/modalita di avvio nel BIOS, modificare il registro, usare comandi distruttivi "
+    "o reinstallare Windows "
+    "come primo passo; per formattazione, smontaggio o dubbi su dati importanti rimanda a un adulto/tecnico.\n"
     "3. Chiedi alla fine quale passaggio ha funzionato o che cosa si vede ora, cosi si procede un passo alla volta.\n"
     "Se l'errore e gia coperto da una guida rapida, il sito la mostra senza consumare quota: "
     "in quel caso non serve ripeterla qui.\n"
@@ -768,6 +771,19 @@ GUIDA_PC_SCHERMO_BLU = (
     "*Controllo rapido e gratuito: non ha consumato quota.*"
 )
 
+GUIDA_PC_INACCESSIBLE_BOOT_DEVICE = (
+    "Il codice `0x0000007B` e il nome `INACCESSIBLE_BOOT_DEVICE` indicano che Windows, durante "
+    "l'avvio, non riesce ad accedere al disco o alla partizione da cui dovrebbe partire. Non "
+    "significa automaticamente che il disco sia guasto.\n\n"
+    "**Primo controllo, prudente e uno alla volta:** spegni completamente il PC; scollega solo "
+    "chiavette USB, dischi esterni o altri dispositivi di archiviazione collegati di recente "
+    "(lascia collegati tastiera e mouse), poi riaccendilo una sola volta.\n\n"
+    "Non cambiare l'ordine di avvio nel BIOS, non modificare il registro e non reinstallare Windows. "
+    "Fermati qui e dimmi se Windows si avvia o quale schermata compare: in base a quello scegliamo "
+    "il prossimo passo senza rischiare i dati.\n\n"
+    "*Controllo rapido e gratuito: non ha consumato quota.*"
+)
+
 GUIDA_PC_PROGRAMMA_NON_SI_APRE = (
     "Subito, signore. Proviamo in ordine.\n\n"
     "1. **Riavvia il PC**: chiudi tutto e riavvia; poi riprova ad aprire il programma.\n"
@@ -808,11 +824,22 @@ _RISPOSTE_RAPIDE = [
 ]
 
 
+def _e_inaccessible_boot_device(domanda):
+    """Riconosce il caso concreto 0x7B senza intercettare una domanda teorica."""
+    codice_o_nome = "0x0000007b" in domanda or "inaccessible_boot_device" in domanda
+    contesto_errore = any(p in domanda for p in (
+        "errore", "comparso", "schermo blu", "stop code", "non si avvia", "non parte",
+    ))
+    return codice_o_nome and contesto_errore
+
+
 def _risposta_rapida(testo):
     """Cerca una guida fissa per le domande piu comuni; None se non c'e corrispondenza."""
     domanda = _normalizza_domanda(testo)
     if len(domanda) < 8:
         return None
+    if _e_inaccessible_boot_device(domanda):
+        return GUIDA_PC_INACCESSIBLE_BOOT_DEVICE
     # Le spiegazioni ("spiegami come funziona...") non sono emergenze:
     # passano al modello, cosi il livello scelto (superiori/medie) viene usato.
     if any(p in domanda for p in (
@@ -883,9 +910,10 @@ def genera_studio(modello, documento, storico):
             model=modello,
             messages=[{"role": "system", "content": sistema}, {"role": "user", "content": richiesta}],
         )
+        contenuto = risposta.choices[0].message.content or ""
     except Exception as e:
         return Response(f"Errore API: {e}", status=502)
-    return Response(risposta.choices[0].message.content or "", mimetype="text/plain")
+    return Response(contenuto, mimetype="text/plain")
 
 
 @app.route("/chat", methods=["POST"])

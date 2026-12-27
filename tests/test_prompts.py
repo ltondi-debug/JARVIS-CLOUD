@@ -55,7 +55,7 @@ class PromptTest(unittest.TestCase):
 
     def test_istruzioni_speciali_per_domanda(self):
         casi = [
-            ("Mi è comparso un errore 0x0000007B, cosa significa?",
+            ("Mi è comparso un errore 0xDEADBEEF, cosa significa?",
              ('TRADUTTORE ERRORI PC', 'UNO ALLA VOLTA')),
             ("Aiutami con un esercizio in Python: somma due numeri",
              ('AIUTO CODICE', 'riga per riga')),

@@ -4427,8 +4427,11 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (/\b(lavoro|lavori|riparazione|cambio|montato|sostituito)\b/.test(low)) tipo = "lavoro";
     else if (/\b(speso|pagato|spesa|costo)\b/.test(low)) tipo = "spesa";
     let km = null;
-    let mKm = low.match(/(\d[\d\s.]*)\s*(?:km|chilometri)/);
-    if (mKm) km = numeroDaTesto(mKm[1].replace(/\s/g, "").replace(/\.(\d{3})\b/g, "$1"));
+    let mKm = low.match(/(?:\b(?:km|chilometri)\s*(\d[\d\s.]*)|(\d[\d\s.]*)\s*(?:km|chilometri))/);
+    if (mKm) {
+      const kmTesto = (mKm[1] || mKm[2]).replace(/\s/g, "").replace(/\.(\d{3})\b/g, "$1");
+      km = numeroDaTesto(kmTesto);
+    }
     let litri = null;
     let mL = low.match(/(\d+(?:[.,]\d+)?)\s*(?:litri|l)\b/);
     if (mL) litri = numeroDaTesto(mL[1]);
@@ -4544,8 +4547,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const low = normalizza(t);
     if (!/(piano di studio|piano studio|prepararmi (alla|per la) verifica|organizza lo studio|piano per la verifica|piano per l'interrogazione|come studio per|programma di studio)/.test(low)) return null;
     let materia = "";
-    let mMat = t.match(/(?:di|per|in)\s+([A-Za-zÀ-ÿ' ]{2,30}?)(?:\s+(?:il|per il|entro|prima del)\b|$)/i);
+    let mMat = t.match(/\b(?:verifica|interrogazione|esame)\s+(?:di|su)\s+([A-Za-zÀ-ÿ' ]{2,60}?)(?=\s+(?:il|entro|prima del|per il)\b|$)/i);
+    if (!mMat) mMat = t.match(/(?:di|per|in)\s+([A-Za-zÀ-ÿ' ]{2,60}?)(?:\s+(?:il|per il|entro|prima del)\b|$)/i);
     if (mMat) materia = mMat[1].replace(/\s+(il|per|entro)$/i, "").trim();
+    materia = materia.replace(/^(?:la|il|lo|l')\s+(?:verifica|interrogazione|esame)\s+(?:di|su)\s+/i, "").trim();
     let data = estraiDataRicordo(t);
     if (!data) {
       let mData = t.match(/(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)/);
@@ -4567,8 +4572,9 @@ document.addEventListener("DOMContentLoaded", () => {
       cursor.setDate(cursor.getDate() + 1);
     }
     const totale = giorni.length;
+    const troncato = cursor.getTime() < fine.getTime();
     const pianoRighe = giorni.map((g, i) => {
-      const ultimo = i === totale - 1;
+      const ultimo = !troncato && i === totale - 1;
       const meta = i === Math.floor(totale / 2);
       let compito;
       if (ultimo) compito = "Ripasso finale: rileggi schemi e flashcard, fai un'interrogazione a voce e segna gli ultimi dubbi.";
@@ -4587,13 +4593,24 @@ document.addEventListener("DOMContentLoaded", () => {
           creati++;
         }
       });
-      d.piani.push({ id: nuovoId(), materia: piano.materia, data: piano.dataISO, giorni: totale, creatoAt: Date.now() });
+      const chiaviPiani = new Set();
+      d.piani = d.piani.filter((p) => {
+        const chiave = normalizza(p.materia) + "\u0000" + String(p.data || "");
+        if (chiaviPiani.has(chiave)) return false;
+        chiaviPiani.add(chiave);
+        return true;
+      });
+      const chiavePiano = normalizza(piano.materia) + "\u0000" + piano.dataISO;
+      if (!chiaviPiani.has(chiavePiano)) {
+        d.piani.push({ id: nuovoId(), materia: piano.materia, data: piano.dataISO, giorni: totale, creatoAt: Date.now() });
+      }
     });
     controllaPromemoria();
     const elenco = pianoRighe.slice(0, 14).map((r) => r.data + ": " + r.testo.replace("Studio " + piano.materia + ": ", "")).join("\n");
     return {
       creati: creati, giorni: totale,
-      testo: "Certamente, signore. Piano per " + piano.materia + " fino al " + piano.dataISO + ": " + totale + " giorni (" + creati + " promemoria giornalieri salvati alle 16:00, senza doppioni).\n" +
+      testo: "Certamente, signore. Piano per " + piano.materia + ", verifica il " + piano.dataISO + ": " + totale + " giorni (" + creati + " promemoria giornalieri salvati alle 16:00, senza doppioni).\n" +
+        (troncato ? "Il piano copre solo i primi 60 giorni, non ancora tutta la distanza dalla verifica: chiedimi di aggiornarlo più avanti.\n" : "") +
         elenco + (totale > 14 ? "\n…e gli altri giorni nei promemoria e nel briefing." : "") +
         "\nMetodo: alterna studio nuovo, esercizi, flashcard con ripetizione scaglionata e interrogazione a voce. Trova i promemoria in «Cosa ricordo di te» e il riepilogo nel briefing."
     };
