@@ -100,6 +100,106 @@ OPENROUTER_FALLBACK_VISIONE = (
 )
 
 
+# --- Riserva gratuita Cloudflare Workers AI (account adulto, piano Free) ---
+# Se su Render esistono CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID,
+# quando tutti i modelli gratuiti di OpenRouter si bloccano (es. quota
+# giornaliera finita) la stessa richiesta riparte da qui, senza costi:
+# il piano Free da 10.000 Neurons/giorno, oltre quota le richieste
+# falliscono pulite. OpenRouter resta il principale: Cloudflare e solo
+# riserva automatica. Senza le due variabili questo blocco e inerte.
+CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_MODELLO_TESTO = (os.environ.get("CLOUDFLARE_MODELLO_TESTO", "@cf/qwen/qwen3.8-27b").strip()
+                            or "@cf/qwen/qwen3.8-27b")
+CLOUDFLARE_MODELLO_VISIONE = (os.environ.get("CLOUDFLARE_MODELLO_VISIONE", "@cf/qwen/qwen3.8-27b").strip()
+                              or "@cf/qwen/qwen3.8-27b")
+
+
+def _cloudflare_attivo():
+    return bool(CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
+
+
+def _cloudflare_url(modello):
+    return ("https://api.cloudflare.com/client/v4/accounts/"
+            f"{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions")
+
+
+def _messaggi_per_cloudflare(messaggi):
+    """Messaggi in formato OpenAI gia compatibile: invariati per Cloudflare."""
+    return messaggi
+
+
+def _risposta_cloudflare_a_oggetto(dati):
+    """Converte la risposta REST di Cloudflare nel formato usato da JARVIS."""
+    from types import SimpleNamespace
+    scelta = (dati or {}).get("choices") or [{}]
+    messaggio = scelta[0].get("message") or {}
+    contenuto = messaggio.get("content") or scelta[0].get("text") or ""
+    return SimpleNamespace(choices=[SimpleNamespace(
+        message=SimpleNamespace(content=contenuto, tool_calls=messaggio.get("tool_calls")),
+        finish_reason=scelta[0].get("finish_reason") or "stop",
+    )])
+
+
+def _crea_cloudflare(messaggi, max_tokens, modello, stream=False):
+    """Una chiamata a Cloudflare Workers AI; solleva se la risposta e un errore."""
+    corpo = {
+        "model": modello,
+        "messages": _messaggi_per_cloudflare(messaggi),
+        "max_tokens": max_tokens,
+        "stream": stream,
+    }
+    richiesta = urllib.request.Request(
+        _cloudflare_url(modello),
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+        dati = json.loads(risposta_http.read().decode("utf-8"))
+    if isinstance(dati, dict) and dati.get("success") is False:
+        raise RuntimeError(f"Cloudflare: {dati.get('errors')}")
+    return _risposta_cloudflare_a_oggetto(dati)
+
+
+def _flusso_cloudflare(messaggi, max_tokens, modello):
+    """Stessa chiamata in streaming: rende pezzi di testo come i modelli OpenAI."""
+    corpo = {
+        "model": modello,
+        "messages": _messaggi_per_cloudflare(messaggi),
+        "max_tokens": max_tokens,
+        "stream": True,
+    }
+    richiesta = urllib.request.Request(
+        _cloudflare_url(modello),
+        data=json.dumps(corpo).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+        for riga in risposta_http:
+            testo_riga = riga.decode("utf-8", "ignore").strip()
+            if not testo_riga.startswith("data:"):
+                continue
+            pezzo_dati = testo_riga[5:].strip()
+            if not pezzo_dati or pezzo_dati == "[DONE]":
+                continue
+            try:
+                dati = json.loads(pezzo_dati)
+            except Exception:
+                continue
+            scelte = dati.get("choices") or []
+            if scelte:
+                delta = scelte[0].get("delta") or {}
+                yield delta.get("content") or scelte[0].get("text") or ""
+
+
 def _e_errore_transitorio(errore):
     """429/5xx del provider gratuito: vale la pena provare un altro modello gratuito."""
     if getattr(errore, "status_code", None) in (429, 500, 502, 503, 504):
@@ -156,6 +256,8 @@ def _crea_visione_con_fallback(messaggi, max_tokens, stream=False):
             if not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
+    if _cloudflare_attivo():
+        return _crea_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, stream=stream)
     raise ultimo_errore
 
 
@@ -194,6 +296,9 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
             if scritto or not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
+    if _cloudflare_attivo():
+        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE)
+        return
     raise ultimo_errore
 
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
@@ -791,6 +896,9 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
             if not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
+    if _cloudflare_attivo():
+        kwargs_cf = {k: v for k, v in kwargs.items() if k not in ("model", "tools", "tool_choice")}
+        return _crea_cloudflare(kwargs_cf.get("messages") or [], max_tokens, CLOUDFLARE_MODELLO_TESTO)
     raise ultimo_errore
 
 
