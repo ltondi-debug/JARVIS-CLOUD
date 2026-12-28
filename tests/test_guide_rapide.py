@@ -9,7 +9,6 @@ import app as jarvis
 class GuideRapideTest(unittest.TestCase):
     def setUp(self):
         self.client = jarvis.app.test_client()
-        jarvis._contatore_chiamate.update({"giorno": None, "usate": 0})
 
     def test_risposta_rapida_moto_non_parte(self):
         guida = jarvis._risposta_rapida("La moto non parte, cosa controllo?")
@@ -44,7 +43,7 @@ class GuideRapideTest(unittest.TestCase):
         self.assertIsNone(jarvis._risposta_rapida("Come funziona la batteria di una moto?"))
         self.assertIsNone(jarvis._risposta_rapida("Che differenza c'e tra schermo blu e schermo nero?"))
 
-    def test_guida_rapida_non_chiama_il_modello_e_non_consuma_quota(self):
+    def test_guida_rapida_non_chiama_il_modello(self):
         with patch.object(jarvis, 'crea_completamento') as crea:
             res = self.client.post('/chat', json={
                 'cronologia': [{'role': 'user', 'content': 'La moto non parte, cosa controllo?'}],
@@ -53,7 +52,6 @@ class GuideRapideTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('Batteria', res.get_data(as_text=True))
         crea.assert_not_called()
-        self.assertEqual(jarvis._contatore_chiamate['usate'], 0)
 
     def test_errore_specifico_non_coperto_passa_al_traduttore(self):
         # Un codice diverso da quelli coperti non deve essere intercettato da una guida generica:

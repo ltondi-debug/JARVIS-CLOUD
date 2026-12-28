@@ -183,5 +183,30 @@ class EndpointAntiErroriTest(unittest.TestCase):
         self.assertIn('[p.2 §1]', prompt)
 
 
+    def test_se_analisi_fallisce_usa_ripiego_piu_corto(self):
+        corto = {
+            'titolo': 'Rivoluzione francese',
+            'sintesi': 'La Rivoluzione francese scoppiò nel 1789.',
+            'punti': [{'testo': 'La Rivoluzione francese scoppiò nel 1789', 'riferimento': '§1'}],
+            'parole_chiave': [], 'flashcards': [], 'quiz': [],
+        }
+        with patch.object(jarvis, 'crea_completamento', side_effect=[risposta('non sono JSON'), risposta(json.dumps(corto))]):
+            res = self.client.post('/api/appunti/analizza', json={'testo': DOCUMENTO})
+        self.assertEqual(res.status_code, 200)
+        appunti = res.get_json()['appunti']
+        self.assertIn('1789', appunti['sintesi'])
+        self.assertTrue(any('versione più corta' in a for a in appunti['avvisi']))
+
+    def test_se_analisi_fallisce_del_tutto_restituisce_testo_letto(self):
+        with patch.object(jarvis, 'crea_completamento', side_effect=RuntimeError('provider giu')):
+            res = self.client.post('/api/appunti/analizza', json={'testo': DOCUMENTO})
+        self.assertEqual(res.status_code, 200)
+        dati = res.get_json()
+        self.assertTrue(dati['ok'])
+        self.assertIn('Rivoluzione francese', dati['appunti']['sintesi'])
+        self.assertTrue(dati['appunti']['punti'])
+        self.assertTrue(any('analisi automatica non è riuscita' in a for a in dati['appunti']['avvisi']))
+
+
 if __name__ == '__main__':
     unittest.main()
