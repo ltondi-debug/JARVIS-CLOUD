@@ -151,9 +151,48 @@ def _crea_visione_con_fallback(messaggi, max_tokens, stream=False):
                 messages=messaggi,
                 max_tokens=max_tokens,
                 stream=stream,
+                timeout=90,
             )
         except Exception as e:
             if not _e_errore_transitorio(e):
+                raise
+            ultimo_errore = e
+    raise ultimo_errore
+
+
+def _flusso_visione_con_fallback(messaggi, max_tokens):
+    """Genera la risposta a una foto in streaming, con ripiego tra modelli gratuiti.
+
+    Se il primo modello gratuito non produce nulla in tempo utile (o si
+    interrompe prima del primo pezzo), si passa al modello gratuito
+    successivo: per le foto contano risposta sempre disponibile e tempi
+    ragionevoli piu della continuazione dello stesso modello lento.
+    """
+    client_attivo = _client_chat()
+    if _client_openrouter is None:
+        flusso = _crea_visione_con_fallback(messaggi, max_tokens=max_tokens, stream=True)
+        for chunk in flusso:
+            yield chunk.choices[0].delta.content or ""
+        return
+    ultimo_errore = None
+    for modello in _modelli_visione_openrouter():
+        scritto = False
+        try:
+            flusso = client_attivo.chat.completions.create(
+                model=modello,
+                messages=messaggi,
+                max_tokens=max_tokens,
+                stream=True,
+                timeout=90,
+            )
+            for chunk in flusso:
+                pezzo = chunk.choices[0].delta.content or ""
+                if pezzo:
+                    scritto = True
+                yield pezzo
+            return
+        except Exception as e:
+            if scritto or not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
     raise ultimo_errore
@@ -1291,9 +1330,7 @@ def chat():
         try:
             if immagine_b64:
                 _registra_chiamata()
-                flusso = _crea_visione_con_fallback(messaggi_invio, max_tokens=1200, stream=True)
-                for chunk in flusso:
-                    yield chunk.choices[0].delta.content or ""
+                yield from _flusso_visione_con_fallback(messaggi_invio, max_tokens=1200)
                 return
 
            # 1. Se la domanda è sul meteo, cerca prima sul web e inietta i dati
