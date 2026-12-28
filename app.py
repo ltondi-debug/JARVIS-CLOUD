@@ -50,10 +50,15 @@ def _client_chat():
 # Su OpenRouter i modelli attuali esistono ma sono a pagamento; per restare
 # nel piano Free l'adulto puo impostare questi nomi (variabili d'ambiente,
 # valori predefiniti gratuiti verificati nel catalogo OpenRouter):
-#   OPENROUTER_MODELLO_TESTO  (predefinito: openrouter/free)
-#   OPENROUTER_MODELLO_VISIONE (predefinito: google/gemma-4-26b-a4b-it:free)
-OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "openrouter/free").strip() or "openrouter/free"
-OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "google/gemma-4-26b-a4b-it:free").strip() or "google/gemma-4-26b-a4b-it:free"
+#   OPENROUTER_MODELLO_TESTO  (predefinito: google/gemma-4-31b-it:free)
+#   OPENROUTER_MODELLO_VISIONE (predefinito: google/gemma-4-31b-it:free)
+# Nota: qwen/qwen3.8-27b esiste su OpenRouter solo a pagamento (nessuna
+# variante :free nel catalogo), quindi non viene impostato: niente crediti.
+# Lo stesso modello gratuito fa testo e foto, cosi le prove difficili
+# misurano un unico modello; le variabili d'ambiente possono comunque
+# riportare testo e foto a modelli diversi senza toccare il codice.
+OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
+OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
 
 
 def _modello_effettivo(modello):
