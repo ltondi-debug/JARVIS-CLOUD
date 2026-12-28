@@ -85,6 +85,19 @@ class PromptTest(unittest.TestCase):
             self.assertNotIn('AIUTO CODICE', system)
             self.assertNotIn('PIANO STUDIO PER UNA VERIFICA', system)
 
+    def test_jarvis_e_un_ia_generale_non_solo_informatica_e_moto(self):
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Perché il cielo è azzurro?'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': ''
+            })
+            self.assertEqual(res.status_code, 200)
+            system = crea.call_args.kwargs['messages'][0]['content']
+            self.assertIn('assistente IA personale generale', system)
+            self.assertIn('qualsiasi domanda legittima', system)
+            self.assertIn('senza limitarti a informatica e motori', system)
+            self.assertNotIn('appassionato di informatica e motori. Rispondi', system)
+
     def test_studio_usa_documento_fornito(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:
             res = self.client.post('/chat', json={

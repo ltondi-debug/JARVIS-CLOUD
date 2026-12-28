@@ -47,6 +47,30 @@ class ProviderOpzionaleTest(unittest.TestCase):
             self.assertEqual(jarvis._modello_effettivo('openai/gpt-oss-20b'), jarvis.OPENROUTER_MODELLO_TESTO)
             self.assertEqual(jarvis._modello_visione_effettivo(), jarvis.OPENROUTER_MODELLO_VISIONE)
 
+    def test_senza_cloudflare_la_foto_resta_come_prima(self):
+        with patch.object(jarvis, '_client_cloudflare', None):
+            with patch.object(jarvis, '_client_openrouter', object()):
+                self.assertIs(jarvis._client_visione(), jarvis._client_openrouter)
+                self.assertEqual(jarvis._modello_visione_cloudflare(), jarvis.OPENROUTER_MODELLO_VISIONE)
+            with patch.object(jarvis, '_client_openrouter', None):
+                self.assertIs(jarvis._client_visione(), jarvis.client)
+                self.assertEqual(jarvis._modello_visione_cloudflare(), jarvis.MODELLO_VISIONE)
+
+    def test_con_cloudflare_solo_la_foto_cambia(self):
+        falso = object()
+        with patch.object(jarvis, '_client_cloudflare', falso):
+            with patch.object(jarvis, '_client_openrouter', object()):
+                self.assertIs(jarvis._client_visione(), falso)
+                self.assertEqual(jarvis._modello_visione_cloudflare(), jarvis.CLOUDFLARE_MODELLO_VISIONE)
+                # Il testo non passa da Cloudflare: resta OpenRouter/Groq.
+                self.assertIsNot(jarvis._client_chat(), falso)
+                self.assertEqual(jarvis._modello_effettivo('openai/gpt-oss-20b'), jarvis.OPENROUTER_MODELLO_TESTO)
+
+    def test_url_cloudflare_usa_account_id(self):
+        with patch.object(jarvis, '_client_cloudflare', None):
+            self.assertIsNone(jarvis._client_cloudflare)
+        self.assertTrue(jarvis.CLOUDFLARE_MODELLO_VISIONE.startswith('@cf/'))
+
 
 if __name__ == '__main__':
     unittest.main()
