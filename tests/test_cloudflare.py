@@ -40,6 +40,31 @@ class CloudflareRipiegoTest(unittest.TestCase):
             CLOUDFLARE_ACCOUNT_ID='account-di-prova',
         )
 
+    def test_nomi_cloudfare_gia_su_render_vengono_letti(self):
+        with patch.dict(os.environ, {
+            'CLOUDFLARE_API_TOKEN': '',
+            'CLOUDFLARE_ACCOUNT_ID': '',
+            'CLOUDFARE_API_TOKEN': 'token-render',
+            'CLOUDFARE_ACCOUNT_ID': 'account-render',
+        }):
+            self.assertEqual(
+                jarvis._valore_variabile('CLOUDFLARE_API_TOKEN', 'CLOUDFARE_API_TOKEN'),
+                'token-render')
+            self.assertEqual(
+                jarvis._valore_variabile('CLOUDFLARE_ACCOUNT_ID', 'CLOUDFARE_ACCOUNT_ID'),
+                'account-render')
+
+    def test_etichetta_provider_non_contiene_segreti(self):
+        import io as _io
+        from contextlib import redirect_stdout
+        buffer = _io.StringIO()
+        with redirect_stdout(buffer):
+            jarvis._segnala_provider('cloudflare', '@cf/qwen/qwen3.8-27b', 'testo')
+        riga = buffer.getvalue()
+        self.assertIn('JARVIS_PROVIDER provider=cloudflare', riga)
+        self.assertIn('@cf/qwen/qwen3.8-27b', riga)
+        self.assertNotIn('token', riga.lower())
+
     def test_senza_variabili_cloudflare_e_inerte(self):
         with patch.multiple(jarvis, CLOUDFLARE_API_TOKEN='', CLOUDFLARE_ACCOUNT_ID=''):
             self.assertFalse(jarvis._cloudflare_attivo())

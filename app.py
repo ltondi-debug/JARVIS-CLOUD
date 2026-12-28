@@ -108,8 +108,23 @@ OPENROUTER_FALLBACK_VISIONE = (
 # il piano Free da 10.000 Neurons/giorno, oltre quota le richieste
 # falliscono pulite. OpenRouter resta il principale: Cloudflare e solo
 # riserva automatica. Senza le due variabili questo blocco e inerte.
-CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
-CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+# Nota 28/12/2026: su Render i valori erano salvati con i nomi
+# CLOUDFARE_API_TOKEN / CLOUDFARE_ACCOUNT_ID (una sola "U"), quindi la
+# riserva restava spenta. Il codice accetta anche quei nomi, cosi i
+# valori gia presenti vengono usati senza doverli reinserire.
+
+
+def _valore_variabile(*nomi):
+    """Primo valore non vuoto tra i nomi dati (tollera refusi gia salvati su Render)."""
+    for nome in nomi:
+        valore = os.environ.get(nome, "").strip()
+        if valore:
+            return valore
+    return ""
+
+
+CLOUDFLARE_API_TOKEN = _valore_variabile("CLOUDFLARE_API_TOKEN", "CLOUDFARE_API_TOKEN")
+CLOUDFLARE_ACCOUNT_ID = _valore_variabile("CLOUDFLARE_ACCOUNT_ID", "CLOUDFARE_ACCOUNT_ID")
 CLOUDFLARE_MODELLO_TESTO = (os.environ.get("CLOUDFLARE_MODELLO_TESTO", "@cf/qwen/qwen3.8-27b").strip()
                             or "@cf/qwen/qwen3.8-27b")
 CLOUDFLARE_MODELLO_VISIONE = (os.environ.get("CLOUDFLARE_MODELLO_VISIONE", "@cf/qwen/qwen3.8-27b").strip()
@@ -118,6 +133,21 @@ CLOUDFLARE_MODELLO_VISIONE = (os.environ.get("CLOUDFLARE_MODELLO_VISIONE", "@cf/
 
 def _cloudflare_attivo():
     return bool(CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
+
+
+def _segnala_provider(provider, modello=None, canale="testo"):
+    """Riga JARVIS_PROVIDER nei log: dice quale servizio ha risposto (niente segreti)."""
+    print(f"JARVIS_PROVIDER provider={provider} modello={modello or '-'} canale={canale}", flush=True)
+
+
+def _con_etichetta_provider(flusso, provider, modello, canale="testo"):
+    """Segna il provider al primo pezzo vero, poi lascia passare lo stream."""
+    segnato = False
+    for chunk in flusso:
+        if not segnato:
+            segnato = True
+            _segnala_provider(provider, modello, canale)
+        yield chunk
 
 
 def _cloudflare_url(modello):
@@ -133,6 +163,8 @@ def _messaggi_per_cloudflare(messaggi):
 def _risposta_cloudflare_a_oggetto(dati):
     """Converte la risposta REST di Cloudflare nel formato usato da JARVIS."""
     from types import SimpleNamespace
+    if isinstance(dati, dict) and not dati.get("choices") and isinstance(dati.get("result"), dict):
+        dati = dati["result"]
     scelta = (dati or {}).get("choices") or [{}]
     messaggio = scelta[0].get("message") or {}
     contenuto = messaggio.get("content") or scelta[0].get("text") or ""
@@ -142,7 +174,7 @@ def _risposta_cloudflare_a_oggetto(dati):
     )])
 
 
-def _crea_cloudflare(messaggi, max_tokens, modello, stream=False):
+def _crea_cloudflare(messaggi, max_tokens, modello, stream=False, canale="testo"):
     """Una chiamata a Cloudflare Workers AI; solleva se la risposta e un errore."""
     corpo = {
         "model": modello,
@@ -159,14 +191,21 @@ def _crea_cloudflare(messaggi, max_tokens, modello, stream=False):
         },
         method="POST",
     )
-    with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
-        dati = json.loads(risposta_http.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+            dati = json.loads(risposta_http.read().decode("utf-8"))
+    except Exception as e:
+        codice = getattr(e, "code", None)
+        if codice:
+            raise RuntimeError(f"Cloudflare HTTP {codice}") from e
+        raise
     if isinstance(dati, dict) and dati.get("success") is False:
         raise RuntimeError(f"Cloudflare: {dati.get('errors')}")
+    _segnala_provider("cloudflare", modello, canale)
     return _risposta_cloudflare_a_oggetto(dati)
 
 
-def _flusso_cloudflare(messaggi, max_tokens, modello):
+def _flusso_cloudflare(messaggi, max_tokens, modello, canale="testo"):
     """Stessa chiamata in streaming: rende pezzi di testo come i modelli OpenAI."""
     corpo = {
         "model": modello,
@@ -183,22 +222,35 @@ def _flusso_cloudflare(messaggi, max_tokens, modello):
         },
         method="POST",
     )
-    with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
-        for riga in risposta_http:
-            testo_riga = riga.decode("utf-8", "ignore").strip()
-            if not testo_riga.startswith("data:"):
-                continue
-            pezzo_dati = testo_riga[5:].strip()
-            if not pezzo_dati or pezzo_dati == "[DONE]":
-                continue
-            try:
-                dati = json.loads(pezzo_dati)
-            except Exception:
-                continue
-            scelte = dati.get("choices") or []
-            if scelte:
-                delta = scelte[0].get("delta") or {}
-                yield delta.get("content") or scelte[0].get("text") or ""
+    segnato = False
+    try:
+        with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+            for riga in risposta_http:
+                testo_riga = riga.decode("utf-8", "ignore").strip()
+                if not testo_riga.startswith("data:"):
+                    continue
+                pezzo_dati = testo_riga[5:].strip()
+                if not pezzo_dati or pezzo_dati == "[DONE]":
+                    continue
+                try:
+                    dati = json.loads(pezzo_dati)
+                except Exception:
+                    continue
+                if isinstance(dati, dict) and not dati.get("choices") and isinstance(dati.get("result"), dict):
+                    dati = dati["result"]
+                scelte = dati.get("choices") or []
+                if scelte:
+                    delta = scelte[0].get("delta") or {}
+                    testo_pezzo = delta.get("content") or scelte[0].get("text") or ""
+                    if testo_pezzo and not segnato:
+                        segnato = True
+                        _segnala_provider("cloudflare", modello, canale)
+                    yield testo_pezzo
+    except Exception as e:
+        codice = getattr(e, "code", None)
+        if codice:
+            raise RuntimeError(f"Cloudflare HTTP {codice}") from e
+        raise
 
 
 def _e_errore_transitorio(errore):
@@ -237,28 +289,32 @@ def _crea_visione_con_fallback(messaggi, max_tokens, stream=False):
     """
     client_attivo = _client_chat()
     if _client_openrouter is None:
-        return client_attivo.chat.completions.create(
+        esito = client_attivo.chat.completions.create(
             model=_modello_visione_effettivo(),
             messages=messaggi,
             max_tokens=max_tokens,
             stream=stream,
         )
+        _segnala_provider("groq", _modello_visione_effettivo(), "foto")
+        return esito
     ultimo_errore = None
     for modello in _modelli_visione_openrouter():
         try:
-            return client_attivo.chat.completions.create(
+            esito = client_attivo.chat.completions.create(
                 model=modello,
                 messages=messaggi,
                 max_tokens=max_tokens,
                 stream=stream,
                 timeout=90,
             )
+            _segnala_provider("openrouter", modello, "foto")
+            return esito
         except Exception as e:
             if not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
     if _cloudflare_attivo():
-        return _crea_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, stream=stream)
+        return _crea_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, stream=stream, canale="foto")
     raise ultimo_errore
 
 
@@ -273,8 +329,7 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
     client_attivo = _client_chat()
     if _client_openrouter is None:
         flusso = _crea_visione_con_fallback(messaggi, max_tokens=max_tokens, stream=True)
-        for chunk in flusso:
-            yield chunk.choices[0].delta.content or ""
+        yield from _con_etichetta_provider(flusso, "groq", _modello_visione_effettivo(), "foto") if False else _flusso_visione_grezzo(flusso, "groq", _modello_visione_effettivo(), "foto")
         return
     ultimo_errore = None
     for modello in _modelli_visione_openrouter():
@@ -287,8 +342,12 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
                 stream=True,
                 timeout=90,
             )
+            pezzo_visto = False
             for chunk in flusso:
                 pezzo = chunk.choices[0].delta.content or ""
+                if pezzo and not pezzo_visto:
+                    pezzo_visto = True
+                    _segnala_provider("openrouter", modello, "foto")
                 if pezzo:
                     scritto = True
                 yield pezzo
@@ -298,9 +357,20 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
                 raise
             ultimo_errore = e
     if _cloudflare_attivo():
-        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE)
+        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, canale="foto")
         return
     raise ultimo_errore
+
+
+def _flusso_visione_grezzo(flusso, provider, modello, canale="foto"):
+    """Rende i pezzi di un flusso visione gia aperto, segnando il provider."""
+    segnato = False
+    for chunk in flusso:
+        pezzo = chunk.choices[0].delta.content or ""
+        if pezzo and not segnato:
+            segnato = True
+            _segnala_provider(provider, modello, canale)
+        yield pezzo
 
 CARTELLA_BASE = os.path.dirname(os.path.abspath(__file__))
 FILE_APPUNTI = os.path.join(CARTELLA_BASE, "appunti.txt")
@@ -897,31 +967,41 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
     if client_attivo is client:
         kwargs.update(reasoning_effort="low")
         try:
-            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
+            esito = client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
+            _segnala_provider("groq", kwargs.get("model"), "testo")
+            return esito
         except Exception as e:
             testo = str(e).lower()
             if "413" not in testo and "too large" not in testo:
                 raise
-            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
+            esito = client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
+            _segnala_provider("groq", kwargs.get("model"), "testo")
+            return esito
     modelli = _modelli_testo_openrouter() if kwargs.get("model") else [kwargs.get("model")]
     ultimo_errore = None
     for modello in modelli:
         kwargs_try = dict(kwargs)
         kwargs_try["model"] = modello
         try:
-            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs_try)
+            esito = client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs_try)
+            _segnala_provider("openrouter", modello, "testo")
+            return esito
         except Exception as e:
             testo = str(e).lower()
             if "413" in testo or "too large" in testo:
-                return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs_try)
+                esito = client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs_try)
+                _segnala_provider("openrouter", modello, "testo")
+                return esito
             if not _e_errore_transitorio(e):
                 raise
             ultimo_errore = e
     if _cloudflare_attivo():
         messaggi_cf = kwargs.get("messages") or []
         if kwargs.get("stream"):
-            return _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO)
-        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO)
+            return _con_etichetta_provider(
+                _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO),
+                "cloudflare", CLOUDFLARE_MODELLO_TESTO, "testo")
+        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
     raise ultimo_errore
 
 
