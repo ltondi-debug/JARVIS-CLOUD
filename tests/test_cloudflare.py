@@ -17,7 +17,7 @@ class _RispostaFinta:
         return self._corpo
 
     def __iter__(self):
-        return iter([self._corpo])
+        return iter(self._corpo.splitlines(keepends=True))
 
     def __enter__(self):
         return self
@@ -73,7 +73,7 @@ class CloudflareRipiegoTest(unittest.TestCase):
             'data: {"choices":[{"delta":{"content":"te"}}]}',
             'data: [DONE]',
         ]
-        corpo = ("\n".join(righe)).encode('utf-8')
+        corpo = ("\n".join(righe) + "\n").encode('utf-8')
         with self._abilita(), patch('app.urllib.request.urlopen', return_value=_RispostaFinta(corpo)):
             pezzi = list(jarvis._flusso_cloudflare(
                 [{"role": "user", "content": "ciao"}], 100, "@cf/qwen/qwen3.8-27b"))
