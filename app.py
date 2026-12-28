@@ -13,6 +13,7 @@ import queue
 import threading
 import time
 from datetime import datetime, timezone
+from types import SimpleNamespace
 import asyncio
 from flask import Flask, render_template, request, Response, stream_with_context, jsonify, send_from_directory
 from groq import Groq
@@ -867,6 +868,26 @@ def limita_storico(messaggi):
     return tenuti[::-1]
 
 
+def _chunk_cloudflare(testo):
+    """Pezzo in formato OpenAI: cosi flusso_completo lo tratta come gli altri."""
+    from types import SimpleNamespace
+    return SimpleNamespace(choices=[SimpleNamespace(
+        delta=SimpleNamespace(content=testo or ""),
+        finish_reason=None,
+    )])
+
+
+def _flusso_cloudflare_compatibile(messaggi, max_tokens, modello):
+    """Generatore di chunk OpenAI-compatibili dalla riserva Cloudflare."""
+    for pezzo in _flusso_cloudflare(messaggi, max_tokens, modello):
+        if pezzo:
+            yield _chunk_cloudflare(pezzo)
+    yield SimpleNamespace(choices=[SimpleNamespace(
+        delta=SimpleNamespace(content=""),
+        finish_reason="stop",
+    )])
+
+
 def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
     """Chiama il provider attivo; su OpenRouter ripiega su altri modelli gratuiti se il primo da 429/5xx.
 
@@ -897,8 +918,10 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
                 raise
             ultimo_errore = e
     if _cloudflare_attivo():
-        kwargs_cf = {k: v for k, v in kwargs.items() if k not in ("model", "tools", "tool_choice")}
-        return _crea_cloudflare(kwargs_cf.get("messages") or [], max_tokens, CLOUDFLARE_MODELLO_TESTO)
+        messaggi_cf = kwargs.get("messages") or []
+        if kwargs.get("stream"):
+            return _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO)
+        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO)
     raise ultimo_errore
 
 
