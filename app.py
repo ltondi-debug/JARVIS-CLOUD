@@ -192,7 +192,7 @@ def _crea_cloudflare(messaggi, max_tokens, modello, stream=False, canale="testo"
         method="POST",
     )
     try:
-        with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+        with urllib.request.urlopen(richiesta, timeout=240) as risposta_http:
             dati = json.loads(risposta_http.read().decode("utf-8"))
     except Exception as e:
         codice = getattr(e, "code", None)
@@ -224,7 +224,7 @@ def _flusso_cloudflare(messaggi, max_tokens, modello, canale="testo"):
     )
     segnato = False
     try:
-        with urllib.request.urlopen(richiesta, timeout=120) as risposta_http:
+        with urllib.request.urlopen(richiesta, timeout=240) as risposta_http:
             for riga in risposta_http:
                 testo_riga = riga.decode("utf-8", "ignore").strip()
                 if not testo_riga.startswith("data:"):
@@ -1001,6 +1001,8 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
             return _con_etichetta_provider(
                 _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO),
                 "cloudflare", CLOUDFLARE_MODELLO_TESTO, "testo")
+        # Cloudflare qui viene chiamato senza tools: la chat li gestisce
+        # gia sul percorso OpenRouter; sul ripiego contano testo e stabilita.
         return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
     raise ultimo_errore
 
@@ -1507,6 +1509,12 @@ def chat():
 
             scelta = prima_risposta.choices[0]
             msg_ai = scelta.message
+
+            # Risposta vuota (capita con risposte lunghe sul ripiego):
+            # invece di mostrare vuoto, riprovo in streaming senza tools.
+            if not (msg_ai.content or "").strip() and not getattr(msg_ai, "tool_calls", None):
+                yield from flusso_completo(modello, messaggi_invio)
+                return
 
             if msg_ai.tool_calls:
                 messaggi_invio.append(msg_ai)

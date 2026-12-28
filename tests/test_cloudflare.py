@@ -104,6 +104,23 @@ class CloudflareRipiegoTest(unittest.TestCase):
                 [{"role": "user", "content": "ciao"}], 100, "@cf/qwen/qwen3.8-27b"))
         self.assertEqual("".join(pezzi), "Parte")
 
+    def test_chat_vuota_ripiega_in_streaming(self):
+        vuota = SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content="", tool_calls=None), finish_reason="stop")])
+
+        def _flusso_finto(modello, messaggi):
+            yield "Risposta in streaming"
+
+        client = jarvis.app.test_client()
+        with patch.object(jarvis, 'crea_completamento', return_value=vuota), \
+                patch.object(jarvis, 'flusso_completo', side_effect=_flusso_finto):
+            res = client.post("/chat", json={
+                "cronologia": [{"role": "user", "content": "Spiegami Python in modo lungo"}],
+                "modello": "openai/gpt-oss-20b",
+            })
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Risposta in streaming", res.get_data(as_text=True))
+
 
 if __name__ == '__main__':
     unittest.main()
