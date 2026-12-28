@@ -5247,7 +5247,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const res = await fetch("/api/appunti/analizza", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-App-Password": leggi(CHIAVI.password, "") },
+        headers: { "Content-Type": "application/json", "Accept": "text/event-stream", "X-App-Password": leggi(CHIAVI.password, "") },
         body: JSON.stringify({
           password: leggi(CHIAVI.password, ""),
           testo: testo.slice(0, 12000),
@@ -5262,7 +5262,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       if (!res.ok) throw new Error(await leggiErroreHttp(res, "Analisi non riuscita (" + res.status + ")."));
-      const json = await res.json();
+      let json;
+      if ((res.headers.get("Content-Type") || "").toLowerCase().includes("text/event-stream")) {
+        const contenitore = { content: "" };
+        await leggiRispostaStream(res, contenitore, () => {});
+        json = JSON.parse(contenitore.content || "{}");
+      } else {
+        json = await res.json();
+      }
+      if (!json.ok && json.errore) throw new Error(String(json.errore));
       const appunti = normalizzaAppunti(json.appunti || json);
       materialeStudioCorrente = testo || "";
       mostraAppuntiAnalizzati(appunti, file.name, testo, immagine);
