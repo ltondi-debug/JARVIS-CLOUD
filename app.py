@@ -50,15 +50,19 @@ def _client_chat():
 # Su OpenRouter i modelli attuali esistono ma sono a pagamento; per restare
 # nel piano Free l'adulto puo impostare questi nomi (variabili d'ambiente,
 # valori predefiniti gratuiti verificati nel catalogo OpenRouter):
-#   OPENROUTER_MODELLO_TESTO  (predefinito: google/gemma-4-31b-it:free)
-#   OPENROUTER_MODELLO_VISIONE (predefinito: google/gemma-4-31b-it:free)
+#   OPENROUTER_MODELLO_TESTO  (predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free)
+#   OPENROUTER_MODELLO_VISIONE (predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free)
 # Nota: qwen/qwen3.8-27b esiste su OpenRouter solo a pagamento (nessuna
 # variante :free nel catalogo), quindi non viene impostato: niente crediti.
+# Il 28/12/2026 Gemma 4 31B gratuito ha dato 429 ripetuti dopo un solo
+# successo: per JARVIS conta piu la stabilita della dimensione, quindi il
+# modello principale e ora Nemotron Nano Omni gratuito (testo+immagini,
+# ragionamento, strumenti); Gemma resta solo come ripiego piu indietro.
 # Lo stesso modello gratuito fa testo e foto, cosi le prove difficili
 # misurano un unico modello; le variabili d'ambiente possono comunque
 # riportare testo e foto a modelli diversi senza toccare il codice.
-OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
-OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "google/gemma-4-31b-it:free").strip() or "google/gemma-4-31b-it:free"
+OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip() or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip() or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
 
 
 def _modello_effettivo(modello):
@@ -77,18 +81,20 @@ def _modello_visione_effettivo():
 # Ripiego automatico gratuito (verificato nel catalogo OpenRouter il 28/12/2026):
 # se il modello principale restituisce 429 o un errore 5xx del provider,
 # la stessa richiesta viene ritentata con questi modelli gratuiti, in ordine.
-# Sono tutti gratuiti (prezzo 0) e accettano testo e immagini; openrouter/free
-# chiude la lista come ultima spiaggia. Le variabili d'ambiente sopra possono
-# cambiare il modello principale, ma il ripiego resta sempre gratuito.
+# Sono tutti gratuiti (prezzo 0); per le foto accettano anche le immagini.
+# Gemma 4 31B gratuito e piu indietro perche il 28/12 ha dato 429 ripetuti;
+# openrouter/free chiude la lista come ultima spiaggia. Le variabili
+# d'ambiente sopra possono cambiare il modello principale, ma il ripiego
+# resta sempre gratuito.
 OPENROUTER_FALLBACK_TESTO = (
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "particle-ai/particle-1:free",
+    "z-ai/glm-5.3:free",
     "google/gemma-4-31b-it:free",
     "openrouter/free",
 )
 OPENROUTER_FALLBACK_VISIONE = (
-    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "particle-ai/particle-1:free",
+    "nvidia/nemotron-3.5-super-vl:free",
     "google/gemma-4-31b-it:free",
     "openrouter/free",
 )
@@ -101,7 +107,8 @@ def _e_errore_transitorio(errore):
     testo = str(errore)
     return any(segno in testo for segno in (
         "429", "Provider returned error", "Rate limit", "rate_limit",
-        "temporarily unavailable", "503",
+        "temporarily unavailable", "503", "timed out", "timeout",
+        "aborted", "Connection error",
     ))
 
 

@@ -34,7 +34,7 @@ class GunicornConfigTest(unittest.TestCase):
             if "=" in line
         }
         self.assertEqual(settings.get("config"), "./gunicorn.conf.py")
-        self.assertEqual(settings.get("timeout"), "120")
+        self.assertEqual(settings.get("timeout"), "300")
 
 
 if __name__ == "__main__":
