@@ -68,42 +68,6 @@ def _modello_visione_effettivo():
         return MODELLO_VISIONE
     return OPENROUTER_MODELLO_VISIONE
 
-
-# --- Provider foto alternativo: Cloudflare Workers AI (solo se configurato) ---
-# Il modello foto gratuito di OpenRouter ha dato errore 429. Workers AI ha
-# un endpoint compatibile OpenAI e un modello vision dedicato; la quota
-# gratuita e di 10.000 Neurons al giorno e oltre quella le richieste
-# falliscono (nessun addebito senza piano a pagamento attivo).
-# Si attiva SOLO se l'adulto inserisce su Render entrambe le variabili:
-#   CLOUDFLARE_API_TOKEN  (token dell'account adulto, mai nel repo)
-#   CLOUDFLARE_ACCOUNT_ID (ID dell'account Cloudflare)
-# Senza queste variabili il comportamento resta identico a prima.
-# Il testo continua a passare da OpenRouter/Groq: cambia solo la foto.
-CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
-CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
-CLOUDFLARE_MODELLO_VISIONE = (
-    os.environ.get("CLOUDFLARE_MODELLO_VISIONE", "@cf/meta/llama-3.2-11b-vision-instruct").strip()
-    or "@cf/meta/llama-3.2-11b-vision-instruct"
-)
-_client_cloudflare = None
-if CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID:
-    _client_cloudflare = OpenAI(
-        api_key=CLOUDFLARE_API_TOKEN,
-        base_url=f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
-    )
-
-
-def _client_visione():
-    """Client per le foto: Cloudflare se configurato, altrimenti il percorso abituale."""
-    return _client_cloudflare or _client_chat()
-
-
-def _modello_visione_cloudflare():
-    """Nome modello foto da usare sul client visione attivo."""
-    if _client_cloudflare is not None:
-        return CLOUDFLARE_MODELLO_VISIONE
-    return _modello_visione_effettivo()
-
 # --- Contatore quota gratuita (stima) ---
 # Conta le chiamate fatte dall'app in giornata verso il provider attivo.
 # E una stima onesta: il conteggio esatto lato OpenRouter non e disponibile
@@ -1219,8 +1183,8 @@ def chat():
         try:
             if immagine_b64:
                 _registra_chiamata()
-                flusso = _client_visione().chat.completions.create(
-                    model=_modello_visione_cloudflare(),
+                flusso = _client_chat().chat.completions.create(
+                    model=_modello_visione_effettivo(),
                     messages=messaggi_invio,
                     stream=True,
                     max_tokens=1200,
@@ -1654,8 +1618,8 @@ def analizza_appunti():
     if immagine and immagine.startswith("data:image/"):
         try:
             _registra_chiamata()
-            risposta_visione = _client_visione().chat.completions.create(
-                model=_modello_visione_cloudflare(),
+            risposta_visione = _client_chat().chat.completions.create(
+                model=_modello_visione_effettivo(),
                 max_tokens=2500,
                 messages=[{
                     "role": "user",
