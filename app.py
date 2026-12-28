@@ -73,6 +73,84 @@ def _modello_visione_effettivo():
         return MODELLO_VISIONE
     return OPENROUTER_MODELLO_VISIONE
 
+
+# Ripiego automatico gratuito (verificato nel catalogo OpenRouter il 28/12/2026):
+# se il modello principale restituisce 429 o un errore 5xx del provider,
+# la stessa richiesta viene ritentata con questi modelli gratuiti, in ordine.
+# Sono tutti gratuiti (prezzo 0) e accettano testo e immagini; openrouter/free
+# chiude la lista come ultima spiaggia. Le variabili d'ambiente sopra possono
+# cambiare il modello principale, ma il ripiego resta sempre gratuito.
+OPENROUTER_FALLBACK_TESTO = (
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "particle-ai/particle-1:free",
+    "google/gemma-4-31b-it:free",
+    "openrouter/free",
+)
+OPENROUTER_FALLBACK_VISIONE = (
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "particle-ai/particle-1:free",
+    "google/gemma-4-31b-it:free",
+    "openrouter/free",
+)
+
+
+def _e_errore_transitorio(errore):
+    """429/5xx del provider gratuito: vale la pena provare un altro modello gratuito."""
+    if getattr(errore, "status_code", None) in (429, 500, 502, 503, 504):
+        return True
+    testo = str(errore)
+    return any(segno in testo for segno in (
+        "429", "Provider returned error", "Rate limit", "rate_limit",
+        "temporarily unavailable", "503",
+    ))
+
+
+def _modelli_testo_openrouter():
+    """Modello principale seguito dai ripieghi gratuiti, senza duplicati."""
+    modelli = [OPENROUTER_MODELLO_TESTO]
+    for modello in OPENROUTER_FALLBACK_TESTO:
+        if modello not in modelli:
+            modelli.append(modello)
+    return modelli
+
+
+def _modelli_visione_openrouter():
+    """Modello principale per le foto seguito dai ripieghi gratuiti."""
+    modelli = [OPENROUTER_MODELLO_VISIONE]
+    for modello in OPENROUTER_FALLBACK_VISIONE:
+        if modello not in modelli:
+            modelli.append(modello)
+    return modelli
+
+
+def _crea_visione_con_fallback(messaggi, max_tokens, stream=False):
+    """Chiamata con foto: su OpenRouter ripiega su altri modelli gratuiti se il primo da 429/5xx.
+
+    Il chiamante registra la chiamata una sola volta nel contatore quota.
+    """
+    client_attivo = _client_chat()
+    if _client_openrouter is None:
+        return client_attivo.chat.completions.create(
+            model=_modello_visione_effettivo(),
+            messages=messaggi,
+            max_tokens=max_tokens,
+            stream=stream,
+        )
+    ultimo_errore = None
+    for modello in _modelli_visione_openrouter():
+        try:
+            return client_attivo.chat.completions.create(
+                model=modello,
+                messages=messaggi,
+                max_tokens=max_tokens,
+                stream=stream,
+            )
+        except Exception as e:
+            if not _e_errore_transitorio(e):
+                raise
+            ultimo_errore = e
+    raise ultimo_errore
+
 # --- Contatore quota gratuita (stima) ---
 # Conta le chiamate fatte dall'app in giornata verso il provider attivo.
 # E una stima onesta: il conteggio esatto lato OpenRouter non e disponibile
@@ -703,21 +781,39 @@ def limita_storico(messaggi):
 
 
 def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
-    """Chiama il provider attivo; se la richiesta supera il limite, riprova più corta."""
+    """Chiama il provider attivo; su OpenRouter ripiega su altri modelli gratuiti se il primo da 429/5xx.
+
+    Se la richiesta supera il limite di dimensione, riprova una volta più corta.
+    """
     client_attivo = _client_chat()
     if client_attivo is client:
         kwargs.update(reasoning_effort="low")
-    elif kwargs.get("model"):
-        kwargs["model"] = _modello_effettivo(kwargs["model"])
-    _registra_chiamata()
-    try:
-        return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
-    except Exception as e:
-        testo = str(e).lower()
-        if "413" not in testo and "too large" not in testo:
-            raise
         _registra_chiamata()
-        return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
+        try:
+            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs)
+        except Exception as e:
+            testo = str(e).lower()
+            if "413" not in testo and "too large" not in testo:
+                raise
+            _registra_chiamata()
+            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs)
+    modelli = _modelli_testo_openrouter() if kwargs.get("model") else [kwargs.get("model")]
+    _registra_chiamata()
+    ultimo_errore = None
+    for modello in modelli:
+        kwargs_try = dict(kwargs)
+        kwargs_try["model"] = modello
+        try:
+            return client_attivo.chat.completions.create(max_completion_tokens=max_tokens, **kwargs_try)
+        except Exception as e:
+            testo = str(e).lower()
+            if "413" in testo or "too large" in testo:
+                _registra_chiamata()
+                return client_attivo.chat.completions.create(max_completion_tokens=max_tokens // 2, **kwargs_try)
+            if not _e_errore_transitorio(e):
+                raise
+            ultimo_errore = e
+    raise ultimo_errore
 
 
 # --- Guide rapide fisse (motori + informatica) ---
@@ -1188,12 +1284,7 @@ def chat():
         try:
             if immagine_b64:
                 _registra_chiamata()
-                flusso = _client_chat().chat.completions.create(
-                    model=_modello_visione_effettivo(),
-                    messages=messaggi_invio,
-                    stream=True,
-                    max_tokens=1200,
-                )
+                flusso = _crea_visione_con_fallback(messaggi_invio, max_tokens=1200, stream=True)
                 for chunk in flusso:
                     yield chunk.choices[0].delta.content or ""
                 return
@@ -1623,10 +1714,7 @@ def analizza_appunti():
     if immagine and immagine.startswith("data:image/"):
         try:
             _registra_chiamata()
-            risposta_visione = _client_chat().chat.completions.create(
-                model=_modello_visione_effettivo(),
-                max_tokens=2500,
-                messages=[{
+            risposta_visione = _crea_visione_con_fallback([{
                     "role": "user",
                     "content": [
                         {"type": "text", "text": (
@@ -1638,8 +1726,7 @@ def analizza_appunti():
                         )},
                         {"type": "image_url", "image_url": {"url": immagine}},
                     ],
-                }],
-            )
+                }], max_tokens=2500)
             trascrizione = (risposta_visione.choices[0].message.content or "").strip()
         except Exception as e:
             return jsonify({"ok": False, "errore": f"Impossibile leggere la foto: {str(e)[:200]}"}), 502
