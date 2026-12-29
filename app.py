@@ -186,6 +186,26 @@ def _risposta_cloudflare_a_oggetto(dati):
     )])
 
 
+def _errore_cloudflare_da_http(e, modello, canale):
+    """Logga e descrive un errore HTTP Cloudflare senza segreti ne prompt.
+
+    Il corpo errore Cloudflare e breve e non contiene chiavi; lo tronchiamo
+    per i log Render e per il messaggio restituito in chat.
+    """
+    codice = getattr(e, "code", None)
+    dettaglio = ""
+    try:
+        corpo_errore = e.read()
+        if corpo_errore:
+            dettaglio = corpo_errore.decode("utf-8", "ignore").strip()[:500]
+    except Exception:
+        dettaglio = ""
+    print(f"JARVIS_CLOUDFLARE_ERRORE modello={modello} canale={canale} codice={codice} dettaglio={dettaglio[:300]}", flush=True)
+    if dettaglio:
+        return RuntimeError(f"Cloudflare HTTP {codice}: {dettaglio[:300]}")
+    return RuntimeError(f"Cloudflare HTTP {codice}")
+
+
 def _crea_cloudflare(messaggi, max_tokens, modello, stream=False, canale="testo"):
     """Una chiamata a Cloudflare Workers AI; solleva se la risposta e un errore."""
     corpo = {
@@ -209,7 +229,7 @@ def _crea_cloudflare(messaggi, max_tokens, modello, stream=False, canale="testo"
     except Exception as e:
         codice = getattr(e, "code", None)
         if codice:
-            raise RuntimeError(f"Cloudflare HTTP {codice}") from e
+            raise _errore_cloudflare_da_http(e, modello, canale) from e
         raise
     if isinstance(dati, dict) and dati.get("success") is False:
         raise RuntimeError(f"Cloudflare: {dati.get('errors')}")
@@ -261,7 +281,7 @@ def _flusso_cloudflare(messaggi, max_tokens, modello, canale="testo"):
     except Exception as e:
         codice = getattr(e, "code", None)
         if codice:
-            raise RuntimeError(f"Cloudflare HTTP {codice}") from e
+            raise _errore_cloudflare_da_http(e, modello, canale) from e
         raise
 
 
