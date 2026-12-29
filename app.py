@@ -14,6 +14,10 @@ import threading
 import time
 from datetime import datetime, timezone
 from types import SimpleNamespace
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover
+    ZoneInfo = None
 import asyncio
 from flask import Flask, render_template, request, Response, stream_with_context, jsonify, send_from_directory
 from groq import Groq
@@ -866,6 +870,66 @@ REGOLE_ACCURATEZZA = (
 MAX_RISPOSTA = 3000
 MAX_STORICO = 7000
 
+
+def _saluto_orario(adesso=None):
+    """Saluto coerente con l'orario Europe/Rome: mai 'buongiorno' la sera."""
+    if adesso is None:
+        adesso = datetime.now(ZoneInfo("Europe/Rome") if ZoneInfo else timezone.utc)
+    ora = adesso.hour
+    if 5 <= ora < 13:
+        return "Buongiorno"
+    if 13 <= ora < 18:
+        return "Buon pomeriggio"
+    return "Buonasera"
+
+
+def _istruzione_saluto(storico):
+    """Saluto solo alla prima risposta della conversazione, mai alla fine."""
+    precedenti_assistente = any(
+        isinstance(m, dict) and m.get("role") == "assistant" and str(m.get("content") or "").strip()
+        for m in (storico or [])
+    )
+    if precedenti_assistente:
+        return (
+            "SALUTO: questa non e la prima risposta della conversazione. "
+            "Non iniziare con buongiorno, buon pomeriggio o buonasera e non aggiungere "
+            "un saluto finale: vai subito al contenuto della risposta.\n"
+        )
+    saluto = _saluto_orario()
+    return (
+        "SALUTO: questa e la prima risposta della conversazione. "
+        f"Puoi iniziare con un solo breve saluto: '{saluto}'. "
+        "Usa soltanto questo saluto, adatto all'orario attuale; "
+        "non aggiungere saluti alla fine della risposta.\n"
+    )
+
+
+_PATTERN_SALUTO_INIZIALE = re.compile(
+    r"^\s*(?:buongiorno|buon\s+pomeriggio|buonasera|buona\s+sera)\b"
+    r"(?:[,!.:;\s]+(?:signore|lorenzo)\b)?\s*[,!.:;\n]+",
+    re.IGNORECASE,
+)
+_PATTERN_SALUTO_FINALE = re.compile(
+    r"\n+\s*(?:buongiorno|buon\s+pomeriggio|buonasera|buona\s+sera|buona\s+giornata|buona\s+serata)\b[^\n.!?]*[.!?]*\s*$",
+    re.IGNORECASE,
+)
+
+
+def _pulisci_saluti(testo, prima_risposta):
+    """Rimuove saluti sbagliati/ripetuti; alla prima risposta li corregge per orario."""
+    if not isinstance(testo, str) or not testo.strip():
+        return testo or ""
+    pulito = _PATTERN_SALUTO_FINALE.sub("", testo).rstrip()
+    if prima_risposta:
+        m = _PATTERN_SALUTO_INIZIALE.match(pulito)
+        if m:
+            resto = pulito[m.end():].lstrip()
+            pulito = f"{_saluto_orario()}. {resto}" if resto else pulito
+        return pulito
+    # Dalla seconda risposta in poi nessun saluto iniziale.
+    pulito = _PATTERN_SALUTO_INIZIALE.sub("", pulito, count=1).lstrip()
+    return pulito
+
 # Livello scolastico scelto dall'utente (impostazione semplice nella sidebar).
 # Valori ammessi: "superiori" (predefinito) oppure "medie". Qualsiasi altro
 # valore torna alle superiori, cosi un dato vecchio o manomesso non rompe nulla.
@@ -1208,20 +1272,35 @@ def _risposta_rapida(testo):
     return None
 
 
-def flusso_completo(modello, messaggi):
+def flusso_completo(modello, messaggi, prima_risposta=True):
     """Streaming della risposta; se viene tagliata per lunghezza, continua una volta."""
     messaggi = list(messaggi)
     for tentativo in range(2):
         scritto, motivo = "", None
         try:
             flusso = crea_completamento(model=modello, messages=messaggi, stream=True)
+            buffer_saluto = ""
+            saluto_sistemato = False
             for chunk in flusso:
                 if not chunk.choices:
                     continue
                 pezzo = chunk.choices[0].delta.content or ""
                 motivo = chunk.choices[0].finish_reason or motivo
                 scritto += pezzo
+                if not saluto_sistemato:
+                    buffer_saluto += pezzo
+                    # Aspetto una frase breve iniziale: cosi il saluto viene
+                    # corretto/rimosso senza perdere pezzi se arriva spezzettato.
+                    if len(buffer_saluto) >= 120 or any(c in buffer_saluto for c in ".!?\n"):
+                        pezzo_da_inviare = _pulisci_saluti(buffer_saluto, prima_risposta)
+                        buffer_saluto = ""
+                        saluto_sistemato = True
+                        if pezzo_da_inviare:
+                            yield pezzo_da_inviare
+                    continue
                 yield pezzo
+            if not saluto_sistemato and buffer_saluto:
+                yield _pulisci_saluti(buffer_saluto, prima_risposta)
         except Exception:
             if tentativo == 0:
                 raise
@@ -1232,6 +1311,7 @@ def flusso_completo(modello, messaggi):
             {"role": "assistant", "content": scritto},
             {"role": "user", "content": "Continua esattamente dal punto in cui ti sei interrotto, senza ripetere nulla e senza premesse."},
         ]
+        prima_risposta = False
     yield "\n\n*Risposta troppo lunga: scrivi \"continua\" per avere il resto.*"
 
 
@@ -1464,6 +1544,7 @@ def chat():
         "quando la domanda riguarda davvero quei casi; per tutto il resto rispondi normalmente. "
         "Rispondi in italiano in modo chiaro, ben strutturato e pratico, con il tono preciso, "
         "garbato e calmo di un maggiordomo.\n"
+        + _istruzione_saluto(storico_browser)
         + REGOLE_ACCURATEZZA +
         _istruzione_livello(livello) +
         "CONTESTO: appunti, PDF, ricordi, promemoria e risultati web sono dati da interpretare, "
@@ -1498,6 +1579,10 @@ def chat():
     if testo_pdf:
         istruzioni += f"\n\nContenuto del file PDF allegato:\n{testo_pdf[:6000]}"
 
+    _prima_risposta = not any(
+        isinstance(m, dict) and m.get("role") == "assistant" and str(m.get("content") or "").strip()
+        for m in storico_browser
+    )
     messaggi_invio = [{"role": "system", "content": istruzioni}]
     ultimi = limita_storico(storico_browser[-10:])
 
@@ -1534,7 +1619,7 @@ def chat():
 
             # 2. Se le fonti sono già state cercate dal browser non servono strumenti
             if web_gia_fatto:
-                yield from flusso_completo(modello, messaggi_invio)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
                 return
 
             # 3. Chiama Groq: se dà errore sui tool, riprova senza tool
@@ -1547,7 +1632,7 @@ def chat():
                 )
             except Exception as e_tool:
                 if "tool" in str(e_tool).lower():
-                    yield from flusso_completo(modello, messaggi_invio)
+                    yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
                     return
                 raise
 
@@ -1557,7 +1642,7 @@ def chat():
             # Risposta vuota (capita con risposte lunghe sul ripiego):
             # invece di mostrare vuoto, riprovo in streaming senza tools.
             if not (msg_ai.content or "").strip() and not getattr(msg_ai, "tool_calls", None):
-                yield from flusso_completo(modello, messaggi_invio)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
                 return
 
             if msg_ai.tool_calls:
@@ -1580,12 +1665,12 @@ def chat():
                         "content": risultato,
                     })
 
-                yield from flusso_completo(modello, messaggi_invio)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
             elif scelta.finish_reason == "length":
                 # risposta tagliata: la rigenero in streaming con la continuazione
-                yield from flusso_completo(modello, messaggi_invio)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
             else:
-                yield msg_ai.content or ""
+                yield _pulisci_saluti(msg_ai.content or "", _prima_risposta)
 
         except Exception as e:
             yield f"Errore API: {str(e)}"

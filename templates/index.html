@@ -3178,7 +3178,9 @@ document.addEventListener("DOMContentLoaded", () => {
     preparaAudio();
     fermaVoce();
     const opzioni = Object.fromEntries(new FormData($("formProfilo")));
-    const frase = "Buongiorno " + (opzioni.nome || "signore") + ". Tutti i sistemi sono operativi. Come posso esserle utile?";
+    const oraProva = new Date().getHours();
+    const salutoProva = oraProva >= 5 && oraProva < 13 ? "Buongiorno" : oraProva >= 13 && oraProva < 18 ? "Buon pomeriggio" : "Buonasera";
+    const frase = salutoProva + " " + (opzioni.nome || "signore") + ". Tutti i sistemi sono operativi. Come posso esserle utile?";
     const conDispositivo = (pezzi) => {
       if (!window.speechSynthesis) {
         avvisa("Sintesi vocale non supportata da questo browser.");

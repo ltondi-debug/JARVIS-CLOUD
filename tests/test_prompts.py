@@ -98,6 +98,34 @@ class PromptTest(unittest.TestCase):
             self.assertIn('senza limitarti a informatica e motori', system)
             self.assertNotIn('appassionato di informatica e motori. Rispondi', system)
 
+    def test_saluto_solo_prima_risposta_e_corretto_per_orario(self):
+        from datetime import datetime
+        self.assertEqual(jarvis._saluto_orario(datetime.fromisoformat('2026-12-29T09:00:00')), 'Buongiorno')
+        self.assertEqual(jarvis._saluto_orario(datetime.fromisoformat('2026-12-29T15:00:00')), 'Buon pomeriggio')
+        self.assertEqual(jarvis._saluto_orario(datetime.fromisoformat('2026-12-29T21:00:00')), 'Buonasera')
+        # Prima risposta: il saluto sbagliato viene corretto con l'orario vero.
+        pulito = jarvis._pulisci_saluti('Buongiorno signore. Ecco la risposta.\n\nBuona serata!', True)
+        self.assertTrue(pulito.startswith(jarvis._saluto_orario() + '.'))
+        self.assertNotIn('Buona serata', pulito)
+        # Dalla seconda risposta: saluto iniziale e finale rimossi.
+        pulito2 = jarvis._pulisci_saluti('Buongiorno. Ecco la risposta.\n\nBuonasera', False)
+        self.assertTrue(pulito2.startswith('Ecco la risposta'))
+        self.assertNotIn('Buonasera', pulito2)
+        # Il prompt della seconda risposta vieta esplicitamente il saluto.
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [
+                    {'role': 'user', 'content': 'Ciao'},
+                    {'role': 'assistant', 'content': 'Buongiorno. Come posso aiutare?'},
+                    {'role': 'user', 'content': 'Spiegami i numeri primi'},
+                ],
+                'modello': 'openai/gpt-oss-20b', 'appunti': ''
+            })
+            self.assertEqual(res.status_code, 200)
+            system = crea.call_args.kwargs['messages'][0]['content']
+            self.assertIn('questa non e la prima risposta', system)
+            self.assertIn('Non iniziare con buongiorno', system)
+
     def test_studio_usa_documento_fornito(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:
             res = self.client.post('/chat', json={

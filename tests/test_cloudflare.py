@@ -108,7 +108,7 @@ class CloudflareRipiegoTest(unittest.TestCase):
         vuota = SimpleNamespace(choices=[SimpleNamespace(
             message=SimpleNamespace(content="", tool_calls=None), finish_reason="stop")])
 
-        def _flusso_finto(modello, messaggi):
+        def _flusso_finto(modello, messaggi, prima_risposta=True):
             yield "Risposta in streaming"
 
         client = jarvis.app.test_client()
