@@ -138,6 +138,47 @@ class PromptTest(unittest.TestCase):
             self.assertIn('Sono J.A.R.V.I.S.', testo)
             self.assertTrue(testo.startswith(jarvis._saluto_orario() + ', signore.'))
 
+    def test_lingua_inglese_prompt_saluto_e_presentazione(self):
+        from datetime import datetime
+        self.assertEqual(jarvis._lingua_scelta('en-US'), 'en')
+        self.assertEqual(jarvis._lingua_scelta('xx'), 'it')
+        self.assertEqual(jarvis._lingua_scelta(''), 'it')
+        self.assertEqual(jarvis._saluto_orario(datetime.fromisoformat('2026-12-29T21:00:00'), 'en'), 'Good evening')
+        self.assertEqual(jarvis._saluto_orario(datetime.fromisoformat('2026-12-29T09:00:00'), 'xx'), 'Buongiorno')
+        self.assertIn('inglese (English)', jarvis._istruzione_lingua('en'))
+        self.assertIn('italiano (Italian)', jarvis._istruzione_lingua('xx'))
+        # Prompt chat in inglese: il system prompt chiede la lingua scelta.
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'What is a browser?'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'en'
+            })
+            self.assertEqual(res.status_code, 200)
+            system = crea.call_args.kwargs['messages'][0]['content']
+            self.assertIn('inglese (English)', system)
+            self.assertIn('Rispondi interamente in questa lingua', system)
+        # Presentazione in inglese: risposta rapida senza chiamare il modello.
+        with patch.object(jarvis, 'crea_completamento') as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Who are you?'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'en'
+            })
+            self.assertEqual(res.status_code, 200)
+            crea.assert_not_called()
+            testo = res.get_data(as_text=True)
+            self.assertIn('I am J.A.R.V.I.S.', testo)
+            saluto_en = jarvis._saluto_orario(lingua='en')
+            self.assertTrue(testo.startswith(saluto_en + ', signore.'))
+        # Lingua non valida: ricade su italiano.
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Che cosa è un browser?'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'xx'
+            })
+            self.assertEqual(res.status_code, 200)
+            system = crea.call_args.kwargs['messages'][0]['content']
+            self.assertIn('italiano (Italian)', system)
+
     def test_limiti_risposta_breve_e_lunga(self):
         self.assertEqual(jarvis._limite_risposta('Spiegami i numeri primi in due frasi'), jarvis.MAX_RISPOSTA_BREVE)
         self.assertEqual(jarvis._limite_risposta('Aiutami con un esercizio in Python: somma due numeri'), jarvis.MAX_RISPOSTA)

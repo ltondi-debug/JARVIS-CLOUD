@@ -1039,6 +1039,24 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
           <div class="settings-card">
             <div class="settings-card-head">
+              <h3>Lingua / Language</h3>
+              <p>Scegli la lingua dell'interfaccia e delle risposte di J.A.R.V.I.S.</p>
+            </div>
+            <label class="settings-field">
+              <span>Lingua</span>
+              <select name="lingua" id="sceltaLingua" aria-label="Lingua">
+                <option value="it" selected>Italiano</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="pt">Português</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="settings-card">
+            <div class="settings-card-head">
               <h3>Aspetto HUD</h3>
               <p>Personalizza stile visivo e font dell'interfaccia.</p>
             </div>
@@ -1502,6 +1520,176 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  const LINGUE = ["it", "en", "es", "fr", "de", "pt"];
+  const linguaProfilo = () => {
+    const codice = String(leggiProfilo().lingua || "it").toLowerCase();
+    return LINGUE.includes(codice) ? codice : "it";
+  };
+  const TRADUZIONI = {
+    it: {
+      nuovaChat:"+ Nuova chat", conversazioni:"Conversazioni", tutteChat:"💬 Tutte le chat", modello:"Modello",
+      livelloRisposte:"Livello risposte", superiori:"Superiori", medie:"Medie", strumenti:"Strumenti",
+      appunti:"📝 Appunti", esportaPdf:"📄 Esporta PDF", briefingMattino:"☀️ Briefing del mattino",
+      caricaAppunti:"📎 Carica appunti", ripasso:"🔁 Ripasso", cosaRicordo:"🧠 Cosa ricordo di te",
+      diarioMoto:"🏍️ Diario moto", notizieWeb:"🌐 Notizie Web", interrogazione:"⚡ Interrogazione",
+      email:"📧 Email", pdfRiassunto:"📄 PDF Riassunto", quizFlashcard:"🧠 Quiz e Flashcard", briefing:"☀️ Briefing",
+      messaggio:"Messaggio", chiedi:"Chiedi qualsiasi cosa a J.A.R.V.I.S...", invia:"Invia", stop:"Stop",
+      rimuovi:"Rimuovi", contestoEmail:"📧 Contesto email collegato a questa chat",
+      impostazioni:"Impostazioni", ilTuoProfilo:"Il tuo profilo", temaGrafico:"Tema grafico",
+      apriMenu:"Apri menu", chiudiMenu:"Chiudi menu", menuPrincipale:"Menu principale",
+      conversazione:"Conversazione", allega:"Allega PDF o immagine", dettatura:"Dettatura vocale",
+      tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
+      sessioniChat:"// SESSIONI CHAT", chiudi:"Chiudi", studio:"// STUDIO",
+      benvenutoTesto:"Scrivi un comando, allega un PDF o un'immagine, oppure usa <b>Notizie Web</b> per cercare fonti aggiornate in tempo reale.",
+      foto:"Foto: ", pdf:"PDF: "
+    },
+    en: {
+      nuovaChat:"+ New chat", conversazioni:"Conversations", tutteChat:"💬 All chats", modello:"Model",
+      livelloRisposte:"Answer level", superiori:"High school", medie:"Middle school", strumenti:"Tools",
+      appunti:"📝 Notes", esportaPdf:"📄 Export PDF", briefingMattino:"☀️ Morning briefing",
+      caricaAppunti:"📎 Upload notes", ripasso:"🔁 Review", cosaRicordo:"🧠 What I remember about you",
+      diarioMoto:"🏍️ Motorcycle diary", notizieWeb:"🌐 Web news", interrogazione:"⚡ Quiz mode",
+      email:"📧 Email", pdfRiassunto:"📄 PDF summary", quizFlashcard:"🧠 Quiz & Flashcards", briefing:"☀️ Briefing",
+      messaggio:"Message", chiedi:"Ask J.A.R.V.I.S. anything...", invia:"Send", stop:"Stop",
+      rimuovi:"Remove", contestoEmail:"📧 Email context linked to this chat",
+      impostazioni:"Settings", ilTuoProfilo:"Your profile", temaGrafico:"Graphic theme",
+      apriMenu:"Open menu", chiudiMenu:"Close menu", menuPrincipale:"Main menu",
+      conversazione:"Conversation", allega:"Attach PDF or image", dettatura:"Voice dictation",
+      tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
+      sessioniChat:"// CHAT SESSIONS", chiudi:"Close", studio:"// STUDY",
+      benvenutoTesto:"Write a command, attach a PDF or an image, or use <b>Web news</b> to search for up-to-date sources in real time.",
+      foto:"Photo: ", pdf:"PDF: "
+    },
+    es: {
+      nuovaChat:"+ Nuevo chat", conversazioni:"Conversaciones", tutteChat:"💬 Todos los chats", modello:"Modelo",
+      livelloRisposte:"Nivel de respuestas", superiori:"Secundaria", medie:"Primaria", strumenti:"Herramientas",
+      appunti:"📝 Apuntes", esportaPdf:"📄 Exportar PDF", briefingMattino:"☀️ Resumen de la mañana",
+      caricaAppunti:"📎 Subir apuntes", ripasso:"🔁 Repaso", cosaRicordo:"🧠 Qué recuerdo de ti",
+      diarioMoto:"🏍️ Diario de moto", notizieWeb:"🌐 Noticias web", interrogazione:"⚡ Interrogatorio",
+      email:"📧 Email", pdfRiassunto:"📄 Resumen PDF", quizFlashcard:"🧠 Quiz y fichas", briefing:"☀️ Resumen",
+      messaggio:"Mensaje", chiedi:"Pregúntale cualquier cosa a J.A.R.V.I.S...", invia:"Enviar", stop:"Detener",
+      rimuovi:"Quitar", contestoEmail:"📧 Contexto de email vinculado a este chat",
+      impostazioni:"Ajustes", ilTuoProfilo:"Tu perfil", temaGrafico:"Tema gráfico",
+      apriMenu:"Abrir menú", chiudiMenu:"Cerrar menú", menuPrincipale:"Menú principal",
+      conversazione:"Conversación", allega:"Adjuntar PDF o imagen", dettatura:"Dictado por voz",
+      tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
+      sessioniChat:"// SESIONES DE CHAT", chiudi:"Cerrar", studio:"// ESTUDIO",
+      benvenutoTesto:"Escribe un comando, adjunta un PDF o una imagen, o usa <b>Noticias web</b> para buscar fuentes actualizadas en tiempo real.",
+      foto:"Foto: ", pdf:"PDF: "
+    },
+    fr: {
+      nuovaChat:"+ Nouveau chat", conversazioni:"Conversations", tutteChat:"💬 Tous les chats", modello:"Modèle",
+      livelloRisposte:"Niveau de réponse", superiori:"Lycée", medie:"Collège", strumenti:"Outils",
+      appunti:"📝 Notes", esportaPdf:"📄 Exporter PDF", briefingMattino:"☀️ Briefing du matin",
+      caricaAppunti:"📎 Charger des notes", ripasso:"🔁 Révision", cosaRicordo:"🧠 Ce que je sais de toi",
+      diarioMoto:"🏍️ Journal moto", notizieWeb:"🌐 Actualités web", interrogazione:"⚡ Interrogation",
+      email:"📧 Email", pdfRiassunto:"📄 Résumé PDF", quizFlashcard:"🧠 Quiz et flashcards", briefing:"☀️ Briefing",
+      messaggio:"Message", chiedi:"Demande n'importe quoi à J.A.R.V.I.S...", invia:"Envoyer", stop:"Arrêter",
+      rimuovi:"Retirer", contestoEmail:"📧 Contexte email lié à cette conversation",
+      impostazioni:"Paramètres", ilTuoProfilo:"Ton profil", temaGrafico:"Thème graphique",
+      apriMenu:"Ouvrir le menu", chiudiMenu:"Fermer le menu", menuPrincipale:"Menu principal",
+      conversazione:"Conversation", allega:"Joindre PDF ou image", dettatura:"Dictée vocale",
+      tutorOn:"Tuteur : ON", tutorOff:"Tuteur : OFF", webOn:"Web : ON", webOff:"Web : OFF",
+      sessioniChat:"// SESSIONS DE CHAT", chiudi:"Fermer", studio:"// ÉTUDES",
+      benvenutoTesto:"Écris une commande, joins un PDF ou une image, ou utilise <b>Actualités web</b> pour chercher des sources à jour en temps réel.",
+      foto:"Photo : ", pdf:"PDF : "
+    },
+    de: {
+      nuovaChat:"+ Neuer Chat", conversazioni:"Unterhaltungen", tutteChat:"💬 Alle Chats", modello:"Modell",
+      livelloRisposte:"Antwortniveau", superiori:"Oberstufe", medie:"Mittelstufe", strumenti:"Werkzeuge",
+      appunti:"📝 Notizen", esportaPdf:"📄 PDF exportieren", briefingMattino:"☀️ Morgenbriefing",
+      caricaAppunti:"📎 Notizen hochladen", ripasso:"🔁 Wiederholung", cosaRicordo:"🧠 Was ich über dich weiß",
+      diarioMoto:"🏍️ Motorrad-Tagebuch", notizieWeb:"🌐 Web-Nachrichten", interrogazione:"⚡ Abfrage",
+      email:"📧 E-Mail", pdfRiassunto:"📄 PDF-Zusammenfassung", quizFlashcard:"🧠 Quiz & Karteikarten", briefing:"☀️ Briefing",
+      messaggio:"Nachricht", chiedi:"Frag J.A.R.V.I.S. alles...", invia:"Senden", stop:"Stopp",
+      rimuovi:"Entfernen", contestoEmail:"📧 E-Mail-Kontext mit diesem Chat verbunden",
+      impostazioni:"Einstellungen", ilTuoProfilo:"Dein Profil", temaGrafico:"Grafikdesign",
+      apriMenu:"Menü öffnen", chiudiMenu:"Menü schließen", menuPrincipale:"Hauptmenü",
+      conversazione:"Unterhaltung", allega:"PDF oder Bild anhängen", dettatura:"Sprachdiktat",
+      tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
+      sessioniChat:"// CHAT-SITZUNGEN", chiudi:"Schließen", studio:"// LERNEN",
+      benvenutoTesto:"Schreib einen Befehl, hänge ein PDF oder Bild an, oder nutze <b>Web-Nachrichten</b>, um aktuelle Quellen in Echtzeit zu suchen.",
+      foto:"Foto: ", pdf:"PDF: "
+    },
+    pt: {
+      nuovaChat:"+ Nova conversa", conversazioni:"Conversas", tutteChat:"💬 Todas as conversas", modello:"Modelo",
+      livelloRisposte:"Nível de respostas", superiori:"Ensino secundário", medie:"Ensino básico", strumenti:"Ferramentas",
+      appunti:"📝 Notas", esportaPdf:"📄 Exportar PDF", briefingMattino:"☀️ Resumo da manhã",
+      caricaAppunti:"📎 Carregar notas", ripasso:"🔁 Revisão", cosaRicordo:"🧠 O que lembro de ti",
+      diarioMoto:"🏍️ Diário da moto", notizieWeb:"🌐 Notícias web", interrogazione:"⚡ Interrogação",
+      email:"📧 Email", pdfRiassunto:"📄 Resumo PDF", quizFlashcard:"🧠 Quiz e flashcards", briefing:"☀️ Resumo",
+      messaggio:"Mensagem", chiedi:"Pergunta qualquer coisa ao J.A.R.V.I.S...", invia:"Enviar", stop:"Parar",
+      rimuovi:"Remover", contestoEmail:"📧 Contexto de email ligado a esta conversa",
+      impostazioni:"Definições", ilTuoProfilo:"O teu perfil", temaGrafico:"Tema gráfico",
+      apriMenu:"Abrir menu", chiudiMenu:"Fechar menu", menuPrincipale:"Menu principal",
+      conversazione:"Conversação", allega:"Anexar PDF ou imagem", dettatura:"Ditado por voz",
+      tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
+      sessioniChat:"// SESSÕES DE CHAT", chiudi:"Fechar", studio:"// ESTUDO",
+      benvenutoTesto:"Escreve um comando, anexa um PDF ou uma imagem, ou usa <b>Notícias web</b> para procurar fontes atualizadas em tempo real.",
+      foto:"Foto: ", pdf:"PDF: "
+    }
+  };
+  const traduci = (chiave) => (TRADUZIONI[linguaProfilo()] || TRADUZIONI.it)[chiave] || TRADUZIONI.it[chiave] || chiave;
+
+  function applicaLingua() {
+    const lingua = linguaProfilo();
+    const t = TRADUZIONI[lingua] || TRADUZIONI.it;
+    document.documentElement.lang = lingua;
+    const impostaTesto = (id, testo) => { const el = $(id); if (el && testo !== undefined) el.textContent = testo; };
+    const impostaLabel = (id, testo) => { const el = $(id); if (el && testo !== undefined) el.setAttribute("aria-label", testo); };
+    impostaTesto("nuovaChat", t.nuovaChat);
+    impostaTesto("listaChat", t.tutteChat);
+    impostaTesto("apriAppunti", t.appunti);
+    impostaTesto("esportaPdf", t.esportaPdf);
+    impostaTesto("apriBriefing", t.briefingMattino);
+    impostaTesto("apriUpload", t.caricaAppunti);
+    impostaTesto("apriRipasso", t.ripasso);
+    impostaTesto("apriMemoria", t.cosaRicordo);
+    impostaTesto("apriDiarioMoto", t.diarioMoto);
+    impostaTesto("chipNotizie", t.notizieWeb);
+    impostaTesto("chipInterrogazione", t.interrogazione);
+    impostaTesto("chipEmail", t.email);
+    impostaTesto("chipRiassunto", t.pdfRiassunto);
+    impostaTesto("chipStudio", t.quizFlashcard);
+    impostaTesto("chipBriefing", t.briefing);
+    impostaTesto("rimuoviEmailContesto", t.rimuovi);
+    impostaTesto("rimuovi", t.rimuovi);
+    impostaTesto("titoloChat", t.sessioniChat);
+    impostaTesto("chiudiChat", t.chiudi);
+    impostaTesto("titoloStudio", t.studio);
+    impostaTesto("chiudiStudio", t.chiudi);
+    const etichette = document.querySelectorAll(".sidebar-label");
+    if (etichette[0]) etichette[0].textContent = t.conversazioni;
+    if (etichette[1]) etichette[1].textContent = t.modello;
+    if (etichette[2]) etichette[2].textContent = t.livelloRisposte;
+    if (etichette[3]) etichette[3].textContent = t.strumenti;
+    impostaLabel("modello", t.modello);
+    impostaLabel("livello", t.livelloRisposte);
+    impostaLabel("sceltaTema", t.temaGrafico);
+    impostaLabel("apriProfilo", t.impostazioni);
+    impostaLabel("apriAvatar", t.ilTuoProfilo);
+    impostaLabel("apriSidebar", t.apriMenu);
+    impostaLabel("chiudiSidebar", t.chiudiMenu);
+    impostaLabel("scorri", t.conversazione);
+    impostaLabel("allega", t.allega);
+    impostaLabel("microfono", t.dettatura);
+    impostaLabel("testo", t.messaggio);
+    const campo = $("testo");
+    if (campo) campo.placeholder = t.chiedi;
+    const contesto = $("contestoEmailBar");
+    if (contesto) { const span = contesto.querySelector("span"); if (span) span.textContent = t.contestoEmail; }
+    const selLivello = $("livello");
+    if (selLivello && selLivello.options.length >= 2) {
+      selLivello.options[0].textContent = t.superiori;
+      selLivello.options[1].textContent = t.medie;
+    }
+    const selLingua = $("sceltaLingua");
+    if (selLingua) selLingua.value = lingua;
+    impostaTutor(tutor);
+    impostaWeb(webAttivo);
+    aggiornaStato("ONLINE");
+  }
+
   function applicaAspetto(profilo) {
     const p = profilo || leggiProfilo();
     const tema = TEMA_COLORI[p.tema] ? p.tema : "cyber";
@@ -1809,7 +1997,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function impostaTutor(valore) {
     tutor = valore;
     scrivi(CHIAVI.tutor, String(valore));
-    $("tutor").textContent = valore ? "Tutor: ON" : "Tutor: OFF";
+    $("tutor").textContent = valore ? traduci("tutorOn") : traduci("tutorOff");
     $("tutor").setAttribute("aria-pressed", String(valore));
     $("tutor").classList.toggle("attivo", valore);
   }
@@ -1817,7 +2005,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function impostaWeb(valore) {
     webAttivo = valore;
     scrivi(CHIAVI.web, String(valore));
-    $("webToggle").textContent = valore ? "Web: ON" : "Web: OFF";
+    $("webToggle").textContent = valore ? traduci("webOn") : traduci("webOff");
     $("webToggle").setAttribute("aria-pressed", String(valore));
     $("webToggle").classList.toggle("attivo", valore);
   }
@@ -2127,7 +2315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       benvenuto.innerHTML =
         '<div class="prompt-linea">&gt;_ SYSTEM READY // PROTOCOL v2.0</div>' +
         '<strong>J.A.R.V.I.S. CLOUD</strong>' +
-        'Scrivi un comando, allega un PDF o un\'immagine, oppure usa <b>Notizie Web</b> per cercare fonti aggiornate in tempo reale.' +
+        traduci("benvenutoTesto") +
         '<div class="hint">[ WEB ] fonti reali · [ PDF ] esportazione pulita · [ SYNC ] cloud Firestore</div>';
       nucleo.classList.remove("mini");
       benvenuto.prepend(nucleo);
@@ -2150,7 +2338,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (testoBadge) faseStato = testoBadge;
     else if (!occupato && !$("stato").classList.contains("errore")) faseStato = "ONLINE";
 
-    $("invia").textContent = generazione ? "Stop" : "Invia";
+    $("invia").textContent = generazione ? traduci("stop") : traduci("invia");
     $("invia").disabled = caricamento;
     ["listaChat", "nuovaChat", "allega", "rimuovi", "chipInterrogazione", "chipNotizie", "chipRiassunto", "chipEmail", "webToggle"].forEach((id) => {
       $(id).disabled = occupato;
@@ -2357,6 +2545,7 @@ document.addEventListener("DOMContentLoaded", () => {
           cronologia: cronologia,
           modello: $("modello").value,
           livello: $("livello") ? $("livello").value : "superiori",
+          lingua: linguaProfilo(),
           appunti: leggi(CHIAVI.appunti, ""),
           pdf_testo: pdfTesto,
           immagine: immagine,
@@ -2424,7 +2613,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const foto = allegato.tipo === "immagine";
     $("anteprimaImg").hidden = !foto;
     if (foto) $("anteprimaImg").src = allegato.dati;
-    $("anteprimaNome").textContent = (foto ? "Foto: " : "PDF: ") + allegato.nome;
+    $("anteprimaNome").textContent = (foto ? traduci("foto") : traduci("pdf")) + allegato.nome;
   }
 
   function ridimensiona(file) {
@@ -3116,6 +3305,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else campo.value = valore;
     });
     if (p.effetti === undefined) $("checkEffetti").checked = true;
+    const selLinguaApertura = $("sceltaLingua");
+    if (selLinguaApertura) selLinguaApertura.value = linguaProfilo();
     $("sceltaTema").value = TEMA_COLORI[p.tema] ? p.tema : "cyber";
     scegliAvatar($("campoAvatar").value || ICONE[0]);
     mostraSezioneImpostazioni("generale");
@@ -3135,6 +3326,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnChiudiTop = $("chiudiProfiloTop");
   if (btnChiudiTop) btnChiudiTop.addEventListener("click", () => { $("modaleProfilo").hidden = true; });
 
+  const selLinguaLive = $("sceltaLingua");
+  if (selLinguaLive) selLinguaLive.addEventListener("change", () => {
+    const profiloLingua = { ...leggiProfilo(), lingua: LINGUE.includes(selLinguaLive.value) ? selLinguaLive.value : "it" };
+    if (scrivi(CHIAVI.profilo, JSON.stringify(profiloLingua))) {
+      scrivi(CHIAVI.profiloOra, String(Date.now()));
+      applicaLingua();
+      programmaSincronia();
+      if (!generazione) disegnaChat();
+    }
+  });
   $("sceltaTema").addEventListener("change", () => {
     const tema = TEMA_COLORI[$("sceltaTema").value] ? $("sceltaTema").value : "cyber";
     const profilo = { ...leggiProfilo(), tema };
@@ -3178,9 +3379,25 @@ document.addEventListener("DOMContentLoaded", () => {
     preparaAudio();
     fermaVoce();
     const opzioni = Object.fromEntries(new FormData($("formProfilo")));
+    const linguaProva = LINGUE.includes(opzioni.lingua) ? opzioni.lingua : linguaProfilo();
+    const salutiProva = {
+      it:["Buongiorno","Buon pomeriggio","Buonasera"], en:["Good morning","Good afternoon","Good evening"],
+      es:["Buenos días","Buenas tardes","Buenas tardes"], fr:["Bonjour","Bonjour","Bonsoir"],
+      de:["Guten Morgen","Guten Tag","Guten Abend"], pt:["Bom dia","Boa tarde","Boa noite"]
+    };
+    const frasiProva = {
+      it:". Tutti i sistemi sono operativi. Come posso esserle utile?",
+      en:". All systems are operational. How can I help you?",
+      es:". Todos los sistemas están operativos. ¿En qué puedo ayudarle?",
+      fr:". Tous les systèmes sont opérationnels. Comment puis-je vous être utile ?",
+      de:". Alle Systeme sind betriebsbereit. Wie kann ich Ihnen helfen?",
+      pt:". Todos os sistemas estão operacionais. Como posso ajudar?"
+    };
     const oraProva = new Date().getHours();
-    const salutoProva = oraProva >= 5 && oraProva < 13 ? "Buongiorno" : oraProva >= 13 && oraProva < 18 ? "Buon pomeriggio" : "Buonasera";
-    const frase = salutoProva + " " + (opzioni.nome || "signore") + ". Tutti i sistemi sono operativi. Come posso esserle utile?";
+    const salutiLingua = salutiProva[linguaProva] || salutiProva.it;
+    const salutoProva = oraProva >= 5 && oraProva < 13 ? salutiLingua[0] : oraProva >= 13 && oraProva < 18 ? salutiLingua[1] : salutiLingua[2];
+    const nomeProva = opzioni.nome || (linguaProva === "en" ? "sir" : linguaProva === "es" ? "señor" : linguaProva === "fr" ? "monsieur" : linguaProva === "de" ? "Herr" : linguaProva === "pt" ? "senhor" : "signore");
+    const frase = salutoProva + " " + nomeProva + (frasiProva[linguaProva] || frasiProva.it);
     const conDispositivo = (pezzi) => {
       if (!window.speechSynthesis) {
         avvisa("Sintesi vocale non supportata da questo browser.");
@@ -3200,9 +3417,11 @@ document.addEventListener("DOMContentLoaded", () => {
       : (TEMA_COLORI[leggiProfilo().tema] ? leggiProfilo().tema : "cyber");
     profilo.effetti = $("checkEffetti").checked;
     profilo.mono = $("checkMono").checked;
+    profilo.lingua = LINGUE.includes(profilo.lingua) ? profilo.lingua : "it";
     if (scrivi(CHIAVI.profilo, JSON.stringify(profilo))) {
       scrivi(CHIAVI.profiloOra, String(Date.now()));
       applicaAspetto(profilo);
+      applicaLingua();
       programmaSincronia();
       $("modaleProfilo").hidden = true;
       aggiornaAvatar();
@@ -4205,6 +4424,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (window.marked) window.marked.use({ async: false });
   applicaAspetto();
+  applicaLingua();
   $("modello").value = leggi(CHIAVI.modello, "openai/gpt-oss-20b");
   if (!$("modello").value) $("modello").value = "openai/gpt-oss-20b";
   $("livello").value = leggi(CHIAVI.livello, "superiori");
