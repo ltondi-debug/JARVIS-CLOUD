@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import unittest
@@ -154,6 +155,7 @@ class PromptTest(unittest.TestCase):
                 'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'en'
             })
             self.assertEqual(res.status_code, 200)
+            res.get_data(as_text=True)
             system = crea.call_args.kwargs['messages'][0]['content']
             self.assertIn('inglese (English)', system)
             self.assertIn('Rispondi interamente in questa lingua', system)
@@ -168,7 +170,7 @@ class PromptTest(unittest.TestCase):
             testo = res.get_data(as_text=True)
             self.assertIn('I am J.A.R.V.I.S.', testo)
             saluto_en = jarvis._saluto_orario(lingua='en')
-            self.assertTrue(testo.startswith(saluto_en + ', signore.'))
+            self.assertTrue(testo.startswith(saluto_en + '.'))
         # Lingua non valida: ricade su italiano.
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
             res = self.client.post('/chat', json={
@@ -176,8 +178,28 @@ class PromptTest(unittest.TestCase):
                 'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'xx'
             })
             self.assertEqual(res.status_code, 200)
+            res.get_data(as_text=True)
             system = crea.call_args.kwargs['messages'][0]['content']
             self.assertIn('italiano (Italian)', system)
+
+    def test_lingue_studio_e_guide(self):
+        for lingua in ('en', 'es', 'fr', 'de', 'pt'):
+            with self.subTest(lingua=lingua):
+                # Le guide statiche italiane non devono sovrascrivere la lingua selezionata.
+                self.assertIsNone(jarvis._risposta_rapida('Il PC ha lo schermo blu', lingua=lingua))
+                self.assertIsNone(jarvis._risposta_rapida('Errore PC 0x0000007B', lingua=lingua))
+                self.assertIn(jarvis._saluto_orario(lingua=lingua), jarvis._risposta_rapida('Who are you?', lingua=lingua))
+                with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:
+                    res = self.client.post('/chat', json={
+                        'cronologia': [{'role': 'user', 'content': 'Generate a quiz'}],
+                        'studio': True, 'pdf_testo': 'Documento di prova', 'lingua': lingua,
+                    })
+                    self.assertEqual(res.status_code, 200)
+                    self.assertEqual(res.get_data(as_text=True), '[]')
+                    prompt = crea.call_args.kwargs['messages'][0]['content']
+                    self.assertIn(jarvis.LINGUE_SUPPORTATE[lingua], prompt)
+                    self.assertIn('mantenendo invariate le chiavi', prompt)
+        self.assertIsNotNone(jarvis._risposta_rapida('Il PC ha lo schermo blu', lingua='it'))
 
     def test_limiti_risposta_breve_e_lunga(self):
         self.assertEqual(jarvis._limite_risposta('Spiegami i numeri primi in due frasi'), jarvis.MAX_RISPOSTA_BREVE)
@@ -204,6 +226,19 @@ class PromptTest(unittest.TestCase):
             self.assertIn('Documento di prova scelto', system)
             self.assertNotIn('Altro documento non selezionato', system)
             self.assertIn('senza aggiungere fatti esterni', system)
+
+    def test_meteo_espone_codice_senza_rimuovere_condizione(self):
+        geografia = {'results': [{'latitude': 45, 'longitude': 12, 'name': 'Città', 'country': 'Italia'}]}
+        previsioni = {'current': {'temperature_2m': 10, 'weather_code': 3, 'wind_speed_10m': 2},
+                      'daily': {'temperature_2m_min': [5], 'temperature_2m_max': [12],
+                                'precipitation_probability_max': [30]}}
+        flussi = [io.BytesIO(json.dumps(x).encode()) for x in (geografia, previsioni)]
+        with patch('app.urllib.request.urlopen', side_effect=flussi):
+            res = self.client.get('/api/meteo?citta=Citta')
+        self.assertEqual(res.status_code, 200)
+        meteo = res.get_json()['meteo']
+        self.assertEqual(meteo['codice_meteo'], 3)
+        self.assertEqual(meteo['condizione'], 'nuvoloso')
 
     def test_appunti_prompt_preserva_dati_e_json(self):
         pacchetto = {'materia': 'Test', 'titolo': 'Test', 'sintesi': 'Gli appunti scelti sono di prova.',
