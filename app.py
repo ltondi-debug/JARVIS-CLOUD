@@ -868,6 +868,7 @@ REGOLE_ACCURATEZZA = (
     "se non aiutano, preferisci elenchi. Non fingere di aver completato una risposta troncata.\n"
 )
 MAX_RISPOSTA = 3000
+MAX_RISPOSTA_BREVE = 800
 MAX_STORICO = 7000
 
 
@@ -1026,6 +1027,27 @@ def _istruzione_speciale(testo):
     )):
         return ISTRUZIONE_AIUTO_CODICE
     return ""
+
+
+def _limite_risposta(domanda):
+    """Limite token per la chat: breve per domande semplici, ampio per quelle lunghe/complesse."""
+    q = _normalizza_domanda(domanda or "")
+    if any(p in q for p in (
+        "in due frasi", "in una frase", "in poche parole", "in breve", "brevemente",
+        "chi sei", "presentati", "presentazione", "cosa sai fare", "che cosa sai fare",
+    )):
+        return MAX_RISPOSTA_BREVE
+    if _istruzione_speciale(q):
+        return MAX_RISPOSTA
+    if any(p in q for p in (
+        "in dettaglio", "dettagliato", "dettagliata", "approfondisci", "approfondimento",
+        "risposta lunga", "molto lungo", "molto lunga", "spiegami tutto", "tutto su",
+        "elenca", "elenco", "confronta", "differenza tra", "differenze tra",
+        "pro e contro", "vantaggi e svantaggi", "passo passo", "passo-passo",
+        "saggio", "relazione", "tesina", "completo", "completa",
+    )):
+        return 2000
+    return MAX_RISPOSTA_BREVE
 
 
 def limita_storico(messaggi):
@@ -1223,6 +1245,23 @@ GUIDA_PC_LENTO = (
     "*Controllo rapido e gratuito: non ha consumato quota.*"
 )
 
+PRESENTAZIONE_JARVIS = (
+    "Sono J.A.R.V.I.S., l'assistente personale creato da uno studente. "
+    "Aiuto con studio, informatica, moto, cultura generale e vita quotidiana, "
+    "con risposte in italiano chiaro e ordinato. Se serve, posso usare gli appunti "
+    "o un PDF fornito, cercare sul web e aiutare con ripasso, promemoria e memoria personale dal sito."
+)
+
+
+def _e_presentazione(domanda):
+    """Riconosce 'chi sei / presentati / cosa sai fare' per rispondere subito senza modello."""
+    return any(p in domanda for p in (
+        "chi sei", "presentati", "presentazione", "introduzione di te", "introduciti",
+        "parlami di te", "cosa sai fare", "che cosa sai fare", "come ti chiami",
+        "descrivi te stesso", "presenta te stesso", "presentati in",
+    ))
+
+
 _RISPOSTE_RAPIDE = [
     (("schermo blu", "bsod", "schermata blu"), GUIDA_PC_SCHERMO_BLU),
     (("non si apre", "non si avvia", "si chiude subito", "non parte il programma"), GUIDA_PC_PROGRAMMA_NON_SI_APRE),
@@ -1241,9 +1280,13 @@ def _e_inaccessible_boot_device(domanda):
     return codice_o_nome and contesto_errore
 
 
-def _risposta_rapida(testo):
+def _risposta_rapida(testo, prima_risposta=True):
     """Cerca una guida fissa per le domande piu comuni; None se non c'e corrispondenza."""
     domanda = _normalizza_domanda(testo)
+    if _e_presentazione(domanda):
+        if prima_risposta:
+            return f"{_saluto_orario()}, signore. {PRESENTAZIONE_JARVIS}"
+        return PRESENTAZIONE_JARVIS
     if len(domanda) < 8:
         return None
     if _e_inaccessible_boot_device(domanda):
@@ -1272,13 +1315,13 @@ def _risposta_rapida(testo):
     return None
 
 
-def flusso_completo(modello, messaggi, prima_risposta=True):
+def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPOSTA):
     """Streaming della risposta; se viene tagliata per lunghezza, continua una volta."""
     messaggi = list(messaggi)
     for tentativo in range(2):
         scritto, motivo = "", None
         try:
-            flusso = crea_completamento(model=modello, messages=messaggi, stream=True)
+            flusso = crea_completamento(max_tokens=max_tokens, model=modello, messages=messaggi, stream=True)
             buffer_saluto = ""
             saluto_sistemato = False
             for chunk in flusso:
@@ -1291,7 +1334,7 @@ def flusso_completo(modello, messaggi, prima_risposta=True):
                     buffer_saluto += pezzo
                     # Aspetto una frase breve iniziale: cosi il saluto viene
                     # corretto/rimosso senza perdere pezzi se arriva spezzettato.
-                    if len(buffer_saluto) >= 120 or any(c in buffer_saluto for c in ".!?\n"):
+                    if len(buffer_saluto) >= 40 or any(c in buffer_saluto for c in ".!?\n"):
                         pezzo_da_inviare = _pulisci_saluti(buffer_saluto, prima_risposta)
                         buffer_saluto = ""
                         saluto_sistemato = True
@@ -1522,14 +1565,19 @@ def chat():
     if studio:
         return genera_studio(modello, testo_pdf, storico_browser)
 
+    _prima_risposta = not any(
+        isinstance(m, dict) and m.get("role") == "assistant" and str(m.get("content") or "").strip()
+        for m in storico_browser
+    )
+    _ultima_domanda_chat = ""
+    for msg in reversed(storico_browser):
+        if isinstance(msg, dict) and msg.get("role") == "user":
+            _ultima_domanda_chat = str(msg.get("content") or "")
+            break
+    _max_tokens_chat = _limite_risposta(_ultima_domanda_chat)
     # Guide rapide fisse: rispondono senza chiamare il modello (quota salva).
     if not immagine_b64 and not testo_pdf and not modalita_tutor:
-        ultimo_utente = ""
-        for msg in reversed(storico_browser):
-            if msg.get("role") == "user":
-                ultimo_utente = str(msg.get("content") or "")
-                break
-        guida = _risposta_rapida(ultimo_utente)
+        guida = _risposta_rapida(_ultima_domanda_chat, prima_risposta=_prima_risposta)
         if guida:
             return Response(guida, mimetype="text/plain")
 
@@ -1579,10 +1627,6 @@ def chat():
     if testo_pdf:
         istruzioni += f"\n\nContenuto del file PDF allegato:\n{testo_pdf[:6000]}"
 
-    _prima_risposta = not any(
-        isinstance(m, dict) and m.get("role") == "assistant" and str(m.get("content") or "").strip()
-        for m in storico_browser
-    )
     messaggi_invio = [{"role": "system", "content": istruzioni}]
     ultimi = limita_storico(storico_browser[-10:])
 
@@ -1619,12 +1663,13 @@ def chat():
 
             # 2. Se le fonti sono già state cercate dal browser non servono strumenti
             if web_gia_fatto:
-                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat)
                 return
 
             # 3. Chiama Groq: se dà errore sui tool, riprova senza tool
             try:
                 prima_risposta = crea_completamento(
+                    max_tokens=_max_tokens_chat,
                     model=modello,
                     messages=messaggi_invio,
                     tools=TOOLS_SCHEMA,
@@ -1632,7 +1677,7 @@ def chat():
                 )
             except Exception as e_tool:
                 if "tool" in str(e_tool).lower():
-                    yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
+                    yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat)
                     return
                 raise
 
@@ -1642,7 +1687,7 @@ def chat():
             # Risposta vuota (capita con risposte lunghe sul ripiego):
             # invece di mostrare vuoto, riprovo in streaming senza tools.
             if not (msg_ai.content or "").strip() and not getattr(msg_ai, "tool_calls", None):
-                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat)
                 return
 
             if msg_ai.tool_calls:
@@ -1665,10 +1710,10 @@ def chat():
                         "content": risultato,
                     })
 
-                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat)
             elif scelta.finish_reason == "length":
                 # risposta tagliata: la rigenero in streaming con la continuazione
-                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta)
+                yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat)
             else:
                 yield _pulisci_saluti(msg_ai.content or "", _prima_risposta)
 

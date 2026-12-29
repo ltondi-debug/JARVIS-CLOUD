@@ -126,6 +126,31 @@ class PromptTest(unittest.TestCase):
             self.assertIn('questa non e la prima risposta', system)
             self.assertIn('Non iniziare con buongiorno', system)
 
+    def test_presentazione_rapida_senza_modello(self):
+        with patch.object(jarvis, 'crea_completamento') as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Fai un introduzione di te'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': ''
+            })
+            self.assertEqual(res.status_code, 200)
+            crea.assert_not_called()
+            testo = res.get_data(as_text=True)
+            self.assertIn('Sono J.A.R.V.I.S.', testo)
+            self.assertTrue(testo.startswith(jarvis._saluto_orario() + ', signore.'))
+
+    def test_limiti_risposta_breve_e_lunga(self):
+        self.assertEqual(jarvis._limite_risposta('Spiegami i numeri primi in due frasi'), jarvis.MAX_RISPOSTA_BREVE)
+        self.assertEqual(jarvis._limite_risposta('Aiutami con un esercizio in Python: somma due numeri'), jarvis.MAX_RISPOSTA)
+        self.assertEqual(jarvis._limite_risposta('Spiegami in dettaglio la rivoluzione francese'), 2000)
+        # La chat passa davvero il limite breve alla prima chiamata non-streaming.
+        with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Spiegami i numeri primi in due frasi'}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': ''
+            })
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(crea.call_args.kwargs.get('max_tokens'), jarvis.MAX_RISPOSTA_BREVE)
+
     def test_studio_usa_documento_fornito(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('[]')) as crea:
             res = self.client.post('/chat', json={
