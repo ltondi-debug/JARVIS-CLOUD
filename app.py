@@ -135,6 +135,18 @@ def _cloudflare_attivo():
     return bool(CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)
 
 
+# Solo per prove dopo il reset quota: se impostato a "1" su Render, le
+# chiamate partono direttamente dalla riserva Cloudflare (Gemma) invece che
+# da OpenRouter. Senza questa variabile resta tutto invariato: OpenRouter
+# principale, Cloudflare solo ripiego dopo i 429/5xx. Da rimuovere dopo le
+# prove del 29/12/2026, prima di confermare Cloudflare come riserva.
+JARVIS_FORZA_CLOUDFLARE = (os.environ.get("JARVIS_FORZA_CLOUDFLARE", "").strip() == "1")
+
+
+def _forza_cloudflare():
+    return JARVIS_FORZA_CLOUDFLARE and _cloudflare_attivo()
+
+
 def _segnala_provider(provider, modello=None, canale="testo"):
     """Riga JARVIS_PROVIDER nei log: dice quale servizio ha risposto (niente segreti)."""
     print(f"JARVIS_PROVIDER provider={provider} modello={modello or '-'} canale={canale}", flush=True)
@@ -287,6 +299,8 @@ def _crea_visione_con_fallback(messaggi, max_tokens, stream=False):
     """Chiamata con foto: su OpenRouter ripiega su altri modelli gratuiti se il primo da 429/5xx.
 
     """
+    if _forza_cloudflare():
+        return _crea_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, stream=stream, canale="foto")
     client_attivo = _client_chat()
     if _client_openrouter is None:
         esito = client_attivo.chat.completions.create(
@@ -326,6 +340,9 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
     successivo: per le foto contano risposta sempre disponibile e tempi
     ragionevoli piu della continuazione dello stesso modello lento.
     """
+    if _forza_cloudflare():
+        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, canale="foto")
+        return
     client_attivo = _client_chat()
     if _client_openrouter is None:
         flusso = _crea_visione_con_fallback(messaggi, max_tokens=max_tokens, stream=True)
@@ -963,6 +980,13 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
 
     Se la richiesta supera il limite di dimensione, riprova una volta più corta.
     """
+    if _forza_cloudflare():
+        messaggi_cf = kwargs.get("messages") or []
+        if kwargs.get("stream"):
+            return _con_etichetta_provider(
+                _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO),
+                "cloudflare", CLOUDFLARE_MODELLO_TESTO, "testo")
+        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
     client_attivo = _client_chat()
     if client_attivo is client:
         kwargs.update(reasoning_effort="low")
