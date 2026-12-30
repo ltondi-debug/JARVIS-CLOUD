@@ -121,6 +121,124 @@ class CloudflareRipiegoTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn("Risposta in streaming", res.get_data(as_text=True))
 
+    def test_streaming_cloudflare_con_content_numerico(self):
+        # Cloudflare a volte manda i token numerici come numeri JSON:
+        # "42" arriva come 42. Il parser deve rimetterli come testo.
+        righe = [
+            'data: {"choices":[{"delta":{"content":"La risposta e "}}]}',
+            '',
+            'data: {"choices":[{"delta":{"content":42}}]}',
+            '',
+            'data: {"choices":[{"delta":{"content":"."}}]}',
+            '',
+            'data: [DONE]',
+            '',
+        ]
+        corpo = ("\n".join(righe) + "\n").encode('utf-8')
+        with self._abilita(), patch('app.urllib.request.urlopen', return_value=_RispostaFinta(corpo)):
+            pezzi = list(jarvis._flusso_cloudflare(
+                [{"role": "user", "content": "Quanto fa 17 + 25?"}], 100, "@cf/google/gemma-4-26b-a4b-it"))
+        self.assertEqual("".join(pezzi), "La risposta e 42.")
+
+    def test_streaming_cloudflare_con_evento_spezzato_e_campi_diversi(self):
+        # Evento SSE spezzato su due righe fisiche + testo in campo text
+        # e in delta come lista di parti: tutto deve essere recuperato.
+        corpo = (
+            'data: {"choices":[{"delta":{"content":\n'
+            'data: "Ciao "}}]}\n'
+            '\n'
+            'data: {"choices":[{"delta":{"content":[{"type":"text","text":"mondo"}]}}]}\n'
+            '\n'
+            'data: {"choices":[{"text":"!"}]}\n'
+            '\n'
+            'data: [DONE]\n'
+            '\n'
+        ).encode('utf-8')
+        with self._abilita(), patch('app.urllib.request.urlopen', return_value=_RispostaFinta(corpo)):
+            pezzi = list(jarvis._flusso_cloudflare(
+                [{"role": "user", "content": "ciao"}], 100, "@cf/google/gemma-4-26b-a4b-it"))
+        self.assertEqual("".join(pezzi), "Ciao mondo!")
+
+    def test_streaming_vuoto_ripiega_su_chiamata_semplice(self):
+        # Primo streaming vuoto (caso Gemma forzato): il ripiego
+        # non-streaming deve restituire il testo, mai il vuoto.
+        corpo_stream = b'data: {"choices":[{"delta":{"content":""}}]}\n\ndata: [DONE]\n\n'
+        corpo_semplice = json.dumps({"choices": [
+            {"message": {"content": "42"}, "finish_reason": "stop"}]}).encode('utf-8')
+        chiamate = {'n': 0}
+
+        def _urlopen_finta(*args, **kwargs):
+            chiamate['n'] += 1
+            corpo = corpo_stream if chiamate['n'] == 1 else corpo_semplice
+            return _RispostaFinta(corpo)
+
+        with self._abilita(), patch('app.urllib.request.urlopen', side_effect=_urlopen_finta):
+            pezzi = list(jarvis._flusso_cloudflare_con_ripiego(
+                [{"role": "user", "content": "Quanto fa 17 + 25?"}], 800, "@cf/google/gemma-4-26b-a4b-it"))
+        self.assertEqual("".join(pezzi).strip(), "42")
+        self.assertEqual(chiamate['n'], 2)
+
+    def test_streaming_e_ripiego_vuoti_danno_errore_chiaro(self):
+        corpo_vuoto = b'data: {"choices":[{"delta":{"content":""}}]}\n\ndata: [DONE]\n\n'
+        corpo_semplice_vuoto = json.dumps({"choices": [
+            {"message": {"content": ""}, "finish_reason": "stop"}]}).encode('utf-8')
+        chiamate = {'n': 0}
+
+        def _urlopen_finta(*args, **kwargs):
+            chiamate['n'] += 1
+            corpo = corpo_vuoto if chiamate['n'] == 1 else corpo_semplice_vuoto
+            return _RispostaFinta(corpo)
+
+        with self._abilita(), patch('app.urllib.request.urlopen', side_effect=_urlopen_finta):
+            with self.assertRaises(RuntimeError):
+                list(jarvis._flusso_cloudflare_con_ripiego(
+                    [{"role": "user", "content": "ciao"}], 800, "@cf/google/gemma-4-26b-a4b-it"))
+
+    def test_flusso_completo_vuoto_mostra_errore_non_vuoto(self):
+        def _chunk_vuoto(*args, **kwargs):
+            yield SimpleNamespace(choices=[SimpleNamespace(
+                delta=SimpleNamespace(content=""), finish_reason="stop")])
+
+        with patch.object(jarvis, 'crea_completamento', side_effect=_chunk_vuoto):
+            testo = "".join(jarvis.flusso_completo(
+                "openai/gpt-oss-20b", [{"role": "user", "content": "ciao"}]))
+        self.assertIn("Errore API", testo)
+        self.assertTrue(testo.strip())
+
+    def test_appunti_da_foto_in_errore_usa_ripiego_cloudflare(self):
+        # La visione principale cade: il ripiego Cloudflare non-streaming
+        # deve fornire la trascrizione e l'analisi deve completarsi,
+        # invece di chiudere la connessione senza risposta.
+        trascrizione = "La fotosintesi avviene nei cloroplasti grazie alla clorofilla."
+        pacchetto = {
+            'materia': 'Scienze', 'titolo': 'Fotosintesi',
+            'sintesi': trascrizione,
+            'punti': [{'testo': trascrizione, 'riferimento': '§1'}],
+            'parole_chiave': ['fotosintesi'], 'flashcards': [], 'quiz': [],
+        }
+        risposta_cf = SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content=trascrizione, tool_calls=None),
+            finish_reason="stop")])
+        risposta_analisi = SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content=json.dumps(pacchetto), tool_calls=None),
+            finish_reason="stop")])
+        client = jarvis.app.test_client()
+        with self._abilita(), \
+                patch.object(jarvis, '_crea_visione_con_fallback', side_effect=RuntimeError("connessione chiusa")), \
+                patch.object(jarvis, '_crea_cloudflare', return_value=risposta_cf) as crea_cf, \
+                patch.object(jarvis, 'crea_completamento', return_value=risposta_analisi):
+            # Il corpo SSE va consumato qui dentro: il worker gira in un
+            # thread e deve vedere ancora le patch attive.
+            res = client.post('/api/appunti/analizza', json={
+                'testo': '', 'immagine': 'data:image/png;base64,QUJD',
+                'nome_file': 'appunti.png',
+            }, headers={'Accept': 'text/event-stream'})
+            self.assertEqual(res.status_code, 200)
+            corpo = res.get_data(as_text=True)
+        self.assertIn('\\u0022ok\\u0022: true', corpo.replace('"', '\\u0022')) if False else self.assertTrue('"ok": true' in corpo or '\\"ok\\": true' in corpo)
+        self.assertIn('Fotosintesi', corpo)
+        crea_cf.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()

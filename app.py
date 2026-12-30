@@ -183,11 +183,42 @@ def _risposta_cloudflare_a_oggetto(dati):
         dati = dati["result"]
     scelta = (dati or {}).get("choices") or [{}]
     messaggio = scelta[0].get("message") or {}
-    contenuto = messaggio.get("content") or scelta[0].get("text") or ""
+    contenuto = _testo_da_valore_cloudflare(messaggio.get("content")) or _testo_da_valore_cloudflare(scelta[0].get("text"))
     return SimpleNamespace(choices=[SimpleNamespace(
         message=SimpleNamespace(content=contenuto, tool_calls=messaggio.get("tool_calls")),
         finish_reason=scelta[0].get("finish_reason") or "stop",
     )])
+
+
+def _testo_da_valore_cloudflare(valore):
+    """Testo da un campo Cloudflare: puo arrivare stringa, numero, bool o parti.
+
+    L'endpoint OpenAI-compatible di Cloudflare a volte serializza un token
+    numerico come numero JSON (es. "42" -> 42) e i modelli con ragionamento
+    mettono il testo in campi diversi da delta.content. Qui si recupera
+    tutto cio che e testo vero, senza inventare nulla.
+    """
+    if valore is None:
+        return ""
+    if isinstance(valore, str):
+        return valore
+    if isinstance(valore, bool):
+        return "true" if valore else "false"
+    if isinstance(valore, (int, float)):
+        return str(valore)
+    if isinstance(valore, list):
+        pezzi = []
+        for elemento in valore:
+            if isinstance(elemento, dict):
+                pezzi.append(_testo_da_valore_cloudflare(
+                    elemento.get("text") or elemento.get("content") or elemento.get("value")))
+            else:
+                pezzi.append(_testo_da_valore_cloudflare(elemento))
+        return "".join(pezzi)
+    if isinstance(valore, dict):
+        return _testo_da_valore_cloudflare(
+            valore.get("text") or valore.get("content") or valore.get("value"))
+    return str(valore)
 
 
 def _errore_cloudflare_da_http(e, modello, canale):
@@ -261,32 +292,94 @@ def _flusso_cloudflare(messaggi, max_tokens, modello, canale="testo"):
     segnato = False
     try:
         with urllib.request.urlopen(richiesta, timeout=240) as risposta_http:
+            # Si raccolgono i payload "data:" riga per riga. Un payload puo
+            # continuare sulla riga fisica successiva (senza nuovo "data:"),
+            # gli eventi possono non avere riga vuota tra loro e l'ultimo
+            # puo non avere newline finale: si prova a decodificare il
+            # buffer accumulato a ogni riga e si svuota appena un JSON
+            # completo viene riconosciuto.
+            def _testo_da_scelte(scelte):
+                if not scelte:
+                    return ""
+                delta = scelte[0].get("delta") or {}
+                return (
+                    _testo_da_valore_cloudflare(delta.get("content"))
+                    or _testo_da_valore_cloudflare(delta.get("text"))
+                    or _testo_da_valore_cloudflare(scelta_texto(scelte[0]))
+                )
+
+            def _pezzo_da_payload(payload):
+                if isinstance(payload, dict) and not payload.get("choices") and isinstance(payload.get("result"), dict):
+                    payload = payload["result"]
+                if isinstance(payload, dict) and payload.get("success") is False:
+                    raise RuntimeError(f"Cloudflare: {payload.get('errors')}")
+                return _testo_da_scelte((payload or {}).get("choices") or [])
+
+            buffer_dati = ""
             for riga in risposta_http:
                 testo_riga = riga.decode("utf-8", "ignore").strip()
-                if not testo_riga.startswith("data:"):
-                    continue
-                pezzo_dati = testo_riga[5:].strip()
-                if not pezzo_dati or pezzo_dati == "[DONE]":
-                    continue
-                try:
-                    dati = json.loads(pezzo_dati)
-                except Exception:
-                    continue
-                if isinstance(dati, dict) and not dati.get("choices") and isinstance(dati.get("result"), dict):
-                    dati = dati["result"]
-                scelte = dati.get("choices") or []
-                if scelte:
-                    delta = scelte[0].get("delta") or {}
-                    testo_pezzo = delta.get("content") or scelte[0].get("text") or ""
-                    if testo_pezzo and not segnato:
+                if testo_riga.startswith("data:"):
+                    nuovo = testo_riga[5:].strip()
+                    if nuovo == "[DONE]":
+                        buffer_dati = ""
+                        continue
+                    # Una continuazione spezzata arriva come nuova riga
+                    # "data: ...": prima si prova il buffer unito; solo se
+                    # resta incompleto si tiene il buffer precedente e si
+                    # aggiunge il pezzo nuovo.
+                    if buffer_dati:
+                        unito = (buffer_dati + nuovo).strip()
+                        try:
+                            payload = json.loads(unito)
+                        except Exception:
+                            buffer_dati = unito
+                            continue
+                        buffer_dati = ""
+                        pezzo = _pezzo_da_payload(payload)
+                        if pezzo and not segnato:
+                            segnato = True
+                            _segnala_provider("cloudflare", modello, canale)
+                        yield pezzo
+                        continue
+                    buffer_dati = nuovo
+                elif testo_riga:
+                    buffer_dati = (buffer_dati + "\n" + testo_riga).strip() if buffer_dati else testo_riga
+                # Prova immediata: evento completo su una riga sola.
+                if buffer_dati:
+                    try:
+                        payload = json.loads(buffer_dati)
+                    except Exception:
+                        continue
+                    buffer_dati = ""
+                    pezzo = _pezzo_da_payload(payload)
+                    if pezzo and not segnato:
                         segnato = True
                         _segnala_provider("cloudflare", modello, canale)
-                    yield testo_pezzo
+                    yield pezzo
+            if buffer_dati:
+                try:
+                    pezzo = _pezzo_da_payload(json.loads(buffer_dati))
+                except Exception:
+                    pezzo = ""
+                if pezzo and not segnato:
+                    segnato = True
+                    _segnala_provider("cloudflare", modello, canale)
+                yield pezzo
     except Exception as e:
         codice = getattr(e, "code", None)
         if codice:
             raise _errore_cloudflare_da_http(e, modello, canale) from e
         raise
+
+
+def scelta_texto(scelta):
+    """Testo diretto di una scelta Cloudflare (campo text o message finale)."""
+    if not isinstance(scelta, dict):
+        return ""
+    if scelta.get("text"):
+        return scelta.get("text")
+    messaggio = scelta.get("message") or {}
+    return messaggio.get("content") or ""
 
 
 def _e_errore_transitorio(errore):
@@ -365,7 +458,7 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
     ragionevoli piu della continuazione dello stesso modello lento.
     """
     if _forza_cloudflare():
-        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, canale="foto")
+        yield from _flusso_cloudflare_con_ripiego(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, "foto")
         return
     client_attivo = _client_chat()
     if _client_openrouter is None:
@@ -398,9 +491,32 @@ def _flusso_visione_con_fallback(messaggi, max_tokens):
                 raise
             ultimo_errore = e
     if _cloudflare_attivo():
-        yield from _flusso_cloudflare(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, canale="foto")
+        yield from _flusso_cloudflare_con_ripiego(messaggi, max_tokens, CLOUDFLARE_MODELLO_VISIONE, "foto")
         return
     raise ultimo_errore
+
+
+def _flusso_cloudflare_con_ripiego(messaggi, max_tokens, modello, canale="testo"):
+    """Streaming Cloudflare con ripiego non-streaming se il primo e vuoto.
+
+    Con Gemma forzato la sonda breve arrivava vuota dopo 35-55 s senza
+    errori: se lo streaming non produce testo, si ripete la stessa
+    richiesta senza streaming (una sola volta, senza tools) e si rende
+    il testo completo. Se anche il ripiego e vuoto, si solleva un errore
+    chiaro invece di mostrare una risposta vuota all'utente.
+    """
+    scritto = ""
+    for pezzo in _flusso_cloudflare(messaggi, max_tokens, modello, canale=canale):
+        scritto += pezzo or ""
+        yield pezzo
+    if scritto.strip():
+        return
+    print(f"JARVIS_CLOUDFLARE_VUOTO modello={modello} canale={canale}: ripiego non-streaming", flush=True)
+    esito = _crea_cloudflare(messaggi, max_tokens, modello, stream=False, canale=canale)
+    testo = (esito.choices[0].message.content or "").strip()
+    if not testo:
+        raise RuntimeError("Il modello di riserva non ha restituito testo. Riprova tra poco.")
+    yield testo
 
 
 def _flusso_visione_grezzo(flusso, provider, modello, canale="foto"):
@@ -1125,7 +1241,7 @@ def _chunk_cloudflare(testo):
 
 def _flusso_cloudflare_compatibile(messaggi, max_tokens, modello):
     """Generatore di chunk OpenAI-compatibili dalla riserva Cloudflare."""
-    for pezzo in _flusso_cloudflare(messaggi, max_tokens, modello):
+    for pezzo in _flusso_cloudflare_con_ripiego(messaggi, max_tokens, modello):
         if pezzo:
             yield _chunk_cloudflare(pezzo)
     yield SimpleNamespace(choices=[SimpleNamespace(
@@ -1145,7 +1261,13 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
             return _con_etichetta_provider(
                 _flusso_cloudflare_compatibile(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO),
                 "cloudflare", CLOUDFLARE_MODELLO_TESTO, "testo")
-        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
+        esito_cf = _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
+        if not (esito_cf.choices[0].message.content or "").strip():
+            print(f"JARVIS_CLOUDFLARE_VUOTO modello={CLOUDFLARE_MODELLO_TESTO} canale=testo: ripiego con max_tokens ridotto", flush=True)
+            esito_cf = _crea_cloudflare(messaggi_cf, max(400, max_tokens // 2), CLOUDFLARE_MODELLO_TESTO, canale="testo")
+            if not (esito_cf.choices[0].message.content or "").strip():
+                raise RuntimeError("Il modello di riserva non ha restituito testo. Riprova tra poco.")
+        return esito_cf
     client_attivo = _client_chat()
     if client_attivo is client:
         kwargs.update(reasoning_effort="low")
@@ -1186,7 +1308,13 @@ def crea_completamento(max_tokens=MAX_RISPOSTA, **kwargs):
                 "cloudflare", CLOUDFLARE_MODELLO_TESTO, "testo")
         # Cloudflare qui viene chiamato senza tools: la chat li gestisce
         # gia sul percorso OpenRouter; sul ripiego contano testo e stabilita.
-        return _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
+        esito_cf = _crea_cloudflare(messaggi_cf, max_tokens, CLOUDFLARE_MODELLO_TESTO, canale="testo")
+        if not (esito_cf.choices[0].message.content or "").strip():
+            print(f"JARVIS_CLOUDFLARE_VUOTO modello={CLOUDFLARE_MODELLO_TESTO} canale=testo: ripiego con max_tokens ridotto", flush=True)
+            esito_cf = _crea_cloudflare(messaggi_cf, max(400, max_tokens // 2), CLOUDFLARE_MODELLO_TESTO, canale="testo")
+            if not (esito_cf.choices[0].message.content or "").strip():
+                raise RuntimeError("Il modello di riserva non ha restituito testo. Riprova tra poco.")
+        return esito_cf
     raise ultimo_errore
 
 
@@ -1446,6 +1574,35 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                 raise
             motivo = "length"
         if motivo != "length":
+            if tentativo == 0 and not scritto.strip():
+                # Risposta vuota dal provider (riserva Cloudflare compresa):
+                # un secondo tentativo in streaming senza tools, invece di
+                # mostrare il vuoto all'utente.
+                buffer2 = ""
+                sistemato2 = False
+                try:
+                    flusso = crea_completamento(max_tokens=max_tokens, model=modello, messages=messaggi, stream=True)
+                    for chunk in flusso:
+                        if not chunk.choices:
+                            continue
+                        pezzo = chunk.choices[0].delta.content or ""
+                        scritto += pezzo
+                        if not sistemato2:
+                            buffer2 += pezzo
+                            if len(buffer2) >= 40 or any(c in buffer2 for c in ".!?\n"):
+                                pulito = _pulisci_saluti(buffer2, prima_risposta, lingua=lingua)
+                                buffer2 = ""
+                                sistemato2 = True
+                                if pulito:
+                                    yield pulito
+                            continue
+                        yield pezzo
+                    if not sistemato2 and buffer2:
+                        yield _pulisci_saluti(buffer2, prima_risposta, lingua=lingua)
+                except Exception:
+                    pass
+                if not scritto.strip():
+                    yield "Errore API: il modello non ha restituito testo. Riprova tra poco."
             return
         messaggi += [
             {"role": "assistant", "content": scritto},
@@ -2216,7 +2373,7 @@ def analizza_appunti():
         segmenti_locali = segmenti
         documento_locali = documento_con_marcatori
         if immagine and immagine.startswith("data:image/"):
-            risposta_visione = _crea_visione_con_fallback([{
+            messaggi_visione = [{
                     "role": "user",
                     "content": [
                         {"type": "text", "text": (
@@ -2228,8 +2385,21 @@ def analizza_appunti():
                         )},
                         {"type": "image_url", "image_url": {"url": immagine}},
                     ],
-                }], max_tokens=2500)
-            trascrizione = (risposta_visione.choices[0].message.content or "").strip()
+                }]
+            try:
+                risposta_visione = _crea_visione_con_fallback(messaggi_visione, max_tokens=2500)
+                trascrizione = (risposta_visione.choices[0].message.content or "").strip()
+            except Exception:
+                trascrizione = ""
+            if not trascrizione:
+                # Ripiego non-streaming diretto sulla riserva Cloudflare:
+                # se la lettura foto si e interrotta, si riprova una volta
+                # sola in modo semplice invece di chiudere la connessione.
+                try:
+                    esito_cf = _crea_cloudflare(messaggi_visione, max_tokens=1500, modello=CLOUDFLARE_MODELLO_VISIONE, canale="foto")
+                    trascrizione = (esito_cf.choices[0].message.content or "").strip()
+                except Exception:
+                    trascrizione = ""
             if not trascrizione:
                 raise ValueError("Nessun testo da analizzare: il PDF non ha testo estraibile o la foto è illeggibile.")
             trascrizione_incerta = "[illeggibile]" in trascrizione.lower() or "illeggibile" in trascrizione.lower()
