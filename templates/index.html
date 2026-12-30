@@ -561,14 +561,16 @@ footer {
 .chips, .anteprima, .contesto-bar, .barra { max-width: 800px; margin: 0 auto; }
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 4px 0 10px;
-  scrollbar-width: none;
 }
-.chips::-webkit-scrollbar { display: none; }
 .chips button {
   flex: 0 0 auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: left;
   border-radius: 999px;
   font-size: .8rem;
   min-height: 34px;
@@ -964,7 +966,8 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
   .colonna { max-width: 100%; padding: 0 6px; }
   .barra { border-radius: 24px; }
   .barra button { min-width: 48px; min-height: 48px; height: 48px; }
-  .chips button { min-height: 44px; font-size: .9rem; }
+  .chips { gap: 8px; padding: 4px 2px 10px; }
+  .chips button { min-height: 44px; font-size: .9rem; padding: 6px 14px; line-height: 1.25; }
   .sidebar-item { min-height: 48px; font-size: 1rem; }
   .btn-nuova-chat { min-height: 52px; font-size: 1rem; }
   button, select, input[type="search"], input[type="text"] { min-height: 44px; }
