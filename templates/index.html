@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S.">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-<title>J.A.R.V.I.S. // Cloud HUD</title>
+<title>J.A.R.V.I.S. — JARVIS CLOUD</title>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -377,34 +377,55 @@ main {
 .benvenuto {
   text-align: center;
   color: var(--muto);
-  margin: 12vh auto 0;
-  max-width: 520px;
-  padding: 32px 24px;
+  margin: 4vh auto 0;
+  max-width: 860px;
+  padding: 8px 4px 20px;
   line-height: 1.6;
-  border: 1px solid var(--bordo);
-  border-radius: 20px;
-  background: rgba(18, 23, 33, 0.72);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  border: none;
+  background: transparent;
 }
-.benvenuto .prompt-linea {
-  font-family: var(--font-hud);
-  font-size: .75rem;
-  color: var(--neon2);
-  letter-spacing: .12em;
-  margin-bottom: 10px;
-}
-.benvenuto strong {
+.benvenuto .saluto-titolo {
   display: block;
-  font-size: 1.55rem;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
   font-weight: 700;
   letter-spacing: -.01em;
   color: var(--testo);
-  margin-bottom: 10px;
+  margin: 18px 0 10px;
+  line-height: 1.2;
 }
-.benvenuto .hint {
-  margin-top: 14px;
-  font-size: .8rem;
+.benvenuto .sotto-titolo {
+  max-width: 620px;
+  margin: 0 auto;
+  font-size: 1rem;
   color: var(--muto);
+}
+.benvenuto .scorciatoie {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 26px;
+  text-align: left;
+}
+.benvenuto .scorciatoia {
+  min-height: 118px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border-radius: 18px;
+  border: 1px solid var(--bordo);
+  background: var(--pannello);
+  color: var(--testo);
+  cursor: pointer;
+}
+.benvenuto .scorciatoia:hover { border-color: var(--bordo-forte); background: rgba(var(--neon-rgb), 0.08); }
+.benvenuto .scorciatoia .icona { font-size: 1.45rem; line-height: 1; }
+.benvenuto .scorciatoia .titolo { font-weight: 700; font-size: 1rem; }
+.benvenuto .scorciatoia .descr { font-size: .86rem; color: var(--muto); line-height: 1.45; }
+@media (max-width: 700px) {
+  .benvenuto .scorciatoie { grid-template-columns: 1fr; }
+  .benvenuto .scorciatoia { min-height: 0; }
 }
 
 .riga { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: entra .2s ease-out; }
@@ -899,6 +920,40 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 #areaUpload .foto-appunti { max-width: 100%; border-radius: 12px; border: 1px solid var(--bordo); }
 #areaUpload pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
 .sintesi-markdown { line-height: 1.55; overflow-wrap: anywhere; }
+/* === REWORK PULITO (anteprima A): chat, email, telefono e tablet === */
+.sidebar .logo { letter-spacing: .02em; }
+.btn-nuova-chat { background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; font-weight: 700; }
+.btn-nuova-chat:hover { opacity: .92; background: linear-gradient(135deg, var(--neon), var(--neon2)); }
+.sidebar-item.attivo { background: rgba(var(--neon2-rgb), 0.14); border-color: rgba(var(--neon2-rgb), 0.4); color: var(--testo); }
+.barra { border-radius: 999px; }
+#invia { background: linear-gradient(135deg, var(--neon), var(--neon2)); }
+.utente .bolla { border-radius: 18px; border-bottom-right-radius: 6px; }
+.assistente .bolla { max-width: 100%; }
+#propostaOrganizza { border: 1px solid var(--bordo); border-radius: 18px; background: var(--pannello); padding: 16px; }
+#propostaOrganizza h3 { margin: 0 0 8px; font-size: 1.05rem; }
+#organizzaTutto, button.organizza-tutto { width: 100%; min-height: 52px; border-radius: 14px; font-weight: 700; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; }
+#elencoPosta button.email-card { border-radius: 16px; }
+.posta-toolbar button, .posta-filtri button { min-height: 48px; }
+@media (max-width: 900px) {
+  .colonna { max-width: 100%; padding: 0 6px; }
+  .barra { border-radius: 24px; }
+  .barra button { min-width: 48px; min-height: 48px; height: 48px; }
+  .chips button { min-height: 44px; font-size: .9rem; }
+  .sidebar-item { min-height: 48px; font-size: 1rem; }
+  .btn-nuova-chat { min-height: 52px; font-size: 1rem; }
+  button, select, input[type="search"], input[type="text"] { min-height: 44px; }
+  .schermo .testata h2 { font-size: 1.25rem; }
+  .posta-corpo { padding: 12px 12px 24px; }
+  #elencoPosta button.email-card { min-height: 72px; padding: 16px; }
+  #propostaOrganizza button { min-height: 48px; width: 100%; }
+}
+@media (max-width: 560px) {
+  .benvenuto { margin-top: 2vh; }
+  .topbar-title .badge-stato { display: none; }
+  .barra textarea { font-size: 16px; }
+  .bolla { max-width: 96%; font-size: 1rem; }
+  .scorciatoie { grid-template-columns: 1fr !important; }
+}
 </style>
 </head>
 <body>
@@ -954,7 +1009,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       <div class="topbar-left">
         <button type="button" class="btn-menu" id="apriSidebar" aria-label="Apri menu">☰</button>
         <div class="topbar-title">
-          <span class="badge-stato" id="badgeStato">ONLINE</span>
+          <span class="badge-stato" id="badgeStato">● Online</span>
         </div>
       </div>
       <div class="utenza">
@@ -1010,7 +1065,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoStudio" role="dialog" aria-modal="true" aria-labelledby="titoloStudio" hidden>
   <div class="testata">
-    <h2 id="titoloStudio">// STUDIO</h2>
+    <h2 id="titoloStudio">Studio</h2>
     <button type="button" id="chiudiStudio">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1033,7 +1088,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoChat" role="dialog" aria-modal="true" aria-labelledby="titoloChat" hidden>
   <div class="testata">
-    <h2 id="titoloChat">// SESSIONI CHAT</h2>
+    <h2 id="titoloChat">Tutte le chat</h2>
     <button type="button" id="chiudiChat">Chiudi</button>
   </div>
   <ul id="elencoChat"></ul>
@@ -1041,7 +1096,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="modale" id="modaleAppunti" hidden>
   <div class="scheda" role="dialog" aria-modal="true" aria-labelledby="titoloAppunti">
-    <h2 id="titoloAppunti">// Appunti personali</h2>
+    <h2 id="titoloAppunti">Appunti personali</h2>
     <textarea id="appunti" placeholder="Scrivi qui i tuoi appunti..."></textarea>
     <div class="pulsanti">
       <button type="button" id="chiudiAppunti">Annulla</button>
@@ -1253,7 +1308,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="modale" id="modaleAccount" hidden>
   <div class="scheda" role="dialog" aria-modal="true" aria-labelledby="titoloAccount">
-    <h2 id="titoloAccount">// Account & Sync</h2>
+    <h2 id="titoloAccount">Account e sincronizzazione</h2>
     <p id="statoAccount"></p>
     <p id="emailAccount" hidden></p>
     <button type="button" id="accedi" class="attivo">Accedi con Google</button>
@@ -1292,7 +1347,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 <div class="schermo" id="schermoPosta" role="dialog" aria-modal="true" aria-labelledby="titoloPosta" hidden>
   <div class="testata">
     <div>
-      <h2 id="titoloPosta">// POSTA GMAIL</h2>
+      <h2 id="titoloPosta">Email</h2>
       <p class="posta-sottotitolo">Leggi, riassumi e organizza le tue email, sempre con la tua conferma.</p>
     </div>
     <button type="button" id="chiudiPosta">Chiudi</button>
@@ -1367,7 +1422,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="modale" id="modalePassword" hidden>
   <form class="scheda" id="formPassword" role="dialog" aria-modal="true" aria-labelledby="titoloPassword">
-    <h2 id="titoloPassword">// Accesso J.A.R.V.I.S.</h2>
+    <h2 id="titoloPassword">Accesso a JARVIS</h2>
     <input type="password" id="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
     <div class="messaggio-errore" id="errorePassword" role="alert"></div>
     <div class="pulsanti">
@@ -1380,7 +1435,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoUpload" role="dialog" aria-modal="true" aria-labelledby="titoloUpload" hidden>
   <div class="testata">
-    <h2 id="titoloUpload">// CARICA APPUNTI</h2>
+    <h2 id="titoloUpload">Carica appunti</h2>
     <button type="button" id="chiudiUpload">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1398,7 +1453,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoBriefing" role="dialog" aria-modal="true" aria-labelledby="titoloBriefing" hidden>
   <div class="testata">
-    <h2 id="titoloBriefing">// BRIEFING DEL MATTINO</h2>
+    <h2 id="titoloBriefing">Briefing del mattino</h2>
     <button type="button" id="chiudiBriefing">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1412,7 +1467,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoRipasso" role="dialog" aria-modal="true" aria-labelledby="titoloRipasso" hidden>
   <div class="testata">
-    <h2 id="titoloRipasso">// RIPASSO</h2>
+    <h2 id="titoloRipasso">Ripasso</h2>
     <button type="button" id="chiudiRipasso">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1423,7 +1478,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoMemoria" role="dialog" aria-modal="true" aria-labelledby="titoloMemoria" hidden>
   <div class="testata">
-    <h2 id="titoloMemoria">// COSA RICORDO DI TE</h2>
+    <h2 id="titoloMemoria">Cosa ricordo di te</h2>
     <button type="button" id="chiudiMemoria">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1450,7 +1505,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoDiarioMoto" role="dialog" aria-modal="true" aria-labelledby="titoloDiarioMoto" hidden>
   <div class="testata">
-    <h2 id="titoloDiarioMoto">// DIARIO MOTO</h2>
+    <h2 id="titoloDiarioMoto">Diario moto</h2>
     <button type="button" id="chiudiDiarioMoto">Chiudi</button>
   </div>
   <div class="posta-corpo">
@@ -1589,8 +1644,8 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Apri menu", chiudiMenu:"Chiudi menu", menuPrincipale:"Menu principale",
       conversazione:"Conversazione", allega:"Allega PDF o immagine", dettatura:"Dettatura vocale",
       tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
-      sessioniChat:"// SESSIONI CHAT", chiudi:"Chiudi", studio:"// STUDIO",
-      benvenutoTesto:"Scrivi un comando, allega un PDF o un'immagine, oppure usa <b>Notizie Web</b> per cercare fonti aggiornate in tempo reale.",
+      sessioniChat:"Tutte le chat", chiudi:"Chiudi", studio:"Studio",
+      benvenutoTesto:"Sono JARVIS, il tuo maggiordomo digitale. Posso aiutarti a studiare, scrivere codice, ricordare le cose importanti e organizzare le email.",
       foto:"Foto: ", pdf:"PDF: "
     },
     en: {
@@ -1606,8 +1661,8 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Open menu", chiudiMenu:"Close menu", menuPrincipale:"Main menu",
       conversazione:"Conversation", allega:"Attach PDF or image", dettatura:"Voice dictation",
       tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
-      sessioniChat:"// CHAT SESSIONS", chiudi:"Close", studio:"// STUDY",
-      benvenutoTesto:"Write a command, attach a PDF or an image, or use <b>Web news</b> to search for up-to-date sources in real time.",
+      sessioniChat:"All chats", chiudi:"Close", studio:"Study",
+      benvenutoTesto:"I am JARVIS, your digital butler. I can help you study, write code, remember important things and organize your email.",
       foto:"Photo: ", pdf:"PDF: "
     },
     es: {
@@ -1623,8 +1678,8 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Abrir menú", chiudiMenu:"Cerrar menú", menuPrincipale:"Menú principal",
       conversazione:"Conversación", allega:"Adjuntar PDF o imagen", dettatura:"Dictado por voz",
       tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
-      sessioniChat:"// SESIONES DE CHAT", chiudi:"Cerrar", studio:"// ESTUDIO",
-      benvenutoTesto:"Escribe un comando, adjunta un PDF o una imagen, o usa <b>Noticias web</b> para buscar fuentes actualizadas en tiempo real.",
+      sessioniChat:"Todos los chats", chiudi:"Cerrar", studio:"Estudio",
+      benvenutoTesto:"Soy JARVIS, tu mayordomo digital. Puedo ayudarte a estudiar, escribir código, recordar lo importante y organizar tus correos.",
       foto:"Foto: ", pdf:"PDF: "
     },
     fr: {
@@ -1640,8 +1695,8 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Ouvrir le menu", chiudiMenu:"Fermer le menu", menuPrincipale:"Menu principal",
       conversazione:"Conversation", allega:"Joindre PDF ou image", dettatura:"Dictée vocale",
       tutorOn:"Tuteur : ON", tutorOff:"Tuteur : OFF", webOn:"Web : ON", webOff:"Web : OFF",
-      sessioniChat:"// SESSIONS DE CHAT", chiudi:"Fermer", studio:"// ÉTUDES",
-      benvenutoTesto:"Écris une commande, joins un PDF ou une image, ou utilise <b>Actualités web</b> pour chercher des sources à jour en temps réel.",
+      sessioniChat:"Toutes les discussions", chiudi:"Fermer", studio:"Études",
+      benvenutoTesto:"Je suis JARVIS, votre majordome numérique. Je peux vous aider à étudier, coder, retenir l’essentiel et organiser vos e-mails.",
       foto:"Photo : ", pdf:"PDF : "
     },
     de: {
@@ -1657,8 +1712,8 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Menü öffnen", chiudiMenu:"Menü schließen", menuPrincipale:"Hauptmenü",
       conversazione:"Unterhaltung", allega:"PDF oder Bild anhängen", dettatura:"Sprachdiktat",
       tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
-      sessioniChat:"// CHAT-SITZUNGEN", chiudi:"Schließen", studio:"// LERNEN",
-      benvenutoTesto:"Schreib einen Befehl, hänge ein PDF oder Bild an, oder nutze <b>Web-Nachrichten</b>, um aktuelle Quellen in Echtzeit zu suchen.",
+      sessioniChat:"Alle Chats", chiudi:"Schließen", studio:"Lernen",
+      benvenutoTesto:"Ich bin JARVIS, dein digitaler Butler. Ich kann dir beim Lernen, Coden, Erinnern und E-Mail-Organisieren helfen.",
       foto:"Foto: ", pdf:"PDF: "
     },
     pt: {
@@ -1674,19 +1729,19 @@ document.addEventListener("DOMContentLoaded", () => {
       apriMenu:"Abrir menu", chiudiMenu:"Fechar menu", menuPrincipale:"Menu principal",
       conversazione:"Conversação", allega:"Anexar PDF ou imagem", dettatura:"Ditado por voz",
       tutorOn:"Tutor: ON", tutorOff:"Tutor: OFF", webOn:"Web: ON", webOff:"Web: OFF",
-      sessioniChat:"// SESSÕES DE CHAT", chiudi:"Fechar", studio:"// ESTUDO",
-      benvenutoTesto:"Escreve um comando, anexa um PDF ou uma imagem, ou usa <b>Notícias web</b> para procurar fontes atualizadas em tempo real.",
+      sessioniChat:"Todas as conversas", chiudi:"Fechar", studio:"Estudo",
+      benvenutoTesto:"Sou o JARVIS, o seu mordomo digital. Posso ajudar a estudar, programar, lembrar o importante e organizar os e-mails.",
       foto:"Foto: ", pdf:"PDF: "
     }
   };
   const traduci = (chiave) => (TRADUZIONI[linguaProfilo()] || TRADUZIONI.it)[chiave] || TRADUZIONI.it[chiave] || chiave;
   const UI_EXTRA = {
-    it:{ascolta:"Ascolta",copia:"Copia",ferma:"Ferma",copiato:"Copiato ✓",errore:"Errore",annulla:"Annulla",salva:"Salva",salvaImpostazioni:"Salva impostazioni",chiudi:"Chiudi",aggiorna:"🔄 Aggiorna",ascoltaBriefing:"🔊 Ascolta il briefing",generale:"✨ Generale",profilo:"👤 Profilo",risposte:"🧠 Risposte",voce:"🔊 Voce",briefingTitolo:"// BRIEFING DEL MATTINO",ripassoTitolo:"// RIPASSO",linguaTitolo:"Lingua / Language",linguaLabel:"Lingua"},
-    en:{ascolta:"Listen",copia:"Copy",ferma:"Stop",copiato:"Copied ✓",errore:"Error",annulla:"Cancel",salva:"Save",salvaImpostazioni:"Save settings",chiudi:"Close",aggiorna:"🔄 Refresh",ascoltaBriefing:"🔊 Listen to briefing",generale:"✨ General",profilo:"👤 Profile",risposte:"🧠 Answers",voce:"🔊 Voice",briefingTitolo:"// MORNING BRIEFING",ripassoTitolo:"// REVIEW",linguaTitolo:"Language",linguaLabel:"Language"},
-    es:{ascolta:"Escuchar",copia:"Copiar",ferma:"Detener",copiato:"Copiado ✓",errore:"Error",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar ajustes",chiudi:"Cerrar",aggiorna:"🔄 Actualizar",ascoltaBriefing:"🔊 Escuchar el resumen",generale:"✨ General",profilo:"👤 Perfil",risposte:"🧠 Respuestas",voce:"🔊 Voz",briefingTitolo:"// RESUMEN DE LA MAÑANA",ripassoTitolo:"// REPASO",linguaTitolo:"Idioma",linguaLabel:"Idioma"},
-    fr:{ascolta:"Écouter",copia:"Copier",ferma:"Arrêter",copiato:"Copié ✓",errore:"Erreur",annulla:"Annuler",salva:"Enregistrer",salvaImpostazioni:"Enregistrer les paramètres",chiudi:"Fermer",aggiorna:"🔄 Actualiser",ascoltaBriefing:"🔊 Écouter le briefing",generale:"✨ Général",profilo:"👤 Profil",risposte:"🧠 Réponses",voce:"🔊 Voix",briefingTitolo:"// BRIEFING DU MATIN",ripassoTitolo:"// RÉVISION",linguaTitolo:"Langue",linguaLabel:"Langue"},
-    de:{ascolta:"Anhören",copia:"Kopieren",ferma:"Stopp",copiato:"Kopiert ✓",errore:"Fehler",annulla:"Abbrechen",salva:"Speichern",salvaImpostazioni:"Einstellungen speichern",chiudi:"Schließen",aggiorna:"🔄 Aktualisieren",ascoltaBriefing:"🔊 Briefing anhören",generale:"✨ Allgemein",profilo:"👤 Profil",risposte:"🧠 Antworten",voce:"🔊 Stimme",briefingTitolo:"// MORGENBRIEFING",ripassoTitolo:"// WIEDERHOLUNG",linguaTitolo:"Sprache",linguaLabel:"Sprache"},
-    pt:{ascolta:"Ouvir",copia:"Copiar",ferma:"Parar",copiato:"Copiado ✓",errore:"Erro",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar definições",chiudi:"Fechar",aggiorna:"🔄 Atualizar",ascoltaBriefing:"🔊 Ouvir o resumo",generale:"✨ Geral",profilo:"👤 Perfil",risposte:"🧠 Respostas",voce:"🔊 Voz",briefingTitolo:"// RESUMO DA MANHÃ",ripassoTitolo:"// REVISÃO",linguaTitolo:"Idioma",linguaLabel:"Idioma"}
+    it:{ascolta:"Ascolta",copia:"Copia",ferma:"Ferma",copiato:"Copiato ✓",errore:"Errore",annulla:"Annulla",salva:"Salva",salvaImpostazioni:"Salva impostazioni",chiudi:"Chiudi",aggiorna:"🔄 Aggiorna",ascoltaBriefing:"🔊 Ascolta il briefing",generale:"✨ Generale",profilo:"👤 Profilo",risposte:"🧠 Risposte",voce:"🔊 Voce",briefingTitolo:"Briefing del mattino",ripassoTitolo:"Ripasso",linguaTitolo:"Lingua / Language",linguaLabel:"Lingua"},
+    en:{ascolta:"Listen",copia:"Copy",ferma:"Stop",copiato:"Copied ✓",errore:"Error",annulla:"Cancel",salva:"Save",salvaImpostazioni:"Save settings",chiudi:"Close",aggiorna:"🔄 Refresh",ascoltaBriefing:"🔊 Listen to briefing",generale:"✨ General",profilo:"👤 Profile",risposte:"🧠 Answers",voce:"🔊 Voice",briefingTitolo:"Morning briefing",ripassoTitolo:"Review",linguaTitolo:"Language",linguaLabel:"Language"},
+    es:{ascolta:"Escuchar",copia:"Copiar",ferma:"Detener",copiato:"Copiado ✓",errore:"Error",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar ajustes",chiudi:"Cerrar",aggiorna:"🔄 Actualizar",ascoltaBriefing:"🔊 Escuchar el resumen",generale:"✨ General",profilo:"👤 Perfil",risposte:"🧠 Respuestas",voce:"🔊 Voz",briefingTitolo:"Resumen de la mañana",ripassoTitolo:"Repaso",linguaTitolo:"Idioma",linguaLabel:"Idioma"},
+    fr:{ascolta:"Écouter",copia:"Copier",ferma:"Arrêter",copiato:"Copié ✓",errore:"Erreur",annulla:"Annuler",salva:"Enregistrer",salvaImpostazioni:"Enregistrer les paramètres",chiudi:"Fermer",aggiorna:"🔄 Actualiser",ascoltaBriefing:"🔊 Écouter le briefing",generale:"✨ Général",profilo:"👤 Profil",risposte:"🧠 Réponses",voce:"🔊 Voix",briefingTitolo:"Briefing du matin",ripassoTitolo:"Révision",linguaTitolo:"Langue",linguaLabel:"Langue"},
+    de:{ascolta:"Anhören",copia:"Kopieren",ferma:"Stopp",copiato:"Kopiert ✓",errore:"Fehler",annulla:"Abbrechen",salva:"Speichern",salvaImpostazioni:"Einstellungen speichern",chiudi:"Schließen",aggiorna:"🔄 Aktualisieren",ascoltaBriefing:"🔊 Briefing anhören",generale:"✨ Allgemein",profilo:"👤 Profil",risposte:"🧠 Antworten",voce:"🔊 Stimme",briefingTitolo:"Morgenbriefing",ripassoTitolo:"Wiederholung",linguaTitolo:"Sprache",linguaLabel:"Sprache"},
+    pt:{ascolta:"Ouvir",copia:"Copiar",ferma:"Parar",copiato:"Copiado ✓",errore:"Erro",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar definições",chiudi:"Fechar",aggiorna:"🔄 Atualizar",ascoltaBriefing:"🔊 Ouvir o resumo",generale:"✨ Geral",profilo:"👤 Perfil",risposte:"🧠 Respostas",voce:"🔊 Voz",briefingTitolo:"Resumo da manhã",ripassoTitolo:"Revisão",linguaTitolo:"Idioma",linguaLabel:"Idioma"}
   };
   const ui = (k) => (UI_EXTRA[linguaProfilo()] || UI_EXTRA.it)[k] || UI_EXTRA.it[k] || k;
 
@@ -1954,7 +2009,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let webAttivo = leggi(CHIAVI.web, "false") === "true";
   let generazione = null;
   let caricamento = false;
-  let faseStato = "ONLINE";
+  let faseStato = "● Online";
   const allegati = new Map();
   const nucleo = $("nucleo");
   const emailPerChat = new Map();
@@ -2386,11 +2441,29 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!chat.messaggi.length) {
       const benvenuto = document.createElement("div");
       benvenuto.className = "benvenuto";
+      const oraSaluto = new Date().getHours();
+      const salutoOra = oraSaluto >= 5 && oraSaluto < 13 ? "Buongiorno" : oraSaluto >= 13 && oraSaluto < 18 ? "Buon pomeriggio" : "Buonasera";
+      const nomeSaluto = (leggiProfilo().nome || "").trim();
+      const titoloSaluto = salutoOra + (nomeSaluto ? ", " + nomeSaluto : "");
+      const sottoSaluto = traduci("benvenutoTesto");
       benvenuto.innerHTML =
-        '<div class="prompt-linea">&gt;_ SYSTEM READY // PROTOCOL v2.0</div>' +
-        '<strong>J.A.R.V.I.S. CLOUD</strong>' +
-        traduci("benvenutoTesto") +
-        '<div class="hint">[ WEB ] fonti reali · [ PDF ] esportazione pulita · [ SYNC ] cloud Firestore</div>';
+        '<span class="saluto-titolo"></span>' +
+        '<p class="sotto-titolo"></p>' +
+        '<div class="scorciatoie">' +
+        '<button type="button" class="scorciatoia" data-scelta="upload"><span class="icona">📎</span><span class="titolo">Carica appunti</span><span class="descr">PDF e foto diventano sintesi, flashcard e quiz.</span></button>' +
+        '<button type="button" class="scorciatoia" data-scelta="briefing"><span class="icona">☀️</span><span class="titolo">Briefing del mattino</span><span class="descr">Meteo di Musile di Piave e promemoria di oggi.</span></button>' +
+        '<button type="button" class="scorciatoia" data-scelta="email"><span class="icona">📁</span><span class="titolo">Organizza email</span><span class="descr">Un tocco per raggruppare tutto, stile Shortwave.</span></button>' +
+        '</div>';
+      benvenuto.querySelector(".saluto-titolo").textContent = titoloSaluto;
+      benvenuto.querySelector(".sotto-titolo").textContent = sottoSaluto;
+      benvenuto.querySelectorAll(".scorciatoia").forEach((bottone) => {
+        bottone.addEventListener("click", () => {
+          const scelta = bottone.dataset.scelta;
+          if (scelta === "upload") { $("schermoUpload").hidden = false; }
+          else if (scelta === "briefing") { apriSchermoMaggiordomo("schermoBriefing"); }
+          else if (scelta === "email") apriPosta();
+        });
+      });
       nucleo.classList.remove("mini");
       benvenuto.prepend(nucleo);
       contenitore.appendChild(benvenuto);
@@ -2410,7 +2483,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function aggiornaStato(testoBadge) {
     const occupato = Boolean(generazione) || caricamento;
     if (testoBadge) faseStato = testoBadge;
-    else if (!occupato && !$("stato").classList.contains("errore")) faseStato = "ONLINE";
+    else if (!occupato && !$("stato").classList.contains("errore")) faseStato = "● Online";
 
     $("invia").textContent = generazione ? traduci("stop") : traduci("invia");
     $("invia").disabled = caricamento;
@@ -2579,7 +2652,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const tipoWebAuto = extra.tipoWeb || (/\b(tech|tecnolog|informatic|smartphone|iphone|android|apple|samsung|google|microsoft|tesla|nvidia|intel|amd|ai|ia|pc|software|hardware|chip|cyber)\b/i.test(testo) ? "tech" : "auto");
     const queryWebAuto = extra.queryWeb || (tipoWebAuto === "tech" && sembraRichiestaNews ? "Tecnologia (oggi)" : testo);
     const usaRicercaWeb = !extra.senzaWeb && Boolean(extra.forzaWeb || webAttivo || sembraRichiestaNews);
-    aggiornaStato(usaRicercaWeb ? "WEB_SCAN..." : "STREAMING...");
+    aggiornaStato(usaRicercaWeb ? "Cerco sul web…" : "Sto rispondendo…");
 
     let inAttesa = false;
     let terminato = false;
@@ -2606,7 +2679,7 @@ document.addEventListener("DOMContentLoaded", () => {
           content: formattaFontiPerModello(risultati, queryWebAuto)
         });
         risposta.statoLive = "ANALISI RISULTATI...";
-        aggiornaStato("STREAMING...");
+        aggiornaStato("Sto rispondendo…");
         riempiRiga(riga, risposta, false);
       }
 
@@ -2666,7 +2739,7 @@ document.addEventListener("DOMContentLoaded", () => {
     generazione = null;
     chat.aggiornata = Date.now();
     salvaChat();
-    aggiornaStato(messaggioErrore ? "ERRORE" : "ONLINE");
+    aggiornaStato(messaggioErrore ? "Errore" : "● Online");
 
     if (leggiProfilo().vivavoce && !messaggioErrore && !risposta.errore) {
       const bottone = riga.querySelector('button[data-azione="ascolta"]');
@@ -2730,7 +2803,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     caricamento = true;
-    aggiornaStato(pdf ? "LETTURA PDF..." : "PREP. FOTO...");
+    aggiornaStato(pdf ? "Leggo il PDF…" : "Preparo la foto…");
     avvisa(pdf ? "Leggo il PDF..." : "Preparo l'immagine...");
     try {
       if (pdf) {
