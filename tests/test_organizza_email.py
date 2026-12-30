@@ -18,16 +18,18 @@ class OrganizzaEmailTest(unittest.TestCase):
     def test_proposta_per_categorie_con_conferma(self):
         for nome in ("Importanti", "Scuola", "Ordini", "Promozioni"):
             self.assertIn('nome: "' + nome + '"', self.html)
-        self.assertIn("function organizzaEmail()", self.html)
-        self.assertIn("function applicaCategoria(", self.html)
+        self.assertIn("async function organizzaEmail()", self.html)
+        self.assertIn("async function applicaCategoria(", self.html)
         self.assertIn("window.confirm(", self.html.split("function applicaCategoria(")[1].split("function organizzaEmail()")[0])
         self.assertIn("Non cancello e non archivio niente", self.html)
 
     def test_organizzazione_non_cancella_ne_archivia(self):
         blocco = self.html.split("async function applicaCategoria(")[1].split("function organizzaEmail()")[0]
-        self.assertIn('"/modify"', blocco)
+        self.assertIn("applicaEtichettaVerificata(m, categoria, idCategoria)", blocco)
+        self.assertIn('"/modify"', self.html.split("async function applicaEtichettaVerificata(")[1].split("async function applicaCategoria(")[0])
         self.assertNotIn("/trash", blocco)
-        self.assertNotIn('"INBOX"', blocco)
+        self.assertNotIn("removeLabelIds", blocco)
+        self.assertIn("non sposto niente fuori dalla posta in arrivo", blocco)
 
     def test_apertura_email_mostra_caricamento_e_testo(self):
         blocco = self.html.split("async function apriEmail(")[1].split("function chiediModello(")[0]
@@ -62,14 +64,15 @@ class OrganizzaEmailTest(unittest.TestCase):
     def test_organizza_tutto_in_fondo_con_conferma_unica(self):
         self.assertIn("async function organizzaTutto(", self.html)
         self.assertIn("Organizza tutto", self.html)
-        blocco = self.html.split("async function organizzaTutto(")[1].split("function organizzaEmail()")[0]
+        blocco = self.html.split("async function organizzaTutto(")[1].split("function mostraPannelloScansione(")[0]
         self.assertEqual(blocco.count("window.confirm("), 1)
         self.assertIn("Saltate perché vuote", blocco)
         self.assertIn("non cancello, non archivio", blocco)
-        self.assertIn('"/modify"', blocco)
+        self.assertIn("applicaEtichettaVerificata(m, categoria, idCategoria)", blocco)
+        self.assertIn('"/modify"', self.html.split("async function applicaEtichettaVerificata(")[1].split("async function applicaCategoria(")[0])
         self.assertNotIn("/trash", blocco)
-        self.assertNotIn('"INBOX"', blocco)
-        pannello = self.html.split("function organizzaEmail()")[1].split("function usaEmail(")[0]
+        self.assertNotIn("removeLabelIds", blocco)
+        pannello = self.html.split("async function organizzaEmail()")[1].split("function usaEmail(")[0]
         self.assertLess(pannello.index('pulsante("Applica "'), pannello.index('pulsante("✅ Organizza tutto"'))
         self.assertLess(pannello.index('pulsante("✅ Organizza tutto"'), pannello.index("Chiudi proposta"))
 
@@ -80,11 +83,36 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertIn("async function verificaEtichettaInGmail(", self.html)
         self.assertIn("verificato in Gmail", self.html)
         self.assertIn("Ricollega Gmail con il permesso di modifica", self.html)
+        self.assertIn("async function applicaEtichettaVerificata(", self.html)
         for nome in ("async function applicaCategoria(", "async function organizzaTutto("):
-            blocco = self.html.split(nome)[1].split("function organizzaEmail()")[0]
+            blocco = self.html.split(nome)[1].split("function mostraPannelloScansione(")[0]
             self.assertIn("assicuraGmailModifica()", blocco)
-            self.assertIn("verificaEtichettaInGmail(m, idCategoria)", blocco)
-            self.assertIn("(risposta.labelIds || []).includes(idCategoria)", blocco)
+            self.assertIn("applicaEtichettaVerificata(m, categoria, idCategoria)", blocco)
+        helper = self.html.split("async function applicaEtichettaVerificata(")[1].split("async function applicaCategoria(")[0]
+        self.assertIn("verificaEtichettaInGmail(m, idCategoria)", helper)
+        self.assertIn("(risposta.labelIds || []).includes(idCategoria)", helper)
+
+    def test_scansione_bundle_oltre_elenco_caricato(self):
+        self.assertIn("const ORGANIZZA_LIMITE_MESSAGGI = 150;", self.html)
+        self.assertIn("const ORGANIZZA_PAGINA = 50;", self.html)
+        self.assertIn("async function scansionePostaRecente()", self.html)
+        self.assertIn("async function recuperaMetadatiPagina(", self.html)
+        blocco = self.html.split("async function scansionePostaRecente()")[1].split("async function organizzaEmail()")[0]
+        self.assertIn("labelIds=INBOX", blocco)
+        self.assertIn("pageToken=", blocco)
+        self.assertIn("nextPageToken", blocco)
+        self.assertIn("ORGANIZZA_LIMITE_MESSAGGI", blocco)
+        helper = self.html.split("async function recuperaMetadatiPagina(")[1].split("async function scansionePostaRecente()")[0]
+        self.assertIn("metadataMessaggio(id)", helper)
+        self.assertIn("recuperaMetadatiPagina(ids, tokenScansione)", blocco)
+        self.assertIn("scansioneOrganizzaId", blocco)
+        pannello = self.html.split("async function organizzaEmail()")[1].split("function usaEmail(")[0]
+        self.assertIn("scansionePostaRecente()", pannello)
+        self.assertIn("messaggi recenti in Posta in arrivo, raggruppati come bundle", pannello)
+        self.assertIn("nessuna email tra i messaggi controllati", pannello)
+        self.assertIn("Nessuna email da organizzare tra i ", pannello)
+        self.assertNotIn("Ho guardato le ", pannello)
+        self.assertNotIn("email caricate in questo elenco. Non ho spostato", pannello)
 
 
 if __name__ == "__main__":

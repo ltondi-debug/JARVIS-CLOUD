@@ -3773,6 +3773,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let bozzaInAttesa = null;
   let rispostaA = null;
   let ricercaCorrente = 0;
+  // Organizzazione stile bundle: la scansione guarda un insieme ampio e
+  // recente della Posta in arrivo, non solo le email gia caricate in elenco.
+  const ORGANIZZA_LIMITE_MESSAGGI = 150;
+  const ORGANIZZA_PAGINA = 50;
+  let scansioneOrganizzaId = 0;
+  let scansioneOrganizzaAttiva = false;
   const bozze = new WeakMap();
 
   const intestazioneEmail = (m, nome) => ((m.payload.headers || []).find((h) => h.name.toLowerCase() === nome) || {}).value || "";
@@ -3794,6 +3800,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const intestazioneEmailDecodificata = (m, nome) => decodificaIntestazione(intestazioneEmail(m, nome));
+
+  const metadataMessaggio = (id) => gmail("messages/" + id + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date");
 
   function decodifica(dati) {
     const binario = atob(dati.replace(/-/g, "+").replace(/_/g, "/"));
@@ -3832,6 +3840,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function chiudiPosta() {
     ricercaCorrente++;
+    scansioneOrganizzaId++;
+    scansioneOrganizzaAttiva = false;
     emailAperta = null;
     elencoEmail = [];
     $("elencoPosta").replaceChildren();
@@ -3923,7 +3933,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const filtro = filtroCorrente ? "q=" + encodeURIComponent(filtroCorrente) : "labelIds=INBOX";
       const pagina = altre ? "&pageToken=" + encodeURIComponent(paginaSuccessiva) : "";
       const elenco = await gmail("messages?maxResults=10&" + filtro + pagina);
-      const messaggi = await Promise.all((elenco.messages || []).map((m) => gmail("messages/" + m.id + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")));
+      const messaggi = await Promise.all((elenco.messages || []).map((m) => metadataMessaggio(m.id)));
       if (numero !== ricercaCorrente) return;
       elencoEmail = elencoEmail.concat(messaggi);
       paginaSuccessiva = elenco.nextPageToken || "";
@@ -4140,6 +4150,24 @@ document.addEventListener("DOMContentLoaded", () => {
     return (letto.labelIds || []).includes(idCategoria);
   }
 
+  function aggiornaMessaggiCaricati(messaggi) {
+    // Tiene allineata la lista visibile quando la scansione ampia trova
+    // messaggi che sono anche gia nell'elenco caricato.
+    const perId = new Map(elencoEmail.map((m) => [m.id, m]));
+    messaggi.forEach((m) => {
+      const inElenco = perId.get(m.id);
+      if (inElenco) inElenco.labelIds = m.labelIds || [];
+    });
+  }
+
+  async function applicaEtichettaVerificata(m, categoria, idCategoria) {
+    const risposta = await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+    if (!(risposta.labelIds || []).includes(idCategoria)) throw new Error("Gmail ha risposto alla modifica, ma l'etichetta \"" + categoria.nome + "\" non risulta applicata. Ricollega Gmail con il permesso di modifica e riprova.");
+    const confermata = await verificaEtichettaInGmail(m, idCategoria);
+    if (!confermata) throw new Error("Gmail non mostra ancora l'etichetta \"" + categoria.nome + "\" dopo la modifica. Ricollega Gmail con il permesso di modifica e riprova.");
+    m.labelIds = (m.labelIds || []).concat(idCategoria);
+  }
+
   async function applicaCategoria(categoria, messaggi, bottone) {
     let idCategoria = categoria.etichetta;
     try {
@@ -4159,18 +4187,16 @@ document.addEventListener("DOMContentLoaded", () => {
     let fatte = 0;
     try {
       for (const m of daApplicare) {
-        const risposta = await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
-        if (!(risposta.labelIds || []).includes(idCategoria)) throw new Error("Gmail ha risposto alla modifica, ma l'etichetta \"" + categoria.nome + "\" non risulta applicata. Ricollega Gmail con il permesso di modifica e riprova.");
-        const confermata = await verificaEtichettaInGmail(m, idCategoria);
-        if (!confermata) throw new Error("Gmail non mostra ancora l'etichetta \"" + categoria.nome + "\" dopo la modifica. Ricollega Gmail con il permesso di modifica e riprova.");
-        m.labelIds = (m.labelIds || []).concat(idCategoria);
+        await applicaEtichettaVerificata(m, categoria, idCategoria);
         fatte++;
       }
+      aggiornaMessaggiCaricati(daApplicare);
       disegnaElenco();
       nascondiProposta();
       avvisa(fatte + " email organizzate in Gmail in " + categoria.nome + " (verificato in Gmail).");
     } catch (e) {
       if (fatte) {
+        aggiornaMessaggiCaricati(daApplicare);
         disegnaElenco();
         avvisa("Organizzate " + fatte + " email, poi c'è stato un problema: " + (e.message || "errore Gmail."));
       } else {
@@ -4181,7 +4207,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function organizzaTutto(gruppi, bottone) {
+  async function organizzaTutto(gruppi, bottone, messaggiControllati) {
     const righe = [];
     const vuote = [];
     let totale = 0;
@@ -4195,16 +4221,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     if (!totale) {
-      avvisa("Nessuna email da organizzare in questo elenco.");
+      avvisa("Nessuna email da organizzare tra i " + messaggiControllati + " messaggi recenti controllati in Posta in arrivo.");
       return;
     }
-    let conferma = "Organizzare tutto?\n\n" + righe.join("\n") + "\n\nTotale: " + totale + (totale === 1 ? " email" : " email") + ".";
+    let conferma = "Organizzare tutto?\n\nHo controllato " + messaggiControllati + " messaggi recenti in Posta in arrivo (non solo le email gia caricate).\n\n" + righe.join("\n") + "\n\nTotale: " + totale + (totale === 1 ? " email" : " email") + ".";
     if (vuote.length) conferma += "\nSaltate perché vuote: " + vuote.join(", ") + ".";
     conferma += "\n\nApplico solo le etichette: non cancello, non archivio e non sposto niente fuori dalla posta in arrivo. Continuare?";
     if (!window.confirm(conferma)) return;
     bottone.disabled = true;
     let fatte = 0;
     const dettagli = [];
+    const applicate = [];
     try {
       if (!(await assicuraGmailModifica())) return;
       for (const categoria of CATEGORIE_EMAIL) {
@@ -4214,21 +4241,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const daApplicare = messaggi.filter((m) => !(m.labelIds || []).includes(idCategoria));
         let fatteCategoria = 0;
         for (const m of daApplicare) {
-          const risposta = await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
-          if (!(risposta.labelIds || []).includes(idCategoria)) throw new Error("Gmail ha risposto alla modifica, ma l'etichetta \"" + categoria.nome + "\" non risulta applicata. Ricollega Gmail con il permesso di modifica e riprova.");
-          const confermata = await verificaEtichettaInGmail(m, idCategoria);
-          if (!confermata) throw new Error("Gmail non mostra ancora l'etichetta \"" + categoria.nome + "\" dopo la modifica. Ricollega Gmail con il permesso di modifica e riprova.");
-          m.labelIds = (m.labelIds || []).concat(idCategoria);
+          await applicaEtichettaVerificata(m, categoria, idCategoria);
+          applicate.push(m);
           fatteCategoria++;
           fatte++;
         }
         dettagli.push(categoria.nome + ": " + fatteCategoria + (fatteCategoria === 1 ? " email" : " email"));
       }
+      aggiornaMessaggiCaricati(applicate);
       disegnaElenco();
       nascondiProposta();
       avvisa("Organizzate in Gmail " + fatte + (fatte === 1 ? " email" : " email") + " in tutto (" + dettagli.join(", ") + ", verificato in Gmail).");
     } catch (e) {
       if (fatte) {
+        aggiornaMessaggiCaricati(applicate);
         disegnaElenco();
         avvisa("Organizzate " + fatte + (fatte === 1 ? " email" : " email") + ", poi c'è stato un problema: " + (e.message || "errore Gmail."));
       } else {
@@ -4239,13 +4265,85 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function organizzaEmail() {
-    if (!elencoEmail.length) {
-      avvisa("Nessuna email da organizzare in questo elenco. Carica prima le email.");
+  function mostraPannelloScansione(stato, bottoneDaDisabilitare) {
+    const pannello = $("propostaOrganizza");
+    pannello.replaceChildren();
+    const titolo = document.createElement("h3");
+    titolo.textContent = "Organizzazione stile bundle";
+    pannello.appendChild(titolo);
+    const nota = document.createElement("p");
+    nota.textContent = stato;
+    pannello.appendChild(nota);
+    const chiudi = pulsante("Chiudi proposta", () => nascondiProposta());
+    if (bottoneDaDisabilitare) chiudi.disabled = true;
+    pannello.appendChild(chiudi);
+    pannello.hidden = false;
+    pannello.scrollIntoView({ block: "nearest" });
+    return pannello;
+  }
+
+  async function recuperaMetadatiPagina(ids, tokenScansione) {
+    const messaggi = [];
+    for (let i = 0; i < ids.length; i += 10) {
+      if (tokenScansione !== scansioneOrganizzaId) return null;
+      const gruppo = ids.slice(i, i + 10);
+      const pagina = await Promise.all(grupo.map((id) => metadataMessaggio(id)));
+      messaggi.push(...pagina);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return messaggi;
+  }
+
+  async function scansionePostaRecente() {
+    if (!await assicuraGmail()) return null;
+    const tokenScansione = ++scansioneOrganizzaId;
+    scansioneOrganizzaAttiva = true;
+    const bottone = $("organizzaEmail");
+    bottone.disabled = true;
+    const pannello = mostraPannelloScansione("Sto controllando fino a " + ORGANIZZA_LIMITE_MESSAGGI + " messaggi recenti in Posta in arrivo, a gruppi come in Shortwave…", true);
+    const nota = pannello.querySelector("p");
+    const messaggi = [];
+    const visti = new Set();
+    let paginaToken = "";
+    try {
+      while (messaggi.length < ORGANIZZA_LIMITE_MESSAGGI) {
+        if (tokenScansione !== scansioneOrganizzaId) return null;
+        const restante = ORGANIZZA_LIMITE_MESSAGGI - messaggi.length;
+        const dimensione = Math.min(ORGANIZZA_PAGINA, restante);
+        const percorso = "messages?maxResults=" + dimensione + "&labelIds=INBOX" + (paginaToken ? "&pageToken=" + encodeURIComponent(paginaToken) : "");
+        const elenco = await gmail(percorso);
+        const ids = (elenco.messages || []).map((m) => m.id).filter((id) => id && !visti.has(id));
+        ids.forEach((id) => visti.add(id));
+        if (!ids.length) break;
+        const paginaMessaggi = await recuperaMetadatiPagina(ids, tokenScansione);
+        if (!paginaMessaggi || tokenScansione !== scansioneOrganizzaId) return null;
+        messaggi.push(...paginaMessaggi);
+        nota.textContent = "Sto controllando fino a " + ORGANIZZA_LIMITE_MESSAGGI + " messaggi recenti in Posta in arrivo… gia controllati " + messaggi.length + ".";
+        paginaToken = elenco.nextPageToken || "";
+        if (!paginaToken) break;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      return messaggi;
+    } catch (e) {
+      if (tokenScansione === scansioneOrganizzaId) erroreGmail(e);
+      return null;
+    } finally {
+      if (tokenScansione === scansioneOrganizzaId) {
+        scansioneOrganizzaAttiva = false;
+        bottone.disabled = false;
+      }
+    }
+  }
+
+  async function organizzaEmail() {
+    if (scansioneOrganizzaAttiva) {
+      avvisa("Sto gia controllando la Posta in arrivo: attendi un attimo.");
       return;
     }
+    const messaggi = await scansionePostaRecente();
+    if (!messaggi) return;
     const gruppi = new Map(CATEGORIE_EMAIL.map((c) => [c.nome, []]));
-    elencoEmail.forEach((m) => {
+    messaggi.forEach((m) => {
       const categoria = categoriaEmail(m);
       if (categoria) gruppi.get(categoria.nome).push(m);
     });
@@ -4255,37 +4353,43 @@ document.addEventListener("DOMContentLoaded", () => {
     titolo.textContent = "Proposta di organizzazione";
     pannello.appendChild(titolo);
     const nota = document.createElement("p");
-    nota.textContent = "Ho guardato le " + elencoEmail.length + " email caricate in questo elenco. Non ho spostato ancora niente: premi \"Applica\" per una sola categoria, oppure \"Organizza tutto\" alla fine per applicarle insieme dopo una sola conferma. Non cancello e non archivio niente.";
+    nota.textContent = "Ho controllato " + messaggi.length + " messaggi recenti in Posta in arrivo, raggruppati come bundle. Non ho spostato ancora niente: premi \"Applica\" per una sola categoria, oppure \"Organizza tutto\" alla fine per applicarle insieme dopo una sola conferma. Non cancello e non archivio niente.";
     pannello.appendChild(nota);
     CATEGORIE_EMAIL.forEach((categoria) => {
-      const messaggi = gruppi.get(categoria.nome) || [];
+      const gruppo = gruppi.get(categoria.nome) || [];
       const riga = document.createElement("div");
       riga.className = "rigaCategoria";
       const descrizione = document.createElement("div");
-      if (messaggi.length) {
+      if (gruppo.length) {
         const titoloCategoria = document.createElement("strong");
-        titoloCategoria.textContent = categoria.nome + " · " + messaggi.length + (messaggi.length === 1 ? " email" : " email");
+        titoloCategoria.textContent = categoria.nome + " · " + gruppo.length + (gruppo.length === 1 ? " email" : " email");
         descrizione.appendChild(titoloCategoria);
         const elencoEsempi = document.createElement("div");
-        messaggi.slice(0, 3).forEach((m) => {
-          elencoEsempi.appendChild(elementoTesto("div", "", "• " + (intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)")));
+        gruppo.slice(0, 3).forEach((m) => {
+          const mittente = intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)";
+          const oggetto = intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)";
+          elencoEsempi.appendChild(elementoTesto("div", "", "• " + mittente + " — " + oggetto));
         });
         descrizione.appendChild(elencoEsempi);
       } else {
-        descrizione.textContent = categoria.nome + ": nessuna email in questo elenco.";
+        descrizione.textContent = categoria.nome + ": nessuna email tra i messaggi controllati.";
       }
       riga.appendChild(descrizione);
-      if (messaggi.length) riga.appendChild(pulsante("Applica " + categoria.nome, (b) => applicaCategoria(categoria, messaggi, b)));
+      if (gruppo.length) riga.appendChild(pulsante("Applica " + categoria.nome, (b) => applicaCategoria(categoria, gruppo, b)));
       pannello.appendChild(riga);
     });
     const haEmailDaOrganizzare = CATEGORIE_EMAIL.some((categoria) => (gruppi.get(categoria.nome) || []).length);
     if (haEmailDaOrganizzare) {
-      const tutto = pulsante("✅ Organizza tutto", (b) => organizzaTutto(gruppi, b));
+      const tutto = pulsante("✅ Organizza tutto", (b) => organizzaTutto(gruppi, b, messaggi.length));
       tutto.className = "attivo";
       pannello.appendChild(tutto);
       const notaTutto = document.createElement("p");
       notaTutto.textContent = "“Organizza tutto” applica insieme tutte le categorie qui sopra dopo una sola conferma. Le categorie vuote vengono saltate.";
       pannello.appendChild(notaTutto);
+    } else {
+      const nessuna = document.createElement("p");
+      nessuna.textContent = "Nessuna email da organizzare tra i " + messaggi.length + " messaggi recenti controllati in Posta in arrivo.";
+      pannello.appendChild(nessuna);
     }
     const chiudi = pulsante("Chiudi proposta", () => nascondiProposta());
     pannello.appendChild(chiudi);
