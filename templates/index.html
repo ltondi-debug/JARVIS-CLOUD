@@ -609,6 +609,18 @@ footer {
   border: 0;
 }
 .barra textarea:focus { outline: none; }
+.link-legali {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  max-width: 800px;
+  margin: 8px auto 0;
+  font-size: .75rem;
+  color: var(--muto);
+}
+.link-legali a { color: var(--muto); text-decoration: none; }
+.link-legali a:hover { color: var(--neon); text-decoration: underline; }
 #invia {
   border-radius: 999px;
   background: linear-gradient(135deg, var(--neon), var(--neon2));
@@ -988,6 +1000,10 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
         <textarea id="testo" rows="1" placeholder="Chiedi qualsiasi cosa a J.A.R.V.I.S..." enterkeyhint="send" aria-label="Messaggio"></textarea>
         <button type="button" id="invia">Invia</button>
       </div>
+      <nav class="link-legali" aria-label="Pagine legali">
+        <a href="/privacy">Privacy</a>
+        <a href="/termini">Termini di utilizzo</a>
+      </nav>
     </footer>
   </div>
 </div>

@@ -63,5 +63,31 @@ class PrivacyTest(unittest.TestCase):
             self.assertEqual(res.status_code, 400)
             self.assertIn('città', res.get_json()['errore'])
 
+    def test_pagine_privacy_e_termini_pubbliche(self):
+        privacy = self.client.get('/privacy')
+        self.assertEqual(privacy.status_code, 200)
+        testo_privacy = privacy.get_data(as_text=True)
+        self.assertIn('Privacy di JARVIS CLOUD', testo_privacy)
+        self.assertIn('Organizza tutto', testo_privacy)
+        self.assertIn('Non vendiamo i tuoi dati', testo_privacy)
+        self.assertIn('non inviare', testo_privacy.lower())
+        self.assertIn('href="/termini"', testo_privacy)
+
+        termini = self.client.get('/termini')
+        self.assertEqual(termini.status_code, 200)
+        testo_termini = termini.get_data(as_text=True)
+        self.assertIn('Termini di utilizzo di JARVIS CLOUD', testo_termini)
+        self.assertIn('etichette', testo_termini.lower())
+        self.assertIn('possono contenere errori', testo_termini)
+        self.assertIn('href="/privacy"', testo_termini)
+
+    def test_link_legali_in_home(self):
+        res = self.client.get('/')
+        self.assertEqual(res.status_code, 200)
+        testo = res.get_data(as_text=True)
+        self.assertIn('href="/privacy"', testo)
+        self.assertIn('href="/termini"', testo)
+        self.assertIn('class="link-legali"', testo)
+
 if __name__ == '__main__':
     unittest.main()

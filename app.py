@@ -710,6 +710,16 @@ def home():
     )
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.route("/termini")
+def termini():
+    return render_template("termini.html")
+
+
 @app.route("/ping", methods=["GET", "HEAD"])
 def ping():
     return "ok", 200
