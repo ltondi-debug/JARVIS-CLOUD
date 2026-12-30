@@ -48,6 +48,17 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertIn('gmail("labels")', self.html)
         self.assertIn("addLabelIds: [idCategoria]", self.html)
 
+    def test_rework_struttura_lista_dettaglio_e_stato(self):
+        self.assertIn('id="statoPosta"', self.html)
+        self.assertIn('id="emailCategoria"', self.html)
+        self.assertIn("posta-toolbar", self.html)
+        self.assertIn("email-card", self.html)
+        self.assertIn("email-anteprima", self.html)
+        self.assertIn("badge-email", self.html)
+        self.assertIn("function aggiornaStatoPosta()", self.html)
+        self.assertIn("Categoria proposta:", self.html)
+        self.assertIn("non applicata: usa Organizza le mie email nella lista", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()

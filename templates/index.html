@@ -748,22 +748,42 @@ footer {
 .oppure::before, .oppure::after { content: ""; flex: 1; border-top: 1px solid var(--bordo); }
 .nucleo { position: relative; width: 80px; height: 80px; margin: 0 auto 8px; border-radius: 50%; border: 2px dashed var(--neon); background: radial-gradient(circle, #fff 0 8%, var(--neon2) 16%, rgba(var(--neon-rgb), 0.4) 36%, transparent 68%); animation: ruota 14s linear infinite; }
 
-.posta-corpo { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 820px; margin: 0 auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.posta-corpo { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 820px; margin: 0 auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.posta-sottotitolo { margin: 2px 0 0; color: var(--muto); font-size: .8rem; }
 #formCerca { display: flex; gap: 8px; }
-#formCerca input { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; color: var(--testo); background: var(--bg2); border: 1px solid var(--bordo); border-radius: 10px; }
-#elencoPosta { display: flex; flex-direction: column; gap: 8px; }
-#elencoPosta button { width: 100%; padding: 12px 14px; text-align: left; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
-#elencoPosta button.nonletta { border-color: var(--neon2); font-weight: 700; }
-#elencoPosta button:focus-visible, #vistaEmail button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-#emailOggetto { color: var(--neon); overflow-wrap: anywhere; margin: 4px 0 2px; line-height: 1.35; }
-#emailDa { color: var(--muto); font-size: .84rem; overflow-wrap: anywhere; margin: 0 0 6px; line-height: 1.5; }
-#emailTesto { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.65; margin: 0; padding: 14px; border: 1px solid var(--bordo); border-radius: 12px; background: var(--bg2); min-height: 120px; }
+#formCerca input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; color: var(--testo); background: var(--bg2); border: 1px solid var(--bordo); border-radius: 12px; font-size: 1rem; }
+#formCerca button { min-height: 48px; padding: 0 18px; border-radius: 12px; }
+.posta-filtri { padding-left: 0; gap: 8px; }
+.posta-filtri button { min-height: 42px; padding: 0 14px; font-size: .85rem; border-radius: 999px; }
+.posta-toolbar { padding-left: 0; gap: 8px; }
+.posta-toolbar button { min-height: 46px; padding: 0 16px; font-size: .9rem; border-radius: 12px; color: var(--testo); }
+#statoPosta { margin: 0; color: var(--muto); font-size: .85rem; min-height: 1.25em; }
+#statoPosta:empty { display: none; }
+#elencoPosta { display: flex; flex-direction: column; gap: 10px; }
+#elencoPosta button.email-card { width: 100%; min-height: 64px; padding: 14px 16px; text-align: left; border-radius: 16px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+#elencoPosta button.email-card .email-mittente { font-weight: 700; overflow-wrap: anywhere; }
+#elencoPosta button.email-card .email-oggetto { overflow-wrap: anywhere; }
+#elencoPosta button.email-card .email-anteprima { color: var(--muto); font-size: .85rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#elencoPosta button.email-card .email-meta { color: var(--muto); font-size: .75rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#elencoPosta button.nonletta { border-color: var(--neon2); }
+#elencoPosta button.nonletta .email-mittente, #elencoPosta button.nonletta .email-oggetto { font-weight: 700; }
+.badge-email { display: inline-flex; align-items: center; min-height: 22px; padding: 1px 8px; border: 1px solid var(--neon2); border-radius: 999px; color: var(--neon2); font-size: .7rem; font-weight: 700; }
+.badge-email.categoria { border-color: var(--bordo); color: var(--muto); }
+#elencoPosta button:focus-visible, #vistaEmail button:focus-visible, #vistaElenco button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+#emailOggetto { color: var(--neon); overflow-wrap: anywhere; margin: 4px 0 2px; line-height: 1.35; font-size: 1.25rem; }
+#emailDa { color: var(--muto); font-size: .88rem; overflow-wrap: anywhere; margin: 0; line-height: 1.5; }
+#emailCategoria { margin: 0; color: var(--muto); font-size: .82rem; }
+#emailCategoria:empty { display: none; }
+#emailTesto { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.65; margin: 0; padding: 16px; border: 1px solid var(--bordo); border-radius: 16px; background: var(--bg2); min-height: 140px; font-size: 1rem; }
 #emailTesto.caricamento { color: var(--muto); }
-#propostaOrganizza { border: 1px solid var(--neon2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg2); }
-#propostaOrganizza h3 { margin: 0; color: var(--neon); font-size: 1rem; }
-#propostaOrganizza p { margin: 0; color: var(--muto); font-size: .86rem; line-height: 1.5; }
-#propostaOrganizza .rigaCategoria { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
-#propostaOrganizza .rigaCategoria span { overflow-wrap: anywhere; }
+#caricaAltre { min-height: 48px; border-radius: 12px; }
+#propostaOrganizza { border: 1px solid var(--neon2); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg2); }
+#propostaOrganizza h3 { margin: 0; color: var(--neon); font-size: 1.05rem; }
+#propostaOrganizza p { margin: 0; color: var(--muto); font-size: .88rem; line-height: 1.55; }
+#propostaOrganizza .rigaCategoria { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 12px; border: 1px solid var(--bordo); border-radius: 14px; background: var(--bg); }
+#propostaOrganizza .rigaCategoria span { overflow-wrap: anywhere; flex: 1 1 220px; }
+#propostaOrganizza .rigaCategoria button { min-height: 44px; padding: 0 16px; border-radius: 12px; }
+#propostaOrganizza > button { align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 12px; }
 .messaggio-errore { color: var(--rosso); font-size: .86rem; min-height: 1.2em; }
 .avviso { position: fixed; left: 50%; top: calc(68px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 35; width: max-content; max-width: 90%; padding: 10px 16px; background: var(--bg2); border: 1px solid var(--neon2); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); color: var(--testo); font-size: .86rem; }
 
@@ -1255,7 +1275,10 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
 <div class="schermo" id="schermoPosta" role="dialog" aria-modal="true" aria-labelledby="titoloPosta" hidden>
   <div class="testata">
-    <h2 id="titoloPosta">// POSTA GMAIL</h2>
+    <div>
+      <h2 id="titoloPosta">// POSTA GMAIL</h2>
+      <p class="posta-sottotitolo">Leggi, riassumi e organizza le tue email, sempre con la tua conferma.</p>
+    </div>
     <button type="button" id="chiudiPosta">Chiudi</button>
   </div>
   <div class="posta-corpo" id="vistaElenco">
@@ -1263,28 +1286,29 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       <input type="search" id="cerca" placeholder="Cerca: mittente, parola, from:nome..." aria-label="Cerca nella posta" enterkeyhint="search">
       <button type="submit">Cerca</button>
     </form>
-    <div class="azioni" id="filtri">
+    <div class="azioni posta-filtri" id="filtri" role="group" aria-label="Filtri email">
       <button type="button" data-q="" class="attivo">In arrivo</button>
       <button type="button" data-q="in:inbox is:unread">Non lette</button>
       <button type="button" data-q="has:attachment">Con allegati</button>
       <button type="button" data-q="newer_than:1d">Ultime 24 ore</button>
     </div>
-    <div class="azioni">
+    <div class="azioni posta-toolbar" role="group" aria-label="Azioni sulle email">
       <button type="button" id="nuovaEmail">✍️ Nuova email</button>
       <button type="button" id="riassumiElenco" class="attivo">Riassumi questo elenco</button>
       <button type="button" id="organizzaEmail">🗂️ Organizza le mie email</button>
     </div>
-    <div id="propostaOrganizza" hidden></div>
+    <p id="statoPosta" role="status" aria-live="polite"></p>
+    <div id="propostaOrganizza" aria-live="polite" hidden></div>
     <div id="elencoPosta"></div>
     <button type="button" id="caricaAltre" hidden>Carica altre</button>
   </div>
   <div class="posta-corpo" id="vistaEmail" hidden>
-    <div class="azioni">
+    <div class="azioni posta-toolbar">
       <button type="button" id="indietroPosta">← Indietro</button>
       <button type="button" id="riassumiEmail">Riassumi</button>
       <button type="button" id="rispondiEmail" class="attivo">Prepara risposta</button>
     </div>
-    <div class="azioni">
+    <div class="azioni posta-toolbar" role="group" aria-label="Gestisci questa email">
       <button type="button" id="segnaLetta"></button>
       <button type="button" id="segnaStella"></button>
       <button type="button" id="archivia">Archivia</button>
@@ -1292,6 +1316,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
     </div>
     <h3 id="emailOggetto"></h3>
     <p id="emailDa"></p>
+    <p id="emailCategoria"></p>
     <div class="azioni" id="emailAllegati"></div>
     <pre id="emailTesto"></pre>
   </div>
@@ -3789,6 +3814,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("elencoPosta").replaceChildren();
     $("propostaOrganizza").replaceChildren();
     $("propostaOrganizza").hidden = true;
+    $("statoPosta").textContent = "";
     $("emailTesto").textContent = "";
     $("schermoPosta").hidden = true;
   }
@@ -3796,14 +3822,66 @@ document.addEventListener("DOMContentLoaded", () => {
   let filtroCorrente = "";
   let paginaSuccessiva = "";
 
+  function elementoTesto(tag, classe, testo) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    el.textContent = testo;
+    return el;
+  }
+
+  function aggiornaStatoPosta() {
+    const stato = $("statoPosta");
+    if (!elencoEmail.length) {
+      stato.textContent = "";
+      return;
+    }
+    const nonLette = elencoEmail.filter((m) => (m.labelIds || []).includes("UNREAD")).length;
+    stato.textContent = elencoEmail.length + (elencoEmail.length === 1 ? " email caricata" : " email caricate") + (nonLette ? " · " + nonLette + (nonLette === 1 ? " non letta" : " non lette") : "") + (paginaSuccessiva ? " · ce ne sono altre" : "");
+  }
+
+  const CATEGORIE_EMAIL = [
+    { nome: "Importanti", etichetta: "IMPORTANT", parole: /verifica|compiti|scadenza|consegna|pagamento|fattura|ricevuta|banca|conto|password|codice|otp|documento|iscrizione|ufficio|direzione|preside|segreteria|urgente/i },
+    { nome: "Scuola", etichetta: "Scuola", parole: /scuola|classe|professor|insegnante|lezione|verifica|interrogazione|materia|compiti|voto|pagella|registro|aule|orario/i },
+    { nome: "Ordini", etichetta: "Ordini", parole: /ordine|spedizione|consegna|pacco|tracking|corriere|acquisto|pagamento|fattura|ricevuta|reso/i },
+    { nome: "Promozioni", etichetta: "CATEGORY_PROMOTIONS", parole: /offerta|sconto|promo|promozione|coupon|saldi|newsletter|iscriviti|unisciti|vendita|omaggio/i }
+  ];
+
+  function categoriaEmail(m) {
+    const etichette = m.labelIds || [];
+    const testo = (intestazioneEmail(m, "from") + " " + intestazioneEmail(m, "subject") + " " + (m.snippet || "")).toLowerCase();
+    if (etichette.includes("CATEGORY_PROMOTIONS") || CATEGORIE_EMAIL[3].parole.test(testo)) return CATEGORIE_EMAIL[3];
+    if (CATEGORIE_EMAIL[2].parole.test(testo)) return CATEGORIE_EMAIL[2];
+    if (CATEGORIE_EMAIL[1].parole.test(testo)) return CATEGORIE_EMAIL[1];
+    if (etichette.includes("IMPORTANT") || etichette.includes("STARRED") || CATEGORIE_EMAIL[0].parole.test(testo)) return CATEGORIE_EMAIL[0];
+    return null;
+  }
+
+
   function disegnaElenco() {
-    $("elencoPosta").replaceChildren(...elencoEmail.map((m) => pulsante(
-      ((m.labelIds || []).includes("STARRED") ? "⭐ " : "") + (intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)") + "\n" + (intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)"),
-      () => apriEmail(m.id),
-      (m.labelIds || []).includes("UNREAD") ? "nonletta" : ""
-    )));
+    $("elencoPosta").replaceChildren(...elencoEmail.map((m) => {
+      const etichette = m.labelIds || [];
+      const bottone = document.createElement("button");
+      bottone.type = "button";
+      bottone.className = "email-card" + (etichette.includes("UNREAD") ? " nonletta" : "");
+      bottone.setAttribute("aria-label", (intestazioneEmailDecodificata(m, "from") || "Mittente sconosciuto") + ", " + (intestazioneEmailDecodificata(m, "subject") || "senza oggetto"));
+      bottone.addEventListener("click", () => apriEmail(m.id));
+      const mittente = (etichette.includes("STARRED") ? "⭐ " : "") + (intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)");
+      bottone.appendChild(elementoTesto("span", "email-mittente", mittente));
+      bottone.appendChild(elementoTesto("span", "email-oggetto", intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)"));
+      if (m.snippet) bottone.appendChild(elementoTesto("span", "email-anteprima", m.snippet));
+      const meta = document.createElement("span");
+      meta.className = "email-meta";
+      const data = intestazioneEmailDecodificata(m, "date");
+      if (data) meta.appendChild(elementoTesto("span", "", data));
+      if (etichette.includes("UNREAD")) meta.appendChild(elementoTesto("span", "badge-email", "Non letta"));
+      const categoria = categoriaEmail(m);
+      if (categoria) meta.appendChild(elementoTesto("span", "badge-email categoria", categoria.nome));
+      if (meta.children.length) bottone.appendChild(meta);
+      return bottone;
+    }));
     if (!elencoEmail.length) $("elencoPosta").textContent = "Nessuna email trovata.";
     $("caricaAltre").hidden = !paginaSuccessiva;
+    aggiornaStatoPosta();
   }
 
   async function caricaPosta(ricerca, altre) {
@@ -3814,6 +3892,8 @@ document.addEventListener("DOMContentLoaded", () => {
       elencoEmail = [];
       $("elencoPosta").textContent = "Carico...";
       $("caricaAltre").hidden = true;
+      $("statoPosta").textContent = "Sto caricando le email…";
+      nascondiProposta();
     }
     $("caricaAltre").disabled = true;
     try {
@@ -3964,6 +4044,7 @@ document.addEventListener("DOMContentLoaded", () => {
     emailAperta = null;
     $("emailOggetto").textContent = "Sto aprendo l'email…";
     $("emailDa").textContent = "";
+    $("emailCategoria").textContent = "";
     const testo = $("emailTesto");
     testo.textContent = "Sto aprendo l'email…";
     testo.classList.add("caricamento");
@@ -3977,6 +4058,8 @@ document.addEventListener("DOMContentLoaded", () => {
       emailAperta = m;
       $("emailOggetto").textContent = intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)";
       $("emailDa").textContent = "Da: " + (intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)") + " · " + intestazioneEmailDecodificata(m, "date");
+      const categoriaProposta = categoriaEmail(m);
+      $("emailCategoria").textContent = categoriaProposta ? "Categoria proposta: " + categoriaProposta.nome + " (non applicata: usa Organizza le mie email nella lista)" : "";
       const contenuto = testoEmail(m);
       testo.textContent = contenuto || "Non riesco a leggere il testo di questa email. Prova ad aprirla direttamente in Gmail.";
       testo.classList.remove("caricamento");
@@ -3987,6 +4070,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (numero !== ricercaCorrente) return;
       $("emailOggetto").textContent = "Email non aperta";
       $("emailDa").textContent = "";
+      $("emailCategoria").textContent = "";
       testo.textContent = "Non sono riuscito ad aprire questa email. Torna alla lista e riprova.";
       testo.classList.remove("caricamento");
       erroreGmail(e);
@@ -4006,23 +4090,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!elencoEmail.length || !window.confirm("Invio al modello IA mittente, oggetto e anteprima di " + elencoEmail.length + " email. Continuare?")) return;
     const righe = elencoEmail.map((m, i) => (i + 1) + ". [" + ((m.labelIds || []).includes("UNREAD") ? "NON LETTA" : "letta") + "] Da: " + intestazioneEmail(m, "from") + " | Data: " + intestazioneEmail(m, "date") + " | Oggetto: " + intestazioneEmail(m, "subject") + " | Anteprima: " + m.snippet);
     chiediModello(righe.join("\n"), "Riassumi queste email e dimmi quali sono importanti.");
-  }
-
-  const CATEGORIE_EMAIL = [
-    { nome: "Importanti", etichetta: "IMPORTANT", parole: /verifica|compiti|scadenza|consegna|pagamento|fattura|ricevuta|banca|conto|password|codice|otp|documento|iscrizione|ufficio|direzione|preside|segreteria|urgente/i },
-    { nome: "Scuola", etichetta: "Scuola", parole: /scuola|classe|professor|insegnante|lezione|verifica|interrogazione|materia|compiti|voto|pagella|registro|aule|orario/i },
-    { nome: "Ordini", etichetta: "Ordini", parole: /ordine|spedizione|consegna|pacco|tracking|corriere|acquisto|pagamento|fattura|ricevuta|reso/i },
-    { nome: "Promozioni", etichetta: "CATEGORY_PROMOTIONS", parole: /offerta|sconto|promo|promozione|coupon|saldi|newsletter|iscriviti|unisciti|vendita|omaggio/i }
-  ];
-
-  function categoriaEmail(m) {
-    const etichette = m.labelIds || [];
-    const testo = (intestazioneEmail(m, "from") + " " + intestazioneEmail(m, "subject") + " " + (m.snippet || "")).toLowerCase();
-    if (etichette.includes("CATEGORY_PROMOTIONS") || CATEGORIE_EMAIL[3].parole.test(testo)) return CATEGORIE_EMAIL[3];
-    if (CATEGORIE_EMAIL[2].parole.test(testo)) return CATEGORIE_EMAIL[2];
-    if (CATEGORIE_EMAIL[1].parole.test(testo)) return CATEGORIE_EMAIL[1];
-    if (etichette.includes("IMPORTANT") || etichette.includes("STARRED") || CATEGORIE_EMAIL[0].parole.test(testo)) return CATEGORIE_EMAIL[0];
-    return null;
   }
 
   function nascondiProposta() {
@@ -4105,10 +4172,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const messaggi = gruppi.get(categoria.nome) || [];
       const riga = document.createElement("div");
       riga.className = "rigaCategoria";
-      const descrizione = document.createElement("span");
+      const descrizione = document.createElement("div");
       if (messaggi.length) {
-        const esempi = messaggi.slice(0, 3).map((m) => intestazioneEmail(m, "subject") || "(senza oggetto)").join("; ");
-        descrizione.textContent = categoria.nome + ": " + messaggi.length + (messaggi.length === 1 ? " email" : " email") + " — " + esempi;
+        const titoloCategoria = document.createElement("strong");
+        titoloCategoria.textContent = categoria.nome + " · " + messaggi.length + (messaggi.length === 1 ? " email" : " email");
+        descrizione.appendChild(titoloCategoria);
+        const elencoEsempi = document.createElement("div");
+        messaggi.slice(0, 3).forEach((m) => {
+          elencoEsempi.appendChild(elementoTesto("div", "", "• " + (intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)")));
+        });
+        descrizione.appendChild(elencoEsempi);
       } else {
         descrizione.textContent = categoria.nome + ": nessuna email in questo elenco.";
       }
@@ -4119,6 +4192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const chiudi = pulsante("Chiudi proposta", () => nascondiProposta());
     pannello.appendChild(chiudi);
     pannello.hidden = false;
+    pannello.scrollIntoView({ block: "nearest" });
   }
 
   function usaEmail(rispondi) {
