@@ -4150,6 +4150,61 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  async function organizzaTutto(gruppi, bottone) {
+    const righe = [];
+    const vuote = [];
+    let totale = 0;
+    CATEGORIE_EMAIL.forEach((categoria) => {
+      const messaggi = gruppi.get(categoria.nome) || [];
+      if (messaggi.length) {
+        righe.push(categoria.nome + ": " + messaggi.length + (messaggi.length === 1 ? " email" : " email"));
+        totale += messaggi.length;
+      } else {
+        vuote.push(categoria.nome);
+      }
+    });
+    if (!totale) {
+      avvisa("Nessuna email da organizzare in questo elenco.");
+      return;
+    }
+    let conferma = "Organizzare tutto?\n\n" + righe.join("\n") + "\n\nTotale: " + totale + (totale === 1 ? " email" : " email") + ".";
+    if (vuote.length) conferma += "\nSaltate perché vuote: " + vuote.join(", ") + ".";
+    conferma += "\n\nApplico solo le etichette: non cancello, non archivio e non sposto niente fuori dalla posta in arrivo. Continuare?";
+    if (!window.confirm(conferma)) return;
+    bottone.disabled = true;
+    let fatte = 0;
+    const dettagli = [];
+    try {
+      if (!(await assicuraGmail())) return;
+      for (const categoria of CATEGORIE_EMAIL) {
+        const messaggi = gruppi.get(categoria.nome) || [];
+        if (!messaggi.length) continue;
+        const idCategoria = await idEtichetta(categoria);
+        const daApplicare = messaggi.filter((m) => !(m.labelIds || []).includes(idCategoria));
+        let fatteCategoria = 0;
+        for (const m of daApplicare) {
+          await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+          m.labelIds = (m.labelIds || []).concat(idCategoria);
+          fatteCategoria++;
+          fatte++;
+        }
+        dettagli.push(categoria.nome + ": " + fatteCategoria + (fatteCategoria === 1 ? " email" : " email"));
+      }
+      disegnaElenco();
+      nascondiProposta();
+      avvisa("Organizzate " + fatte + (fatte === 1 ? " email" : " email") + " in tutto (" + dettagli.join(", ") + ").");
+    } catch (e) {
+      if (fatte) {
+        disegnaElenco();
+        avvisa("Organizzate " + fatte + (fatte === 1 ? " email" : " email") + ", poi c'è stato un problema: " + (e.message || "errore Gmail."));
+      } else {
+        erroreGmail(e);
+      }
+    } finally {
+      bottone.disabled = false;
+    }
+  }
+
   function organizzaEmail() {
     if (!elencoEmail.length) {
       avvisa("Nessuna email da organizzare in questo elenco. Carica prima le email.");
@@ -4166,7 +4221,7 @@ document.addEventListener("DOMContentLoaded", () => {
     titolo.textContent = "Proposta di organizzazione";
     pannello.appendChild(titolo);
     const nota = document.createElement("p");
-    nota.textContent = "Ho guardato le " + elencoEmail.length + " email caricate in questo elenco. Non ho spostato ancora niente: premi \"Applica\" solo per le categorie che vuoi davvero. Non cancello e non archivio niente.";
+    nota.textContent = "Ho guardato le " + elencoEmail.length + " email caricate in questo elenco. Non ho spostato ancora niente: premi \"Applica\" per una sola categoria, oppure \"Organizza tutto\" alla fine per applicarle insieme dopo una sola conferma. Non cancello e non archivio niente.";
     pannello.appendChild(nota);
     CATEGORIE_EMAIL.forEach((categoria) => {
       const messaggi = gruppi.get(categoria.nome) || [];
@@ -4189,6 +4244,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (messaggi.length) riga.appendChild(pulsante("Applica " + categoria.nome, (b) => applicaCategoria(categoria, messaggi, b)));
       pannello.appendChild(riga);
     });
+    const haEmailDaOrganizzare = CATEGORIE_EMAIL.some((categoria) => (gruppi.get(categoria.nome) || []).length);
+    if (haEmailDaOrganizzare) {
+      const tutto = pulsante("✅ Organizza tutto", (b) => organizzaTutto(gruppi, b));
+      tutto.className = "attivo";
+      pannello.appendChild(tutto);
+      const notaTutto = document.createElement("p");
+      notaTutto.textContent = "“Organizza tutto” applica insieme tutte le categorie qui sopra dopo una sola conferma. Le categorie vuote vengono saltate.";
+      pannello.appendChild(notaTutto);
+    }
     const chiudi = pulsante("Chiudi proposta", () => nascondiProposta());
     pannello.appendChild(chiudi);
     pannello.hidden = false;

@@ -59,6 +59,20 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertIn("Categoria proposta:", self.html)
         self.assertIn("non applicata: usa Organizza le mie email nella lista", self.html)
 
+    def test_organizza_tutto_in_fondo_con_conferma_unica(self):
+        self.assertIn("async function organizzaTutto(", self.html)
+        self.assertIn("Organizza tutto", self.html)
+        blocco = self.html.split("async function organizzaTutto(")[1].split("function organizzaEmail()")[0]
+        self.assertEqual(blocco.count("window.confirm("), 1)
+        self.assertIn("Saltate perché vuote", blocco)
+        self.assertIn("non cancello, non archivio", blocco)
+        self.assertIn('"/modify"', blocco)
+        self.assertNotIn("/trash", blocco)
+        self.assertNotIn('"INBOX"', blocco)
+        pannello = self.html.split("function organizzaEmail()")[1].split("function usaEmail(")[0]
+        self.assertLess(pannello.index('pulsante("Applica "'), pannello.index('pulsante("✅ Organizza tutto"'))
+        self.assertLess(pannello.index('pulsante("✅ Organizza tutto"'), pannello.index("Chiudi proposta"))
+
 
 if __name__ == "__main__":
     unittest.main()
