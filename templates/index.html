@@ -942,6 +942,49 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 .zona-titolo { font-weight: 700; font-size: 1.05rem; }
 .inizia-ripasso { width: 100%; min-height: 54px; border-radius: 14px; font-weight: 700; font-size: 1rem; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; margin-top: 14px; }
 .inizia-ripasso[hidden] { display: none !important; }
+/* Sezione panoramica home: Tutto JARVIS, in un colpo d'occhio (Anteprima B) */
+.panoramica { margin-top: 34px; text-align: left; }
+.pan-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pan-nav button { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--bordo); background: rgba(255,255,255,0.04); color: var(--testo); font-weight: 700; font-size: .92rem; cursor: pointer; }
+.pan-nav button.attivo { background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; }
+.pan-nav button:hover { border-color: var(--bordo-forte); }
+.pan-nav button.attivo:hover { border-color: transparent; }
+.panoramica-titolo { font-size: clamp(1.35rem, 3vw, 1.9rem); font-weight: 800; color: var(--testo); letter-spacing: -.01em; margin: 0 0 6px; }
+.panoramica-sotto { color: var(--muto); font-size: .98rem; line-height: 1.5; margin: 0 0 18px; max-width: 760px; }
+.panoramica-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.pan-card { border: 1px solid var(--bordo); border-radius: 20px; background: var(--pannello); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pan-card h3 { margin: 0; font-size: 1.08rem; color: var(--testo); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pan-badge { font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--neon2); color: var(--neon2); background: rgba(var(--neon2-rgb), 0.10); white-space: nowrap; }
+.pan-testo { margin: 0; color: var(--muto); font-size: .92rem; line-height: 1.5; }
+.pan-esempio { border: 1px solid var(--bordo); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,0.02); }
+.pan-esempio strong { display: block; color: var(--testo); font-size: .95rem; margin-bottom: 3px; overflow-wrap: anywhere; }
+.pan-esempio p { margin: 0 0 8px; color: var(--muto); font-size: .86rem; line-height: 1.45; overflow-wrap: anywhere; }
+.pan-tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--neon2); color: var(--neon2); background: rgba(var(--neon2-rgb), 0.10); }
+.pan-meteo { display: flex; align-items: center; gap: 14px; border: 1px solid var(--bordo-forte); border-radius: 16px; padding: 14px; background: linear-gradient(135deg, rgba(var(--neon-rgb), 0.16), rgba(var(--neon2-rgb), 0.10)); }
+.pan-meteo-gradi { font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--testo); }
+.pan-meteo strong { display: block; color: var(--testo); }
+.pan-meteo p { margin: 2px 0; color: var(--muto); font-size: .88rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pan-orari { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pan-orari li { color: var(--muto); font-size: .92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.pan-orari li strong { color: var(--testo); }
+.pan-punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.pan-spinta { margin-top: auto; }
+.pan-barra { margin-top: 4px; }
+.pan-barra p { margin: 0 0 6px; color: var(--muto); font-size: .9rem; }
+.pan-barra small { color: var(--muto); font-size: .85rem; }
+.pan-zona { border: 2px dashed rgba(var(--neon2-rgb), 0.55); border-radius: 16px; padding: 16px; text-align: center; background: rgba(var(--neon2-rgb), 0.06); width: 100%; color: var(--testo); cursor: pointer; font: inherit; }
+.pan-zona:hover { background: rgba(var(--neon2-rgb), 0.12); }
+.pan-zona .zona-titolo { display: block; margin-bottom: 4px; }
+.pan-zona p { margin: 0; color: var(--muto); font-size: .9rem; line-height: 1.45; }
+.pan-flash { border: 1px solid var(--neon2); border-radius: 16px; padding: 18px 14px; text-align: center; background: rgba(var(--neon2-rgb), 0.05); width: 100%; color: var(--testo); cursor: pointer; font: inherit; }
+.pan-flash:hover { background: rgba(var(--neon2-rgb), 0.12); }
+.pan-flash strong { display: block; color: var(--testo); font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+.pan-flash p { margin: 6px 0 0; color: var(--muto); font-size: .85rem; }
+.pan-righe { display: flex; flex-direction: column; gap: 8px; color: var(--muto); font-size: .92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.pan-righe strong { color: var(--testo); }
+.pan-grande { width: 100%; min-height: 52px; border-radius: 14px; font-weight: 700; font-size: 1rem; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; cursor: pointer; padding: 10px 16px; }
+.pan-secondario { width: 100%; min-height: 48px; border-radius: 14px; font-weight: 700; font-size: .98rem; background: rgba(var(--neon2-rgb), 0.12); color: var(--testo); border: 1px solid rgba(var(--neon2-rgb), 0.45); cursor: pointer; padding: 10px 16px; }
+@media (max-width: 900px) { .panoramica-griglia { grid-template-columns: 1fr; } }
 .organizza-principale { background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; font-weight: 700; border-radius: 12px; min-height: 50px; }
 #organizzaEmail { width: 100%; }
 .badge-stato { border-radius: 999px; }
@@ -982,6 +1025,26 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
   .barra textarea { font-size: 16px; min-height: 48px; }
   .bolla { max-width: 96%; font-size: 1rem; }
   .scorciatoie { grid-template-columns: 1fr !important; }
+}
+/* Ritocco pulito sezioni Email e Briefing (stesso stile rework, solo CSS) */
+#schermoPosta .testata, #schermoBriefing .testata { padding: 16px 18px; border-bottom: 1px solid var(--bordo); }
+#schermoPosta .testata h2, #schermoBriefing .testata h2 { font-size: 1.35rem; line-height: 1.3; overflow-wrap: anywhere; }
+#schermoPosta .testata button, #schermoBriefing .testata button { min-height: 48px; padding: 0 18px; border-radius: 12px; flex: 0 0 auto; }
+#schermoPosta .posta-sottotitolo { font-size: .92rem; line-height: 1.5; margin-top: 4px; }
+#schermoPosta #elencoPosta button.email-card { background: var(--pannello); border: 1px solid var(--bordo); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+#schermoPosta #elencoPosta button.email-card:hover { border-color: var(--bordo-forte); }
+#schermoPosta .posta-toolbar button { flex: 1 1 170px; white-space: normal; line-height: 1.3; }
+#schermoPosta #organizzaEmail { flex: 1 1 100%; min-height: 54px; font-size: 1rem; }
+#schermoPosta #propostaOrganizza { box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+#schermoPosta #caricaAltre { width: 100%; min-height: 52px; border-radius: 14px; font-weight: 700; }
+#schermoBriefing #contenutoBriefing { border: 1px solid var(--bordo); border-radius: 18px; background: var(--pannello); padding: 18px; line-height: 1.6; overflow-wrap: anywhere; }
+#schermoBriefing #contenutoBriefing:empty { display: none; }
+#schermoBriefing .pulsanti { display: flex; flex-wrap: wrap; gap: 10px; }
+#schermoBriefing .pulsanti button { flex: 1 1 180px; min-height: 52px; border-radius: 14px; font-weight: 700; font-size: 1rem; }
+#schermoBriefing .barra-promemoria { border: 1px solid var(--bordo); border-radius: 16px; background: var(--pannello); padding: 14px 16px; }
+@media (max-width: 600px) {
+  #schermoPosta .posta-toolbar button, #schermoBriefing .pulsanti button { flex: 1 1 100%; }
+  #schermoPosta #formCerca button { flex: 0 0 auto; }
 }
 </style>
 </head>
@@ -1804,6 +1867,16 @@ document.addEventListener("DOMContentLoaded", () => {
     de:{ascolta:"Anhören",copia:"Kopieren",ferma:"Stopp",copiato:"Kopiert ✓",errore:"Fehler",annulla:"Abbrechen",salva:"Speichern",salvaImpostazioni:"Einstellungen speichern",chiudi:"Schließen",aggiorna:"🔄 Aktualisieren",ascoltaBriefing:"🔊 Briefing anhören",generale:"✨ Allgemein",profilo:"👤 Profil",risposte:"🧠 Antworten",voce:"🔊 Stimme",briefingTitolo:"Morgenbriefing",ripassoTitolo:"Wiederholung",linguaTitolo:"Sprache",linguaLabel:"Sprache",salutoMattina:"Guten Morgen",salutoPomeriggio:"Guten Tag",salutoSera:"Guten Abend",scUploadT:"Notizen hochladen",scUploadD:"PDFs und Fotos werden Zusammenfassungen, Karteikarten und Quiz.",scBriefingT:"Morgenbriefing",scBriefingD:"Wetter und heutige Erinnerungen, im Nu.",scEmailT:"E-Mails organisieren",scEmailD:"Ein Tippen, um alles zu gruppieren, Shortwave-Stil.",statoOnline:"● Online",statoRisponde:"Ich antworte…",statoCerca:"Ich suche im Web…",statoErrore:"Fehler",statoPdf:"Ich lese das PDF…",statoFoto:"Ich bereite das Foto vor…",titoloTopbar:"Chat · mit J.A.R.V.I.S.",logoSottotitolo:"Dein persönlicher Assistent",chiediBreve:"Schreib an JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Lernen",etichettaOgniGiorno:"Jeden Tag",piedeTitolo:"Bereit, Herr.",piedeSottotitolo:"Butler-Stimme aktiv",chipRiassumi:"📄 Diese Notizen zusammenfassen",chipFlashcard:"🧠 10 Karteikarten erstellen",chipPython:"💻 Hilf mir mit Python",chipOrganizza:"📁 Alles organisieren",firmaApp:"JARVIS CLOUD · dein persönlicher Assistent",postaSottotitolo:"JARVIS gruppiert Nachrichten nach Kategorie. Du entscheidest, was in Gmail angewendet wird.",zonaUploadT:"📎 Notizen hochladen",zonaUploadS:"PDF oder Foto → Zusammenfassung, Karteikarten und Quiz automatisch",iniziaRipasso:"🔁 Wiederholung starten",ripassoOggi:"Heutige Wiederholung",cartePronti:"Karten bereit",promemoriaOggi:"Heutige Erinnerungen",coseFatte:"Dinge erledigt von",ottimoSignore:"gut gemacht, Herr.",toccaGirare:"Tippen, um die Karte zu drehen ↻",daRivedere:"Zu wiederholen",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"heute",pulsanteInvia:"Senden ↑",titoloTopbarCloud:"Chat · mit JARVIS"},
     pt:{ascolta:"Ouvir",copia:"Copiar",ferma:"Parar",copiato:"Copiado ✓",errore:"Erro",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar definições",chiudi:"Fechar",aggiorna:"🔄 Atualizar",ascoltaBriefing:"🔊 Ouvir o resumo",generale:"✨ Geral",profilo:"👤 Perfil",risposte:"🧠 Respostas",voce:"🔊 Voz",briefingTitolo:"Resumo da manhã",ripassoTitolo:"Revisão",linguaTitolo:"Idioma",linguaLabel:"Idioma",salutoMattina:"Bom dia",salutoPomeriggio:"Boa tarde",salutoSera:"Boa noite",scUploadT:"Carregar notas",scUploadD:"PDFs e fotos tornam-se resumos, cartões e questionários.",scBriefingT:"Resumo da manhã",scBriefingD:"Tempo e lembretes de hoje, num instante.",scEmailT:"Organizar e-mails",scEmailD:"Um toque para agrupar tudo, estilo Shortwave.",statoOnline:"● Online",statoRisponde:"A responder…",statoCerca:"A pesquisar na web…",statoErrore:"Erro",statoPdf:"A ler o PDF…",statoFoto:"A preparar a foto…",titoloTopbar:"Conversa · com o J.A.R.V.I.S.",logoSottotitolo:"O teu assistente pessoal",chiediBreve:"Escreve ao JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Estudo",etichettaOgniGiorno:"Todos os dias",piedeTitolo:"Pronto, senhor.",piedeSottotitolo:"Voz de mordomo ativa",chipRiassumi:"📄 Resumir estas notas",chipFlashcard:"🧠 Criar 10 cartões",chipPython:"💻 Ajuda-me com Python",chipOrganizza:"📁 Organizar tudo",firmaApp:"JARVIS CLOUD · o teu assistente pessoal",postaSottotitolo:"JARVIS agrupa as mensagens por categoria. Tu decides o que aplicar no Gmail.",zonaUploadT:"📎 Carregar notas",zonaUploadS:"PDF ou foto → resumo, cartões e questionário automáticos",iniziaRipasso:"🔁 Iniciar a revisão",ripassoOggi:"Revisão de hoje",cartePronti:"cartões prontos",promemoriaOggi:"Lembretes de hoje",coseFatte:"coisas feitas de",ottimoSignore:"muito bem, senhor.",toccaGirare:"Toca para virar o cartão ↻",daRivedere:"Para rever",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"hoje",pulsanteInvia:"Enviar ↑",titoloTopbarCloud:"Conversa · com o JARVIS"}
   };
+
+  const PAN_TXT = {
+    it:{panTitolo:"Tutto JARVIS, in un colpo d’occhio",panSotto:"Stesso JARVIS di sempre — chat con voce, studio, email e briefing — con un’interfaccia più pulita, grande su iPad e leggibile su telefono.",panNavChat:"💬 Chat",panNavStudio:"📚 Studio",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"stile Shortwave",panEmailEx1T:"Scuola — verifica di matematica 📝",panEmailEx1D:"La prof conferma la verifica di giovedì…",panEmailEx1Tag:"📚 Scuola · 4",panEmailEx2T:"Ordine in arrivo 🚚",panEmailEx2D:"Il pacco è in consegna oggi pomeriggio…",panEmailEx2Tag:"🛒 Ordini · 2",panOrganizza:"Organizza le mie email",panOrganizzaTutto:"✅ Organizza tutto",panMeteoCarica:"Carico il meteo…",panMeteoErr:"Meteo non disponibile",panNessunProm:"Nessun promemoria per oggi.",panApriBriefing:"Apri il briefing",panStudioT:"Studio & Ripasso",panFlashEsempio:"Qual è la capitale della Francia?",panDaRivedereVuoto:"Da rivedere: niente in scadenza oggi."},
+    en:{panTitolo:"All of JARVIS at a glance",panSotto:"The same JARVIS as always — chat with voice, study, email and briefing — with a cleaner interface, big on iPad and readable on phone.",panNavChat:"💬 Chat",panNavStudio:"📚 Study",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave style",panEmailEx1T:"School — math test 📝",panEmailEx1D:"The teacher confirms Thursday’s test…",panEmailEx1Tag:"📚 School · 4",panEmailEx2T:"Order on its way 🚚",panEmailEx2D:"The parcel arrives this afternoon…",panEmailEx2Tag:"🛒 Orders · 2",panOrganizza:"Organize my emails",panOrganizzaTutto:"✅ Organize everything",panMeteoCarica:"Loading the weather…",panMeteoErr:"Weather unavailable",panNessunProm:"No reminders for today.",panApriBriefing:"Open the briefing",panStudioT:"Study & Review",panFlashEsempio:"What is the capital of France?",panDaRivedereVuoto:"To review: nothing due today."},
+    es:{panTitolo:"Todo JARVIS de un vistazo",panSotto:"El mismo JARVIS de siempre — chat con voz, estudio, correo y resumen — con una interfaz más limpia, grande en iPad y legible en el teléfono.",panNavChat:"💬 Chat",panNavStudio:"📚 Estudio",panNavEmail:"📁 Correo",panNavBriefing:"☀️ Resumen",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escuela — examen de matemáticas 📝",panEmailEx1D:"La profesora confirma el examen del jueves…",panEmailEx1Tag:"📚 Escuela · 4",panEmailEx2T:"Pedido en camino 🚚",panEmailEx2D:"El paquete llega hoy por la tarde…",panEmailEx2Tag:"🛒 Pedidos · 2",panOrganizza:"Organizar mis correos",panOrganizzaTutto:"✅ Organizar todo",panMeteoCarica:"Cargando el tiempo…",panMeteoErr:"Tiempo no disponible",panNessunProm:"Sin recordatorios para hoy.",panApriBriefing:"Abrir el resumen",panStudioT:"Estudio y repaso",panFlashEsempio:"¿Cuál es la capital de Francia?",panDaRivedereVuoto:"Para repasar: nada vence hoy."},
+    fr:{panTitolo:"Tout JARVIS en un coup d’œil",panSotto:"Le même JARVIS qu’avant — discussion vocale, études, e-mails et briefing — avec une interface plus claire, grande sur iPad et lisible sur téléphone.",panNavChat:"💬 Discussion",panNavStudio:"📚 Études",panNavEmail:"📁 E-mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"style Shortwave",panEmailEx1T:"École — interrogation de maths 📝",panEmailEx1D:"La prof confirme l’interrogation de jeudi…",panEmailEx1Tag:"📚 École · 4",panEmailEx2T:"Commande en route 🚚",panEmailEx2D:"Le colis arrive cet après-midi…",panEmailEx2Tag:"🛒 Commandes · 2",panOrganizza:"Organiser mes e-mails",panOrganizzaTutto:"✅ Tout organiser",panMeteoCarica:"Chargement de la météo…",panMeteoErr:"Météo indisponible",panNessunProm:"Aucun rappel pour aujourd’hui.",panApriBriefing:"Ouvrir le briefing",panStudioT:"Études et révision",panFlashEsempio:"Quelle est la capitale de la France ?",panDaRivedereVuoto:"À revoir : rien d’échéance aujourd’hui."},
+    de:{panTitolo:"Alles JARVIS auf einen Blick",panSotto:"Derselbe JARVIS wie immer — Chat mit Stimme, Lernen, E-Mails und Briefing — mit einer saubereren Oberfläche, groß auf dem iPad und gut lesbar auf dem Handy.",panNavChat:"💬 Chat",panNavStudio:"📚 Lernen",panNavEmail:"📁 E-Mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave-Stil",panEmailEx1T:"Schule — Mathetest 📝",panEmailEx1D:"Die Lehrerin bestätigt den Test am Donnerstag…",panEmailEx1Tag:"📚 Schule · 4",panEmailEx2T:"Bestellung unterwegs 🚚",panEmailEx2D:"Das Paket kommt heute Nachmittag an…",panEmailEx2Tag:"🛒 Bestellungen · 2",panOrganizza:"Meine E-Mails organisieren",panOrganizzaTutto:"✅ Alles organisieren",panMeteoCarica:"Wetter wird geladen…",panMeteoErr:"Wetter nicht verfügbar",panNessunProm:"Keine Erinnerungen für heute.",panApriBriefing:"Briefing öffnen",panStudioT:"Lernen & Wiederholung",panFlashEsempio:"Was ist die Hauptstadt von Frankreich?",panDaRivedereVuoto:"Zu wiederholen: heute nichts fällig."},
+    pt:{panTitolo:"Todo o JARVIS num relance",panSotto:"O mesmo JARVIS de sempre — conversa com voz, estudo, e-mail e resumo — com uma interface mais limpa, grande no iPad e legível no telemóvel.",panNavChat:"💬 Conversa",panNavStudio:"📚 Estudo",panNavEmail:"📁 E-mail",panNavBriefing:"☀️ Resumo",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escola — teste de matemática 📝",panEmailEx1D:"A professora confirma o teste de quinta-feira…",panEmailEx1Tag:"📚 Escola · 4",panEmailEx2T:"Encomenda a caminho 🚚",panEmailEx2D:"A encomenda chega hoje à tarde…",panEmailEx2Tag:"🛒 Encomendas · 2",panOrganizza:"Organizar os meus e-mails",panOrganizzaTutto:"✅ Organizar tudo",panMeteoCarica:"A carregar o tempo…",panMeteoErr:"Tempo indisponível",panNessunProm:"Sem lembretes para hoje.",panApriBriefing:"Abrir o resumo",panStudioT:"Estudo e revisão",panFlashEsempio:"Qual é a capital de França?",panDaRivedereVuoto:"Para rever: nada vence hoje."}
+  };
+  const panTxt = (k) => (PAN_TXT[linguaProfilo()] || PAN_TXT.it)[k] || PAN_TXT.it[k] || k;
   const ui = (k) => (UI_EXTRA[linguaProfilo()] || UI_EXTRA.it)[k] || UI_EXTRA.it[k] || k;
 
   function applicaLingua() {
@@ -2538,7 +2611,43 @@ document.addEventListener("DOMContentLoaded", () => {
         '<button type="button" class="scorciatoia" data-scelta="upload"><span class="icona">📎</span><span class="titolo"></span><span class="descr"></span></button>' +
         '<button type="button" class="scorciatoia" data-scelta="briefing"><span class="icona">☀️</span><span class="titolo"></span><span class="descr"></span></button>' +
         '<button type="button" class="scorciatoia" data-scelta="email"><span class="icona">📁</span><span class="titolo"></span><span class="descr"></span></button>' +
-        '</div>';
+        '</div>' +
+        '<section class="panoramica" id="panoramicaHome">' +
+        '<nav class="pan-nav" aria-label="Sezioni JARVIS">' +
+        '<button type="button" id="panNavChat" class="attivo"></button>' +
+        '<button type="button" id="panNavStudio"></button>' +
+        '<button type="button" id="panNavEmail"></button>' +
+        '<button type="button" id="panNavBriefing"></button>' +
+        '</nav>' +
+        '<h2 class="panoramica-titolo" id="panTitolo"></h2>' +
+        '<p class="panoramica-sotto" id="panSotto"></p>' +
+        '<div class="panoramica-griglia">' +
+        '<article class="pan-card">' +
+        '<h3><span aria-hidden="true">📁</span> <span id="panEmailT"></span> <span class="pan-badge" id="panEmailBadge"></span></h3>' +
+        '<p class="pan-testo" id="panEmailTesto"></p>' +
+        '<div class="pan-esempio"><strong id="panEmailEx1T"></strong><p id="panEmailEx1D"></p><span class="pan-tag" id="panEmailEx1Tag"></span></div>' +
+        '<div class="pan-esempio"><strong id="panEmailEx2T"></strong><p id="panEmailEx2D"></p><span class="pan-tag" id="panEmailEx2Tag"></span></div>' +
+        '<div class="pan-spinta"></div>' +
+        '<button type="button" class="pan-grande" id="panOrganizza"></button>' +
+        '<button type="button" class="pan-secondario" id="panOrganizzaTutto"></button>' +
+        '</article>' +
+        '<article class="pan-card">' +
+        '<h3><span aria-hidden="true">☀️</span> <span id="panBriefingT"></span></h3>' +
+        '<div class="pan-meteo"><span class="pan-meteo-gradi" id="panMeteoGradi">--°</span><div><strong id="panMeteoCitta"></strong><p id="panMeteoCondizione"></p><p id="panMeteoDettaglio"></p></div></div>' +
+        '<ul class="pan-orari" id="panOrari"></ul>' +
+        '<div class="pan-spinta"></div>' +
+        '<div class="barra-promemoria pan-barra" id="panBarraPromemoria" hidden><p id="panTestoPromemoria"></p><div class="binario"><div class="riempimento" id="panRiempimentoPromemoria"></div></div><small id="panTestoPromemoriaSotto"></small></div>' +
+        '<button type="button" class="pan-grande" id="panApriBriefing"></button>' +
+        '</article>' +
+        '<article class="pan-card">' +
+        '<h3><span aria-hidden="true">📚</span> <span id="panStudioT"></span></h3>' +
+        '<button type="button" class="pan-zona" id="panZonaUpload"><span class="zona-titolo" id="panZonaTitolo"></span><p id="panZonaSotto"></p></button>' +
+        '<button type="button" class="pan-flash" id="panFlash"><strong id="panFlashDomanda"></strong><p id="panFlashAiuto"></p></button>' +
+        '<div class="pan-righe"><span id="panRipassoOggi"></span><span id="panDaRivedere"></span></div>' +
+        '<div class="pan-spinta"></div>' +
+        '<button type="button" class="pan-grande" id="panIniziaRipasso"></button>' +
+        '</article>' +
+        '</div></section>';
       benvenuto.querySelector(".saluto-titolo").textContent = titoloSaluto;
       benvenuto.querySelector(".sotto-titolo").textContent = sottoSaluto;
       let cittaBreve = "";
@@ -2550,6 +2659,103 @@ document.addEventListener("DOMContentLoaded", () => {
         bottone.querySelector(".titolo").textContent = testi[0] || "";
         bottone.querySelector(".descr").textContent = testi[1] || "";
       });
+      // Sezione panoramica Anteprima B: testi, dati reali e pulsanti collegati
+      contenitore.appendChild(benvenuto);
+      const panSet = (id, testo) => { const el = $(id); if (el) el.textContent = testo; };
+      panSet("panNavChat", panTxt("panNavChat"));
+      panSet("panNavStudio", panTxt("panNavStudio"));
+      panSet("panNavEmail", panTxt("panNavEmail"));
+      panSet("panNavBriefing", panTxt("panNavBriefing"));
+      panSet("panTitolo", panTxt("panTitolo"));
+      panSet("panSotto", panTxt("panSotto"));
+      panSet("panEmailT", ui("scEmailT"));
+      panSet("panEmailBadge", panTxt("panEmailBadge"));
+      panSet("panEmailTesto", ui("postaSottotitolo"));
+      panSet("panEmailEx1T", panTxt("panEmailEx1T"));
+      panSet("panEmailEx1D", panTxt("panEmailEx1D"));
+      panSet("panEmailEx1Tag", panTxt("panEmailEx1Tag"));
+      panSet("panEmailEx2T", panTxt("panEmailEx2T"));
+      panSet("panEmailEx2D", panTxt("panEmailEx2D"));
+      panSet("panEmailEx2Tag", panTxt("panEmailEx2Tag"));
+      panSet("panOrganizza", panTxt("panOrganizza"));
+      panSet("panOrganizzaTutto", panTxt("panOrganizzaTutto"));
+      panSet("panBriefingT", ui("briefingTitolo"));
+      panSet("panApriBriefing", panTxt("panApriBriefing"));
+      panSet("panStudioT", panTxt("panStudioT"));
+      panSet("panZonaTitolo", ui("zonaUploadT"));
+      panSet("panZonaSotto", ui("zonaUploadS"));
+      panSet("panFlashAiuto", ui("toccaGirare"));
+      panSet("panIniziaRipasso", ui("iniziaRipasso"));
+      const datiPan = leggiMaggiordomo();
+      try {
+        const fineOggiPan = new Date(); fineOggiPan.setHours(23, 59, 59, 999);
+        const apertiPan = datiPan.promemoria.filter((x) => !x.fatto && x.scadenza <= fineOggiPan.getTime()).sort((a, b) => a.scadenza - b.scadenza);
+        const ulPan = $("panOrari");
+        if (ulPan) {
+          ulPan.replaceChildren();
+          if (!apertiPan.length) { const liPan = document.createElement("li"); liPan.textContent = panTxt("panNessunProm"); ulPan.appendChild(liPan); }
+          else {
+            const coloriPan = ["#38bdf8", "#34d399", "#fbbf24", "#fb7185"];
+            apertiPan.slice(0, 4).forEach((prom, idxPan) => {
+              const liPan = document.createElement("li");
+              const oraPan = new Date(prom.scadenza);
+              const hhPan = String(oraPan.getHours()).padStart(2, "0") + ":" + String(oraPan.getMinutes()).padStart(2, "0");
+              const puntoPan = document.createElement("span"); puntoPan.className = "pan-punto"; puntoPan.style.background = coloriPan[idxPan % coloriPan.length];
+              const strongPan = document.createElement("strong"); strongPan.textContent = hhPan;
+              liPan.append(puntoPan, strongPan, document.createTextNode(" \u2014 " + prom.testo));
+              ulPan.appendChild(liPan);
+            });
+          }
+        }
+        const fattiPan = datiPan.promemoria.filter((x) => x.fatto && x.scadenza <= fineOggiPan.getTime()).length;
+        const totalePan = fattiPan + apertiPan.length;
+        const barraPan = $("panBarraPromemoria");
+        if (barraPan) {
+          barraPan.hidden = totalePan === 0;
+          if (totalePan > 0) {
+            panSet("panTestoPromemoria", ui("promemoriaOggi"));
+            const riempPan = $("panRiempimentoPromemoria"); if (riempPan) riempPan.style.width = Math.round((fattiPan / totalePan) * 100) + "%";
+            panSet("panTestoPromemoriaSotto", fattiPan + " " + ui("coseFatte") + " " + totalePan + " \u2014 " + ui("ottimoSignore"));
+          }
+        }
+        const daFarePan = carteDaRipassare(datiPan);
+        const primaPan = daFarePan[0] || datiPan.carte[0] || null;
+        panSet("panFlashDomanda", primaPan ? primaPan.fronte : panTxt("panFlashEsempio"));
+        const ripPan = $("panRipassoOggi");
+        if (ripPan) { ripPan.replaceChildren(); const stPan = document.createElement("strong"); stPan.textContent = ui("ripassoOggi") + ":"; ripPan.append(stPan, document.createTextNode(" " + daFarePan.length + " " + ui("cartePronti"))); }
+        const revPan = $("panDaRivedere");
+        if (revPan) {
+          revPan.replaceChildren();
+          if (primaPan) { const st2Pan = document.createElement("strong"); st2Pan.textContent = ui("daRivedere") + ":"; const matPan = (primaPan.materia || "").trim(); revPan.append(st2Pan, document.createTextNode(" " + (matPan ? matPan + " \u2014 " + primaPan.fronte : primaPan.fronte))); }
+          else revPan.textContent = panTxt("panDaRivedereVuoto");
+        }
+      } catch (ePan) {}
+      panSet("panMeteoCitta", datiPan.citta || "\u2014");
+      panSet("panMeteoCondizione", panTxt("panMeteoCarica"));
+      (async () => {
+        try {
+          const resPan = await fetch("/api/meteo?citta=" + encodeURIComponent(datiPan.citta || ""), { headers: { "X-App-Password": leggi(CHIAVI.password, "") } });
+          const jsonPan = await resPan.json().catch(() => ({}));
+          if (jsonPan.ok && jsonPan.meteo) {
+            const mPan = jsonPan.meteo;
+            panSet("panMeteoGradi", Math.round(Number(mPan.temperatura)) + "\u00b0");
+            panSet("panMeteoCitta", mPan.citta || datiPan.citta || "");
+            panSet("panMeteoCondizione", mPan.condizione || "");
+            panSet("panMeteoDettaglio", (mPan.minima !== "" && mPan.minima !== null && mPan.minima !== undefined ? mPan.minima + "\u00b0 \u00b7 " : "") + (mPan.massima !== "" && mPan.massima !== null && mPan.massima !== undefined ? mPan.massima + "\u00b0" : ""));
+          } else panSet("panMeteoCondizione", panTxt("panMeteoErr"));
+        } catch (ePan2) { panSet("panMeteoCondizione", panTxt("panMeteoErr")); }
+      })();
+      const panCollega = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
+      panCollega("panNavChat", () => { const sc = $("scorri"); if (sc) sc.scrollTo({ top: 0, behavior: "smooth" }); });
+      panCollega("panNavStudio", () => apriSchermoMaggiordomo("schermoRipasso"));
+      panCollega("panNavEmail", () => apriPosta());
+      panCollega("panNavBriefing", () => apriSchermoMaggiordomo("schermoBriefing"));
+      panCollega("panOrganizza", () => apriPosta());
+      panCollega("panOrganizzaTutto", async () => { await apriPosta(); const btnPan = $("organizzaEmail"); if (btnPan) btnPan.click(); });
+      panCollega("panApriBriefing", () => apriSchermoMaggiordomo("schermoBriefing"));
+      panCollega("panZonaUpload", () => { $("schermoUpload").hidden = false; });
+      panCollega("panFlash", () => apriSchermoMaggiordomo("schermoRipasso"));
+      panCollega("panIniziaRipasso", () => apriSchermoMaggiordomo("schermoRipasso"));
       benvenuto.querySelectorAll(".scorciatoia").forEach((bottone) => {
         bottone.addEventListener("click", () => {
           const scelta = bottone.dataset.scelta;
@@ -2560,7 +2766,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       nucleo.classList.remove("mini");
       benvenuto.prepend(nucleo);
-      contenitore.appendChild(benvenuto);
       return;
     }
     chat.messaggi.forEach((m) => {
