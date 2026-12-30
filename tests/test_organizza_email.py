@@ -43,6 +43,11 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertIn("dataset.scrollLista", self.html)
         self.assertIn("#emailTesto.caricamento", self.html)
 
+    def test_etichette_personalizzate_vengono_risolte_o_create(self):
+        self.assertIn("async function idEtichetta(", self.html)
+        self.assertIn('gmail("labels")', self.html)
+        self.assertIn("addLabelIds: [idCategoria]", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()

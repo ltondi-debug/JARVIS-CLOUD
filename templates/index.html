@@ -4030,8 +4030,31 @@ document.addEventListener("DOMContentLoaded", () => {
     $("propostaOrganizza").hidden = true;
   }
 
+  let etichetteGmail = null;
+
+  async function idEtichetta(categoria) {
+    if (categoria.etichetta === "IMPORTANT" || categoria.etichetta === "CATEGORY_PROMOTIONS") return categoria.etichetta;
+    if (!etichetteGmail) {
+      const elenco = await gmail("labels");
+      etichetteGmail = new Map((elenco.labels || []).map((l) => [String(l.name || "").toLowerCase(), l.id]));
+    }
+    const esistente = etichetteGmail.get(categoria.nome.toLowerCase());
+    if (esistente) return esistente;
+    const creata = await gmail("labels", { name: categoria.nome, labelListVisibility: "labelShow", messageListVisibility: "show" });
+    etichetteGmail.set(categoria.nome.toLowerCase(), creata.id);
+    return creata.id;
+  }
+
   async function applicaCategoria(categoria, messaggi, bottone) {
-    const daApplicare = messaggi.filter((m) => !(m.labelIds || []).includes(categoria.etichetta));
+    let idCategoria = categoria.etichetta;
+    try {
+      if (!(await assicuraGmail())) return;
+      idCategoria = await idEtichetta(categoria);
+    } catch (e) {
+      erroreGmail(e);
+      return;
+    }
+    const daApplicare = messaggi.filter((m) => !(m.labelIds || []).includes(idCategoria));
     if (!daApplicare.length) {
       avvisa("Nessuna email da spostare in " + categoria.nome + ": sono già nella categoria.");
       return;
@@ -4040,10 +4063,9 @@ document.addEventListener("DOMContentLoaded", () => {
     bottone.disabled = true;
     let fatte = 0;
     try {
-      if (!(await assicuraGmail())) return;
       for (const m of daApplicare) {
-        await gmail("messages/" + m.id + "/modify", { addLabelIds: [categoria.etichetta] });
-        m.labelIds = (m.labelIds || []).concat(categoria.etichetta);
+        await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+        m.labelIds = (m.labelIds || []).concat(idCategoria);
         fatte++;
       }
       disegnaElenco();
