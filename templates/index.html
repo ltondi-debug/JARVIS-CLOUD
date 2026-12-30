@@ -922,6 +922,32 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 .sintesi-markdown { line-height: 1.55; overflow-wrap: anywhere; }
 /* === REWORK PULITO (anteprima A): chat, email, telefono e tablet === */
 .sidebar .logo { letter-spacing: .02em; }
+.badge-ripasso { margin-left: auto; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--neon2); color: var(--neon2); background: rgba(var(--neon2-rgb), 0.12); }
+.sidebar-piede { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--bordo); border-radius: 14px; background: var(--pannello); }
+.sidebar-piede small { display: block; color: var(--muto); font-size: .78rem; }
+.piede-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 10px var(--verde); flex: 0 0 auto; }
+.firma-app { text-align: center; color: var(--muto); font-size: .78rem; margin: 8px auto 0; max-width: 800px; }
+.carta-meteo { display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--bordo-forte); border-radius: 18px; background: linear-gradient(135deg, rgba(var(--neon-rgb), 0.16), rgba(var(--neon2-rgb), 0.10)); margin-bottom: 14px; }
+.carta-meteo[hidden] { display: none !important; }
+.meteo-gradi { font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.carta-meteo p { margin: 2px 0; color: var(--muto); }
+.barra-promemoria { margin-top: 14px; }
+.barra-promemoria[hidden] { display: none !important; }
+.barra-promemoria .binario { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.10); overflow: hidden; margin: 6px 0; }
+.barra-promemoria .riempimento { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--neon), var(--neon2)); transition: width .4s ease; }
+.zona-tratteggiata { border: 2px dashed rgba(var(--neon2-rgb), 0.55); border-radius: 16px; padding: 18px; text-align: center; margin-bottom: 12px; background: rgba(var(--neon2-rgb), 0.06); }
+.zona-tratteggiata p { margin: 4px 0; }
+.zona-titolo { font-weight: 700; font-size: 1.05rem; }
+.inizia-ripasso { width: 100%; min-height: 54px; border-radius: 14px; font-weight: 700; font-size: 1rem; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; margin-top: 14px; }
+.inizia-ripasso[hidden] { display: none !important; }
+.organizza-principale { background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; font-weight: 700; border-radius: 12px; min-height: 50px; }
+#organizzaEmail { width: 100%; }
+.badge-stato { border-radius: 999px; }
+.topbar-titolo-testo strong { font-weight: 700; }
+.sidebar-brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.logo-sottotitolo { font-size: .72rem; color: var(--muto); letter-spacing: .02em; padding-left: 18px; white-space: nowrap; }
+.topbar-titolo-testo { font-weight: 600; font-size: .95rem; color: var(--testo); white-space: nowrap; }
+@media (max-width: 600px) { .topbar-titolo-testo { display: none; } }
 .btn-nuova-chat { background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #041016; border: none; font-weight: 700; }
 .btn-nuova-chat:hover { opacity: .92; background: linear-gradient(135deg, var(--neon), var(--neon2)); }
 .sidebar-item.attivo { background: rgba(var(--neon2-rgb), 0.14); border-color: rgba(var(--neon2-rgb), 0.4); color: var(--testo); }
@@ -950,7 +976,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 @media (max-width: 560px) {
   .benvenuto { margin-top: 2vh; }
   .topbar-title .badge-stato { display: none; }
-  .barra textarea { font-size: 16px; }
+  .barra textarea { font-size: 16px; min-height: 48px; }
   .bolla { max-width: 96%; font-size: 1rem; }
   .scorciatoie { grid-template-columns: 1fr !important; }
 }
@@ -963,45 +989,53 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
   <aside class="sidebar" aria-label="Menu principale">
     <div class="sidebar-top">
-      <div class="logo"><span class="pallino" id="stato" title="Stato"></span>J.A.R.V.I.S.</div>
+      <div class="sidebar-brand"><div class="logo"><span class="pallino" id="stato" title="Stato"></span><span class="logo-nome">J.A.R.V.I.S.</span></div><div class="logo-sottotitolo" id="logoSottotitolo">JARVIS CLOUD</div></div>
       <button type="button" class="btn-chiudi-sidebar" id="chiudiSidebar" aria-label="Chiudi menu">✕</button>
     </div>
 
     <button type="button" class="btn-nuova-chat" id="nuovaChat">+ Nuova chat</button>
 
     <div class="sidebar-group">
-      <span class="sidebar-label">Conversazioni</span>
+      <button type="button" class="sidebar-item attivo" id="vaiChat">💬 Chat</button>
       <button type="button" class="sidebar-item" id="listaChat" aria-haspopup="dialog">💬 Tutte le chat</button>
     </div>
 
     <div class="sidebar-group">
-      <span class="sidebar-label">Modello</span>
+      <span class="sidebar-label" id="etichettaModello">Modello</span>
       <select class="sidebar-select" id="modello" aria-label="Modello">
         <option value="openai/gpt-oss-20b">Veloce (20B)</option>
         <option value="openai/gpt-oss-120b">Prof (120B)</option>
       </select>
     </div>
     <div class="sidebar-group">
-      <span class="sidebar-label">Livello risposte</span>
+      <span class="sidebar-label" id="etichettaLivello">Livello risposte</span>
       <select class="sidebar-select" id="livello" aria-label="Livello risposte">
         <option value="superiori">Superiori</option>
         <option value="medie">Medie</option>
       </select>
     </div>
     <div class="sidebar-group">
-      <span class="sidebar-label">Strumenti</span>
+      <span class="sidebar-label" id="etichettaStudio">Studio</span>
       <button type="button" class="sidebar-item" id="webToggle" aria-pressed="false" title="Cerca fonti reali sul web prima di rispondere">Web: OFF</button>
       <button type="button" class="sidebar-item" id="tutor" aria-pressed="false">Tutor: OFF</button>
       <button type="button" class="sidebar-item" id="apriAppunti">📝 Appunti</button>
       <button type="button" class="sidebar-item" id="esportaPdf">📄 Esporta PDF</button>
-      <button type="button" class="sidebar-item" id="apriBriefing">☀️ Briefing del mattino</button>
       <button type="button" class="sidebar-item" id="apriUpload">📎 Carica appunti</button>
-      <button type="button" class="sidebar-item" id="apriRipasso">🔁 Ripasso</button>
+      <button type="button" class="sidebar-item" id="apriRipasso"><span id="testoRipasso">🔁 Ripasso</span> <span class="badge-ripasso" id="badgeRipasso" hidden></span></button>
+    </div>
+    <div class="sidebar-group">
+      <span class="sidebar-label" id="etichettaOgniGiorno">Ogni giorno</span>
+      <button type="button" class="sidebar-item" id="apriBriefing">☀️ Briefing del mattino</button>
+      <button type="button" class="sidebar-item" id="apriEmail">📁 Email</button>
       <button type="button" class="sidebar-item" id="apriMemoria">🧠 Cosa ricordo di te</button>
       <button type="button" class="sidebar-item" id="apriDiarioMoto">🏍️ Diario moto</button>
     </div>
+    <div class="sidebar-group">
+      <button type="button" class="sidebar-item" id="apriImpostazioniSidebar">⚙️ Impostazioni</button>
+    </div>
 
     <div class="sidebar-spacer"></div>
+    <div class="sidebar-piede" id="sidebarPiede"><span class="piede-punto"></span><div><strong id="piedeTitolo">Pronto, signore.</strong><small id="piedeSottotitolo">Voce da maggiordomo attiva</small></div></div>
   </aside>
 
   <div class="workspace">
@@ -1009,6 +1043,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
       <div class="topbar-left">
         <button type="button" class="btn-menu" id="apriSidebar" aria-label="Apri menu">☰</button>
         <div class="topbar-title">
+          <span class="topbar-titolo-testo" id="titoloTopbar">Chat · con JARVIS</span>
           <span class="badge-stato" id="badgeStato">● Online</span>
         </div>
       </div>
@@ -1029,11 +1064,13 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
 
     <footer>
       <div class="chips">
+        <button type="button" id="chipRiassunto">📄 Riassumi questi appunti</button>
+        <button type="button" id="chipStudio">🧠 Crea 10 flashcard</button>
+        <button type="button" id="chipPython">💻 Aiutami con Python</button>
+        <button type="button" id="chipOrganizza">📁 Organizza tutto</button>
         <button type="button" id="chipNotizie">🌐 Notizie Web</button>
         <button type="button" id="chipInterrogazione">⚡ Interrogazione</button>
         <button type="button" id="chipEmail">📧 Email</button>
-        <button type="button" id="chipRiassunto">📄 PDF Riassunto</button>
-        <button type="button" id="chipStudio">🧠 Quiz e Flashcard</button>
         <button type="button" id="chipBriefing">☀️ Briefing</button>
       </div>
       <div class="contesto-bar" id="contestoEmailBar" hidden>
@@ -1055,6 +1092,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
         <textarea id="testo" rows="1" placeholder="Chiedi qualsiasi cosa a J.A.R.V.I.S..." enterkeyhint="send" aria-label="Messaggio"></textarea>
         <button type="button" id="invia">Invia</button>
       </div>
+      <p class="firma-app" id="firmaApp">JARVIS CLOUD · il tuo assistente personale</p>
       <nav class="link-legali" aria-label="Pagine legali">
         <a href="/privacy">Privacy</a>
         <a href="/termini">Termini di utilizzo</a>
@@ -1348,7 +1386,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
   <div class="testata">
     <div>
       <h2 id="titoloPosta">Email</h2>
-      <p class="posta-sottotitolo">Leggi, riassumi e organizza le tue email, sempre con la tua conferma.</p>
+      <p class="posta-sottotitolo" id="sottotitoloPosta">JARVIS raggruppa i messaggi per categoria. Decidi tu cosa applicare in Gmail.</p>
     </div>
     <button type="button" id="chiudiPosta">Chiudi</button>
   </div>
@@ -1366,7 +1404,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
     <div class="azioni posta-toolbar" role="group" aria-label="Azioni sulle email">
       <button type="button" id="nuovaEmail">✍️ Nuova email</button>
       <button type="button" id="riassumiElenco" class="attivo">Riassumi questo elenco</button>
-      <button type="button" id="organizzaEmail">🗂️ Organizza le mie email</button>
+      <button type="button" id="organizzaEmail" class="organizza-principale">Organizza le mie email</button>
     </div>
     <p id="statoPosta" role="status" aria-live="polite"></p>
     <div id="propostaOrganizza" aria-live="polite" hidden></div>
@@ -1439,6 +1477,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
     <button type="button" id="chiudiUpload">Chiudi</button>
   </div>
   <div class="posta-corpo">
+    <div class="zona-tratteggiata"><p class="zona-titolo" id="testoZonaUpload">📎 Carica appunti</p><p id="testoZonaUploadSotto">PDF o foto → sintesi, flashcard e quiz in automatico</p></div>
     <p>Carica un PDF o la foto di una pagina dei tuoi appunti: JARVIS crea sintesi, flashcard e quiz da quel materiale.</p>
     <div class="pulsanti">
       <button type="button" id="scegliFotoUpload">📷 Carica foto appunti</button>
@@ -1457,7 +1496,9 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
     <button type="button" id="chiudiBriefing">Chiudi</button>
   </div>
   <div class="posta-corpo">
+    <div class="carta-meteo" id="cartaMeteo" hidden><span class="meteo-gradi" id="meteoGradi"></span><div><strong id="meteoCitta"></strong><p id="meteoCondizione"></p><p id="meteoDettaglio"></p></div></div>
     <div id="contenutoBriefing" aria-live="polite"></div>
+    <div class="barra-promemoria" id="barraPromemoria" hidden><p id="testoBarraPromemoria"></p><div class="binario"><div class="riempimento" id="riempimentoPromemoria"></div></div><small id="testoBarraPromemoriaSotto"></small></div>
     <div class="pulsanti">
       <button type="button" id="aggiornaBriefing">🔄 Aggiorna</button>
       <button type="button" id="ascoltaBriefing" class="attivo">🔊 Ascolta il briefing</button>
@@ -1473,6 +1514,7 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
   <div class="posta-corpo">
     <p>Ripetizione scaglionata: se non sai una carta, la rivedi tra 10 minuti; se la sai bene, la rivedrai tra qualche giorno. Puoi anche rispondere a voce e far correggere JARVIS.</p>
     <div id="contenutoRipasso" aria-live="polite"></div>
+    <button type="button" id="iniziaRipassoGrande" class="inizia-ripasso" hidden>🔁 Inizia il ripasso</button>
   </div>
 </div>
 
@@ -1574,6 +1616,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const el = $(id);
     if (el) el.addEventListener("click", chiudiSidebar);
   });
+  const apriEmailBtn = $("apriEmail");
+  if (apriEmailBtn) apriEmailBtn.addEventListener("click", () => { chiudiSidebar(); apriPosta(); });
+  const apriImpostazioniBtn = $("apriImpostazioniSidebar");
+  if (apriImpostazioniBtn) apriImpostazioniBtn.addEventListener("click", () => { chiudiSidebar(); apriImpostazioni(); });
+  const vaiChatBtn = $("vaiChat");
+  if (vaiChatBtn) vaiChatBtn.addEventListener("click", chiudiSidebar);
+  function aggiornaBadgeRipasso() {
+    const badge = $("badgeRipasso");
+    if (!badge) return;
+    let n = 0;
+    try { n = carteDaRipassare(leggiMaggiordomo()).length; } catch (e) { n = 0; }
+    if (n > 0) { badge.textContent = n + " " + ui("badgeOggi"); badge.hidden = false; }
+    else badge.hidden = true;
+  }
+  let timerResizeLingua = null;
+  window.addEventListener("resize", () => { clearTimeout(timerResizeLingua); timerResizeLingua = setTimeout(() => applicaLingua(), 150); });
 
   const CHIAVI = {
     chat: "jarvis_chat",
@@ -1736,12 +1794,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const traduci = (chiave) => (TRADUZIONI[linguaProfilo()] || TRADUZIONI.it)[chiave] || TRADUZIONI.it[chiave] || chiave;
   const UI_EXTRA = {
-    it:{ascolta:"Ascolta",copia:"Copia",ferma:"Ferma",copiato:"Copiato ✓",errore:"Errore",annulla:"Annulla",salva:"Salva",salvaImpostazioni:"Salva impostazioni",chiudi:"Chiudi",aggiorna:"🔄 Aggiorna",ascoltaBriefing:"🔊 Ascolta il briefing",generale:"✨ Generale",profilo:"👤 Profilo",risposte:"🧠 Risposte",voce:"🔊 Voce",briefingTitolo:"Briefing del mattino",ripassoTitolo:"Ripasso",linguaTitolo:"Lingua / Language",linguaLabel:"Lingua"},
-    en:{ascolta:"Listen",copia:"Copy",ferma:"Stop",copiato:"Copied ✓",errore:"Error",annulla:"Cancel",salva:"Save",salvaImpostazioni:"Save settings",chiudi:"Close",aggiorna:"🔄 Refresh",ascoltaBriefing:"🔊 Listen to briefing",generale:"✨ General",profilo:"👤 Profile",risposte:"🧠 Answers",voce:"🔊 Voice",briefingTitolo:"Morning briefing",ripassoTitolo:"Review",linguaTitolo:"Language",linguaLabel:"Language"},
-    es:{ascolta:"Escuchar",copia:"Copiar",ferma:"Detener",copiato:"Copiado ✓",errore:"Error",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar ajustes",chiudi:"Cerrar",aggiorna:"🔄 Actualizar",ascoltaBriefing:"🔊 Escuchar el resumen",generale:"✨ General",profilo:"👤 Perfil",risposte:"🧠 Respuestas",voce:"🔊 Voz",briefingTitolo:"Resumen de la mañana",ripassoTitolo:"Repaso",linguaTitolo:"Idioma",linguaLabel:"Idioma"},
-    fr:{ascolta:"Écouter",copia:"Copier",ferma:"Arrêter",copiato:"Copié ✓",errore:"Erreur",annulla:"Annuler",salva:"Enregistrer",salvaImpostazioni:"Enregistrer les paramètres",chiudi:"Fermer",aggiorna:"🔄 Actualiser",ascoltaBriefing:"🔊 Écouter le briefing",generale:"✨ Général",profilo:"👤 Profil",risposte:"🧠 Réponses",voce:"🔊 Voix",briefingTitolo:"Briefing du matin",ripassoTitolo:"Révision",linguaTitolo:"Langue",linguaLabel:"Langue"},
-    de:{ascolta:"Anhören",copia:"Kopieren",ferma:"Stopp",copiato:"Kopiert ✓",errore:"Fehler",annulla:"Abbrechen",salva:"Speichern",salvaImpostazioni:"Einstellungen speichern",chiudi:"Schließen",aggiorna:"🔄 Aktualisieren",ascoltaBriefing:"🔊 Briefing anhören",generale:"✨ Allgemein",profilo:"👤 Profil",risposte:"🧠 Antworten",voce:"🔊 Stimme",briefingTitolo:"Morgenbriefing",ripassoTitolo:"Wiederholung",linguaTitolo:"Sprache",linguaLabel:"Sprache"},
-    pt:{ascolta:"Ouvir",copia:"Copiar",ferma:"Parar",copiato:"Copiado ✓",errore:"Erro",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar definições",chiudi:"Fechar",aggiorna:"🔄 Atualizar",ascoltaBriefing:"🔊 Ouvir o resumo",generale:"✨ Geral",profilo:"👤 Perfil",risposte:"🧠 Respostas",voce:"🔊 Voz",briefingTitolo:"Resumo da manhã",ripassoTitolo:"Revisão",linguaTitolo:"Idioma",linguaLabel:"Idioma"}
+    it:{ascolta:"Ascolta",copia:"Copia",ferma:"Ferma",copiato:"Copiato ✓",errore:"Errore",annulla:"Annulla",salva:"Salva",salvaImpostazioni:"Salva impostazioni",chiudi:"Chiudi",aggiorna:"🔄 Aggiorna",ascoltaBriefing:"🔊 Ascolta il briefing",generale:"✨ Generale",profilo:"👤 Profilo",risposte:"🧠 Risposte",voce:"🔊 Voce",briefingTitolo:"Briefing del mattino",ripassoTitolo:"Ripasso",linguaTitolo:"Lingua / Language",linguaLabel:"Lingua",salutoMattina:"Buongiorno",salutoPomeriggio:"Buon pomeriggio",salutoSera:"Buonasera",scUploadT:"Carica appunti",scUploadD:"PDF e foto diventano sintesi, flashcard e quiz.",scBriefingT:"Briefing del mattino",scBriefingD:"Meteo e promemoria di oggi, in un attimo.",scEmailT:"Organizza email",scEmailD:"Un tocco per raggruppare tutto, stile Shortwave.",statoOnline:"● Online",statoRisponde:"Sto rispondendo…",statoCerca:"Cerco sul web…",statoErrore:"Errore",statoPdf:"Leggo il PDF…",statoFoto:"Preparo la foto…",titoloTopbar:"Chat · con J.A.R.V.I.S.",logoSottotitolo:"Il tuo assistente personale",chiediBreve:"Scrivi a JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Studio",etichettaOgniGiorno:"Ogni giorno",piedeTitolo:"Pronto, signore.",piedeSottotitolo:"Voce da maggiordomo attiva",chipRiassumi:"📄 Riassumi questi appunti",chipFlashcard:"🧠 Crea 10 flashcard",chipPython:"💻 Aiutami con Python",chipOrganizza:"📁 Organizza tutto",firmaApp:"JARVIS CLOUD · il tuo assistente personale",postaSottotitolo:"JARVIS raggruppa i messaggi per categoria. Decidi tu cosa applicare in Gmail.",zonaUploadT:"📎 Carica appunti",zonaUploadS:"PDF o foto → sintesi, flashcard e quiz in automatico",iniziaRipasso:"🔁 Inizia il ripasso",ripassoOggi:"Ripasso di oggi",cartePronti:"carte pronte",promemoriaOggi:"Promemoria di oggi",coseFatte:"cose fatte su",ottimoSignore:"ottimo, signore.",toccaGirare:"Tocca per girare la flashcard ↻",daRivedere:"Da rivedere",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"oggi",pulsanteInvia:"Invia ↑",titoloTopbarCloud:"Chat · con JARVIS"},
+    en:{ascolta:"Listen",copia:"Copy",ferma:"Stop",copiato:"Copied ✓",errore:"Error",annulla:"Cancel",salva:"Save",salvaImpostazioni:"Save settings",chiudi:"Close",aggiorna:"🔄 Refresh",ascoltaBriefing:"🔊 Listen to briefing",generale:"✨ General",profilo:"👤 Profile",risposte:"🧠 Answers",voce:"🔊 Voice",briefingTitolo:"Morning briefing",ripassoTitolo:"Review",linguaTitolo:"Language",linguaLabel:"Language",salutoMattina:"Good morning",salutoPomeriggio:"Good afternoon",salutoSera:"Good evening",scUploadT:"Upload notes",scUploadD:"PDFs and photos become summaries, flashcards and quizzes.",scBriefingT:"Morning briefing",scBriefingD:"Weather and today's reminders, in a moment.",scEmailT:"Organize email",scEmailD:"One tap to group everything, Shortwave style.",statoOnline:"● Online",statoRisponde:"Answering…",statoCerca:"Searching the web…",statoErrore:"Error",statoPdf:"Reading the PDF…",statoFoto:"Preparing the photo…",titoloTopbar:"Chat · with J.A.R.V.I.S.",logoSottotitolo:"Your personal assistant",chiediBreve:"Message JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Study",etichettaOgniGiorno:"Every day",piedeTitolo:"Ready, sir.",piedeSottotitolo:"Butler voice active",chipRiassumi:"📄 Summarize these notes",chipFlashcard:"🧠 Create 10 flashcards",chipPython:"💻 Help me with Python",chipOrganizza:"📁 Organize everything",firmaApp:"JARVIS CLOUD · your personal assistant",postaSottotitolo:"JARVIS groups messages by category. You decide what to apply in Gmail.",zonaUploadT:"📎 Upload notes",zonaUploadS:"PDF or photo → summary, flashcards and quiz automatically",iniziaRipasso:"🔁 Start review",ripassoOggi:"Today's review",cartePronti:"cards ready",promemoriaOggi:"Today's reminders",coseFatte:"things done out of",ottimoSignore:"great job, sir.",toccaGirare:"Tap to flip the flashcard ↻",daRivedere:"To review",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"today",pulsanteInvia:"Send ↑",titoloTopbarCloud:"Chat · with JARVIS"},
+    es:{ascolta:"Escuchar",copia:"Copiar",ferma:"Detener",copiato:"Copiado ✓",errore:"Error",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar ajustes",chiudi:"Cerrar",aggiorna:"🔄 Actualizar",ascoltaBriefing:"🔊 Escuchar el resumen",generale:"✨ General",profilo:"👤 Perfil",risposte:"🧠 Respuestas",voce:"🔊 Voz",briefingTitolo:"Resumen de la mañana",ripassoTitolo:"Repaso",linguaTitolo:"Idioma",linguaLabel:"Idioma",salutoMattina:"Buenos días",salutoPomeriggio:"Buenas tardes",salutoSera:"Buenas noches",scUploadT:"Subir apuntes",scUploadD:"Los PDF y las fotos se convierten en resúmenes, fichas y cuestionarios.",scBriefingT:"Resumen de la mañana",scBriefingD:"El tiempo y los recordatorios de hoy, en un momento.",scEmailT:"Organizar correo",scEmailD:"Un toque para agruparlo todo, estilo Shortwave.",statoOnline:"● En línea",statoRisponde:"Respondiendo…",statoCerca:"Buscando en la web…",statoErrore:"Error",statoPdf:"Leyendo el PDF…",statoFoto:"Preparando la foto…",titoloTopbar:"Chat · con J.A.R.V.I.S.",logoSottotitolo:"Tu asistente personal",chiediBreve:"Escribe a JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Estudio",etichettaOgniGiorno:"Cada día",piedeTitolo:"Listo, señor.",piedeSottotitolo:"Voz de mayordomo activa",chipRiassumi:"📄 Resume estos apuntes",chipFlashcard:"🧠 Crea 10 fichas",chipPython:"💻 Ayúdame con Python",chipOrganizza:"📁 Organiza todo",firmaApp:"JARVIS CLOUD · tu asistente personal",postaSottotitolo:"JARVIS agrupa los mensajes por categoría. Tú decides qué aplicar en Gmail.",zonaUploadT:"📎 Subir apuntes",zonaUploadS:"PDF o foto → resumen, fichas y cuestionario automáticos",iniziaRipasso:"🔁 Iniciar el repaso",ripassoOggi:"Repaso de hoy",cartePronti:"tarjetas listas",promemoriaOggi:"Recordatorios de hoy",coseFatte:"cosas hechas de",ottimoSignore:"muy bien, señor.",toccaGirare:"Toca para girar la ficha ↻",daRivedere:"A repasar",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"hoy",pulsanteInvia:"Enviar ↑",titoloTopbarCloud:"Chat · con JARVIS"},
+    fr:{ascolta:"Écouter",copia:"Copier",ferma:"Arrêter",copiato:"Copié ✓",errore:"Erreur",annulla:"Annuler",salva:"Enregistrer",salvaImpostazioni:"Enregistrer les paramètres",chiudi:"Fermer",aggiorna:"🔄 Actualiser",ascoltaBriefing:"🔊 Écouter le briefing",generale:"✨ Général",profilo:"👤 Profil",risposte:"🧠 Réponses",voce:"🔊 Voix",briefingTitolo:"Briefing du matin",ripassoTitolo:"Révision",linguaTitolo:"Langue",linguaLabel:"Langue",salutoMattina:"Bonjour",salutoPomeriggio:"Bonjour",salutoSera:"Bonsoir",scUploadT:"Charger des notes",scUploadD:"PDF et photos deviennent résumés, flashcards et quiz.",scBriefingT:"Briefing du matin",scBriefingD:"Météo et rappels du jour, en un instant.",scEmailT:"Organiser les e-mails",scEmailD:"Un toucher pour tout regrouper, style Shortwave.",statoOnline:"● En ligne",statoRisponde:"Je réponds…",statoCerca:"Recherche sur le web…",statoErrore:"Erreur",statoPdf:"Lecture du PDF…",statoFoto:"Préparation de la photo…",titoloTopbar:"Discussion · avec J.A.R.V.I.S.",logoSottotitolo:"Votre assistant personnel",chiediBreve:"Écris à JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Études",etichettaOgniGiorno:"Chaque jour",piedeTitolo:"Prêt, monsieur.",piedeSottotitolo:"Voix de majordome active",chipRiassumi:"📄 Résumer ces notes",chipFlashcard:"🧠 Créer 10 flashcards",chipPython:"💻 Aide-moi avec Python",chipOrganizza:"📁 Tout organiser",firmaApp:"JARVIS CLOUD · votre assistant personnel",postaSottotitolo:"JARVIS regroupe les messages par catégorie. Vous décidez quoi appliquer dans Gmail.",zonaUploadT:"📎 Charger des notes",zonaUploadS:"PDF ou photo → résumé, flashcards et quiz automatiquement",iniziaRipasso:"🔁 Commencer la révision",ripassoOggi:"Révision du jour",cartePronti:"cartes prêtes",promemoriaOggi:"Rappels du jour",coseFatte:"choses faites sur",ottimoSignore:"bravo, monsieur.",toccaGirare:"Touchez pour retourner la carte ↻",daRivedere:"À revoir",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"aujourd'hui",pulsanteInvia:"Envoyer ↑",titoloTopbarCloud:"Discussion · avec JARVIS"},
+    de:{ascolta:"Anhören",copia:"Kopieren",ferma:"Stopp",copiato:"Kopiert ✓",errore:"Fehler",annulla:"Abbrechen",salva:"Speichern",salvaImpostazioni:"Einstellungen speichern",chiudi:"Schließen",aggiorna:"🔄 Aktualisieren",ascoltaBriefing:"🔊 Briefing anhören",generale:"✨ Allgemein",profilo:"👤 Profil",risposte:"🧠 Antworten",voce:"🔊 Stimme",briefingTitolo:"Morgenbriefing",ripassoTitolo:"Wiederholung",linguaTitolo:"Sprache",linguaLabel:"Sprache",salutoMattina:"Guten Morgen",salutoPomeriggio:"Guten Tag",salutoSera:"Guten Abend",scUploadT:"Notizen hochladen",scUploadD:"PDFs und Fotos werden Zusammenfassungen, Karteikarten und Quiz.",scBriefingT:"Morgenbriefing",scBriefingD:"Wetter und heutige Erinnerungen, im Nu.",scEmailT:"E-Mails organisieren",scEmailD:"Ein Tippen, um alles zu gruppieren, Shortwave-Stil.",statoOnline:"● Online",statoRisponde:"Ich antworte…",statoCerca:"Ich suche im Web…",statoErrore:"Fehler",statoPdf:"Ich lese das PDF…",statoFoto:"Ich bereite das Foto vor…",titoloTopbar:"Chat · mit J.A.R.V.I.S.",logoSottotitolo:"Dein persönlicher Assistent",chiediBreve:"Schreib an JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Lernen",etichettaOgniGiorno:"Jeden Tag",piedeTitolo:"Bereit, Herr.",piedeSottotitolo:"Butler-Stimme aktiv",chipRiassumi:"📄 Diese Notizen zusammenfassen",chipFlashcard:"🧠 10 Karteikarten erstellen",chipPython:"💻 Hilf mir mit Python",chipOrganizza:"📁 Alles organisieren",firmaApp:"JARVIS CLOUD · dein persönlicher Assistent",postaSottotitolo:"JARVIS gruppiert Nachrichten nach Kategorie. Du entscheidest, was in Gmail angewendet wird.",zonaUploadT:"📎 Notizen hochladen",zonaUploadS:"PDF oder Foto → Zusammenfassung, Karteikarten und Quiz automatisch",iniziaRipasso:"🔁 Wiederholung starten",ripassoOggi:"Heutige Wiederholung",cartePronti:"Karten bereit",promemoriaOggi:"Heutige Erinnerungen",coseFatte:"Dinge erledigt von",ottimoSignore:"gut gemacht, Herr.",toccaGirare:"Tippen, um die Karte zu drehen ↻",daRivedere:"Zu wiederholen",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"heute",pulsanteInvia:"Senden ↑",titoloTopbarCloud:"Chat · mit JARVIS"},
+    pt:{ascolta:"Ouvir",copia:"Copiar",ferma:"Parar",copiato:"Copiado ✓",errore:"Erro",annulla:"Cancelar",salva:"Guardar",salvaImpostazioni:"Guardar definições",chiudi:"Fechar",aggiorna:"🔄 Atualizar",ascoltaBriefing:"🔊 Ouvir o resumo",generale:"✨ Geral",profilo:"👤 Perfil",risposte:"🧠 Respostas",voce:"🔊 Voz",briefingTitolo:"Resumo da manhã",ripassoTitolo:"Revisão",linguaTitolo:"Idioma",linguaLabel:"Idioma",salutoMattina:"Bom dia",salutoPomeriggio:"Boa tarde",salutoSera:"Boa noite",scUploadT:"Carregar notas",scUploadD:"PDFs e fotos tornam-se resumos, cartões e questionários.",scBriefingT:"Resumo da manhã",scBriefingD:"Tempo e lembretes de hoje, num instante.",scEmailT:"Organizar e-mails",scEmailD:"Um toque para agrupar tudo, estilo Shortwave.",statoOnline:"● Online",statoRisponde:"A responder…",statoCerca:"A pesquisar na web…",statoErrore:"Erro",statoPdf:"A ler o PDF…",statoFoto:"A preparar a foto…",titoloTopbar:"Conversa · com o J.A.R.V.I.S.",logoSottotitolo:"O teu assistente pessoal",chiediBreve:"Escreve ao JARVIS...",vaiChat:"💬 Chat",etichettaStudio:"Estudo",etichettaOgniGiorno:"Todos os dias",piedeTitolo:"Pronto, senhor.",piedeSottotitolo:"Voz de mordomo ativa",chipRiassumi:"📄 Resumir estas notas",chipFlashcard:"🧠 Criar 10 cartões",chipPython:"💻 Ajuda-me com Python",chipOrganizza:"📁 Organizar tudo",firmaApp:"JARVIS CLOUD · o teu assistente pessoal",postaSottotitolo:"JARVIS agrupa as mensagens por categoria. Tu decides o que aplicar no Gmail.",zonaUploadT:"📎 Carregar notas",zonaUploadS:"PDF ou foto → resumo, cartões e questionário automáticos",iniziaRipasso:"🔁 Iniciar a revisão",ripassoOggi:"Revisão de hoje",cartePronti:"cartões prontos",promemoriaOggi:"Lembretes de hoje",coseFatte:"coisas feitas de",ottimoSignore:"muito bem, senhor.",toccaGirare:"Toca para virar o cartão ↻",daRivedere:"Para rever",logoCloud:"JARVIS CLOUD",salutoConNome:"{saluto}, {nome}",badgeOggi:"hoje",pulsanteInvia:"Enviar ↑",titoloTopbarCloud:"Conversa · com o JARVIS"}
   };
   const ui = (k) => (UI_EXTRA[linguaProfilo()] || UI_EXTRA.it)[k] || UI_EXTRA.it[k] || k;
 
@@ -1757,14 +1815,35 @@ document.addEventListener("DOMContentLoaded", () => {
     impostaTesto("esportaPdf", t.esportaPdf);
     impostaTesto("apriBriefing", t.briefingMattino);
     impostaTesto("apriUpload", t.caricaAppunti);
-    impostaTesto("apriRipasso", t.ripasso);
+    impostaTesto("testoRipasso", t.ripasso);
     impostaTesto("apriMemoria", t.cosaRicordo);
     impostaTesto("apriDiarioMoto", t.diarioMoto);
+    impostaTesto("apriEmail", t.email);
+    impostaTesto("apriImpostazioniSidebar", "⚙️ " + t.impostazioni);
+    impostaTesto("vaiChat", ui("vaiChat"));
+    impostaTesto("etichettaStudio", ui("etichettaStudio"));
+    impostaTesto("etichettaOgniGiorno", ui("etichettaOgniGiorno"));
+    impostaTesto("piedeTitolo", ui("piedeTitolo"));
+    impostaTesto("piedeSottotitolo", ui("piedeSottotitolo"));
+    impostaTesto("chipRiassunto", ui("chipRiassumi"));
+    impostaTesto("chipStudio", ui("chipFlashcard"));
+    impostaTesto("chipPython", ui("chipPython"));
+    impostaTesto("chipOrganizza", ui("chipOrganizza"));
+    impostaTesto("firmaApp", ui("firmaApp"));
+    impostaTesto("sottotitoloPosta", ui("postaSottotitolo"));
+    impostaTesto("testoZonaUpload", ui("zonaUploadT"));
+    impostaTesto("testoZonaUploadSotto", ui("zonaUploadS"));
+    impostaTesto("iniziaRipassoGrande", ui("iniziaRipasso"));
+    impostaTesto("logoSottotitolo", ui("logoCloud"));
+    impostaTesto("titoloTopbar", ui("titoloTopbarCloud"));
+    const btnInvia = $("invia");
+    if (btnInvia && !generazione) btnInvia.textContent = ui("pulsanteInvia");
+    aggiornaBadgeRipasso();
     impostaTesto("chipNotizie", t.notizieWeb);
     impostaTesto("chipInterrogazione", t.interrogazione);
     impostaTesto("chipEmail", t.email);
-    impostaTesto("chipRiassunto", t.pdfRiassunto);
-    impostaTesto("chipStudio", t.quizFlashcard);
+    impostaTesto("chipRiassunto", ui("chipRiassumi"));
+    impostaTesto("chipStudio", ui("chipFlashcard"));
     impostaTesto("chipBriefing", t.briefing);
     impostaTesto("rimuoviEmailContesto", t.rimuovi);
     impostaTesto("rimuovi", t.rimuovi);
@@ -1773,10 +1852,13 @@ document.addEventListener("DOMContentLoaded", () => {
     impostaTesto("titoloStudio", t.studio);
     impostaTesto("chiudiStudio", t.chiudi);
     const etichette = document.querySelectorAll(".sidebar-label");
-    if (etichette[0]) etichette[0].textContent = t.conversazioni;
-    if (etichette[1]) etichette[1].textContent = t.modello;
-    if (etichette[2]) etichette[2].textContent = t.livelloRisposte;
-    if (etichette[3]) etichette[3].textContent = t.strumenti;
+    etichette.forEach((el) => {
+      if (el.id === "etichettaStudio") el.textContent = ui("etichettaStudio");
+      else if (el.id === "etichettaOgniGiorno") el.textContent = ui("etichettaOgniGiorno");
+      else if (el.id === "etichettaConversazioni") el.textContent = t.conversazioni;
+      else if (el.id === "etichettaModello") el.textContent = t.modello;
+      else if (el.id === "etichettaLivello") el.textContent = t.livelloRisposte;
+    });
     impostaLabel("modello", t.modello);
     impostaLabel("livello", t.livelloRisposte);
     impostaLabel("sceltaTema", t.temaGrafico);
@@ -1789,7 +1871,7 @@ document.addEventListener("DOMContentLoaded", () => {
     impostaLabel("microfono", t.dettatura);
     impostaLabel("testo", t.messaggio);
     const campo = $("testo");
-    if (campo) campo.placeholder = t.chiedi;
+    if (campo) campo.placeholder = window.matchMedia("(max-width: 560px)").matches ? ui("chiediBreve") : t.chiedi;
     const contesto = $("contestoEmailBar");
     if (contesto) { const span = contesto.querySelector("span"); if (span) span.textContent = t.contestoEmail; }
     const selLivello = $("livello");
@@ -2442,20 +2524,29 @@ document.addEventListener("DOMContentLoaded", () => {
       const benvenuto = document.createElement("div");
       benvenuto.className = "benvenuto";
       const oraSaluto = new Date().getHours();
-      const salutoOra = oraSaluto >= 5 && oraSaluto < 13 ? "Buongiorno" : oraSaluto >= 13 && oraSaluto < 18 ? "Buon pomeriggio" : "Buonasera";
+      const salutoOra = oraSaluto >= 5 && oraSaluto < 13 ? ui("salutoMattina") : oraSaluto >= 13 && oraSaluto < 18 ? ui("salutoPomeriggio") : ui("salutoSera");
       const nomeSaluto = (leggiProfilo().nome || "").trim();
-      const titoloSaluto = salutoOra + (nomeSaluto ? ", " + nomeSaluto : "");
+      const titoloSaluto = nomeSaluto ? ui("salutoConNome").replace("{saluto}", salutoOra).replace("{nome}", nomeSaluto) : salutoOra;
       const sottoSaluto = traduci("benvenutoTesto");
       benvenuto.innerHTML =
         '<span class="saluto-titolo"></span>' +
         '<p class="sotto-titolo"></p>' +
         '<div class="scorciatoie">' +
-        '<button type="button" class="scorciatoia" data-scelta="upload"><span class="icona">📎</span><span class="titolo">Carica appunti</span><span class="descr">PDF e foto diventano sintesi, flashcard e quiz.</span></button>' +
-        '<button type="button" class="scorciatoia" data-scelta="briefing"><span class="icona">☀️</span><span class="titolo">Briefing del mattino</span><span class="descr">Meteo di Musile di Piave e promemoria di oggi.</span></button>' +
-        '<button type="button" class="scorciatoia" data-scelta="email"><span class="icona">📁</span><span class="titolo">Organizza email</span><span class="descr">Un tocco per raggruppare tutto, stile Shortwave.</span></button>' +
+        '<button type="button" class="scorciatoia" data-scelta="upload"><span class="icona">📎</span><span class="titolo"></span><span class="descr"></span></button>' +
+        '<button type="button" class="scorciatoia" data-scelta="briefing"><span class="icona">☀️</span><span class="titolo"></span><span class="descr"></span></button>' +
+        '<button type="button" class="scorciatoia" data-scelta="email"><span class="icona">📁</span><span class="titolo"></span><span class="descr"></span></button>' +
         '</div>';
       benvenuto.querySelector(".saluto-titolo").textContent = titoloSaluto;
       benvenuto.querySelector(".sotto-titolo").textContent = sottoSaluto;
+      let cittaBreve = "";
+      try { cittaBreve = (leggiMaggiordomo().citta || "").trim(); } catch (e) { cittaBreve = ""; }
+      const descrBriefing = cittaBreve ? ui("scBriefingD").replace("Meteo e promemoria di oggi, in un attimo.", "Meteo di " + cittaBreve + " e promemoria di oggi.") : ui("scBriefingD");
+      const testiScorciatoie = { upload: [ui("scUploadT"), ui("scUploadD")], briefing: [ui("scBriefingT"), descrBriefing], email: [ui("scEmailT"), ui("scEmailD")] };
+      benvenuto.querySelectorAll(".scorciatoia").forEach((bottone) => {
+        const testi = testiScorciatoie[bottone.dataset.scelta] || [];
+        bottone.querySelector(".titolo").textContent = testi[0] || "";
+        bottone.querySelector(".descr").textContent = testi[1] || "";
+      });
       benvenuto.querySelectorAll(".scorciatoia").forEach((bottone) => {
         bottone.addEventListener("click", () => {
           const scelta = bottone.dataset.scelta;
@@ -2483,13 +2574,15 @@ document.addEventListener("DOMContentLoaded", () => {
   function aggiornaStato(testoBadge) {
     const occupato = Boolean(generazione) || caricamento;
     if (testoBadge) faseStato = testoBadge;
-    else if (!occupato && !$("stato").classList.contains("errore")) faseStato = "● Online";
+    else if (!occupato && !$("stato").classList.contains("errore")) faseStato = ui("statoOnline");
 
-    $("invia").textContent = generazione ? traduci("stop") : traduci("invia");
+    $("invia").textContent = generazione ? traduci("stop") : ui("pulsanteInvia");
     $("invia").disabled = caricamento;
     ["listaChat", "nuovaChat", "allega", "rimuovi", "chipInterrogazione", "chipNotizie", "chipRiassunto", "chipEmail", "webToggle"].forEach((id) => {
       $(id).disabled = occupato;
     });
+    const fasiNote = { "● Online": "statoOnline", "Sto rispondendo…": "statoRisponde", "Cerco sul web…": "statoCerca", "Errore": "statoErrore", "Leggo il PDF…": "statoPdf", "Preparo la foto…": "statoFoto" };
+    if (fasiNote[faseStato]) faseStato = ui(fasiNote[faseStato]);
     $("stato").classList.toggle("occupato", occupato);
     const badge = $("badgeStato");
     badge.textContent = faseStato;
@@ -2652,7 +2745,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const tipoWebAuto = extra.tipoWeb || (/\b(tech|tecnolog|informatic|smartphone|iphone|android|apple|samsung|google|microsoft|tesla|nvidia|intel|amd|ai|ia|pc|software|hardware|chip|cyber)\b/i.test(testo) ? "tech" : "auto");
     const queryWebAuto = extra.queryWeb || (tipoWebAuto === "tech" && sembraRichiestaNews ? "Tecnologia (oggi)" : testo);
     const usaRicercaWeb = !extra.senzaWeb && Boolean(extra.forzaWeb || webAttivo || sembraRichiestaNews);
-    aggiornaStato(usaRicercaWeb ? "Cerco sul web…" : "Sto rispondendo…");
+    aggiornaStato(usaRicercaWeb ? ui("statoCerca") : ui("statoRisponde"));
 
     let inAttesa = false;
     let terminato = false;
@@ -2679,7 +2772,7 @@ document.addEventListener("DOMContentLoaded", () => {
           content: formattaFontiPerModello(risultati, queryWebAuto)
         });
         risposta.statoLive = "ANALISI RISULTATI...";
-        aggiornaStato("Sto rispondendo…");
+        aggiornaStato(ui("statoRisponde"));
         riempiRiga(riga, risposta, false);
       }
 
@@ -2739,7 +2832,7 @@ document.addEventListener("DOMContentLoaded", () => {
     generazione = null;
     chat.aggiornata = Date.now();
     salvaChat();
-    aggiornaStato(messaggioErrore ? "Errore" : "● Online");
+    aggiornaStato(messaggioErrore ? ui("statoErrore") : ui("statoOnline"));
 
     if (leggiProfilo().vivavoce && !messaggioErrore && !risposta.errore) {
       const bottone = riga.querySelector('button[data-azione="ascolta"]');
@@ -2803,7 +2896,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     caricamento = true;
-    aggiornaStato(pdf ? "Leggo il PDF…" : "Preparo la foto…");
+    aggiornaStato(pdf ? ui("statoPdf") : ui("statoFoto"));
     avvisa(pdf ? "Leggo il PDF..." : "Preparo l'immagine...");
     try {
       if (pdf) {
@@ -3590,6 +3683,8 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
   $("chipRiassunto").addEventListener("click", () => invia("Fammi un PDF con il riassunto schematico dei miei appunti racchiuso tra [CREA_PDF:Riassunto_Appunti] e [/CREA_PDF]."));
+  $("chipPython").addEventListener("click", () => invia("Aiutami con Python: spiegami in modo semplice e passo passo, con un esempio breve."));
+  $("chipOrganizza").addEventListener("click", apriPosta);
 
   const FIREBASE_VERSIONE = "12.19.0";
   let db = null;
@@ -4935,6 +5030,13 @@ document.addEventListener("DOMContentLoaded", () => {
     disegna();
   }
 
+  const iniziaRipassoBtn = $("iniziaRipassoGrande");
+  if (iniziaRipassoBtn) iniziaRipassoBtn.addEventListener("click", () => {
+    const daFare = carteDaRipassare(leggiMaggiordomo());
+    if (!daFare.length) return;
+    statoRipasso = { coda: daFare.slice(), indice: 0, girata: false, detto: "" };
+    disegnaRipasso();
+  });
   $("chipStudio").addEventListener("click", () => {
     const allegato = allegati.get(idAttiva);
     if (allegato && allegato.tipo === "pdf") $("fonteStudio").value = "pdf";
@@ -5017,6 +5119,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let timerStatoServer = null;
   function salvaMaggiordomo(dati) {
+    setTimeout(() => { try { aggiornaBadgeRipasso(); } catch (e) {} }, 0);
     const puliti = {
       memorie: (dati.memorie || []).slice(-200),
       promemoria: (dati.promemoria || []).slice(-200),
@@ -5589,6 +5692,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (json.ok && json.meteo) {
         const m = json.meteo;
+        const cartaM = $("cartaMeteo");
+        if (cartaM) {
+          cartaM.hidden = false;
+          $("meteoGradi").textContent = Math.round(Number(m.temperatura)) + "°";
+          $("meteoCitta").textContent = m.citta || "";
+          $("meteoCondizione").textContent = "";
+          $("meteoDettaglio").textContent = (m.minima !== "" && m.minima !== null ? m.minima + "° · " : "") + (m.massima !== "" && m.massima !== null && m.massima !== undefined ? m.massima + "°" : "");
+        }
         const condizioni = {it:{0:"Sereno",1:"Prevalentemente sereno",2:"Parzialmente nuvoloso",3:"Coperto",45:"Nebbia",48:"Nebbia con brina",51:"Pioviggine",53:"Pioviggine",55:"Pioviggine intensa",56:"Pioviggine gelata",57:"Pioviggine gelata intensa",61:"Pioggia",63:"Pioggia",65:"Pioggia intensa",66:"Pioggia gelata",67:"Pioggia gelata intensa",71:"Neve",73:"Neve",75:"Neve intensa",77:"Grani di neve",80:"Rovesci",81:"Rovesci",82:"Rovesci intensi",85:"Rovesci di neve",86:"Rovesci di neve intensi",95:"Temporale",96:"Temporale con grandine",99:"Temporale con grandine intensa"},en:{0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Rime fog",51:"Drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Heavy freezing drizzle",61:"Rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorm",96:"Thunderstorm with hail",99:"Thunderstorm with heavy hail"},es:{0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nublado",3:"Cubierto",45:"Niebla",48:"Niebla con escarcha",51:"Llovizna",53:"Llovizna",55:"Llovizna intensa",56:"Llovizna helada",57:"Llovizna helada intensa",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",66:"Lluvia engelante",67:"Lluvia engelante intensa",71:"Nieve",73:"Nieve",75:"Nieve intensa",77:"Granos de nieve",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve intensos",95:"Tormenta",96:"Tormenta con granizo",99:"Tormenta con granizo intenso"},fr:{0:"Ciel dégagé",1:"Plutôt dégagé",2:"Partiellement nuageux",3:"Couvert",45:"Brouillard",48:"Brouillard givrant",51:"Bruine",53:"Bruine",55:"Bruine forte",56:"Bruine verglaçante",57:"Bruine verglaçante forte",61:"Pluie",63:"Pluie",65:"Pluie forte",66:"Pluie verglaçante",67:"Pluie verglaçante forte",71:"Neige",73:"Neige",75:"Neige forte",77:"Grains de neige",80:"Averses",81:"Averses",82:"Averses fortes",85:"Averses de neige",86:"Averses de neige fortes",95:"Orage",96:"Orage avec grêle",99:"Orage avec forte grêle"},de:{0:"Klar",1:"Überwiegend klar",2:"Teilweise bewölkt",3:"Bedeckt",45:"Nebel",48:"Raureifnebel",51:"Nieselregen",53:"Nieselregen",55:"Starker Nieselregen",56:"Gefrierender Nieselregen",57:"Starker gefrierender Nieselregen",61:"Regen",63:"Regen",65:"Starker Regen",66:"Gefrierender Regen",67:"Starker gefrierender Regen",71:"Schnee",73:"Schnee",75:"Starker Schneefall",77:"Schneekörner",80:"Schauer",81:"Schauer",82:"Starke Schauer",85:"Schneeschauer",86:"Starke Schneeschauer",95:"Gewitter",96:"Gewitter mit Hagel",99:"Gewitter mit starkem Hagel"},pt:{0:"Céu limpo",1:"Maioritariamente limpo",2:"Parcialmente nublado",3:"Nublado",45:"Nevoeiro",48:"Nevoeiro com geada",51:"Chuvisco",53:"Chuvisco",55:"Chuvisco intenso",56:"Chuvisco gelado",57:"Chuvisco gelado intenso",61:"Chuva",63:"Chuva",65:"Chuva intensa",66:"Chuva gelada",67:"Chuva gelada intensa",71:"Neve",73:"Neve",75:"Neve intensa",77:"Grãos de neve",80:"Aguaceiros",81:"Aguaceiros",82:"Aguaceiros intensos",85:"Aguaceiros de neve",86:"Aguaceiros de neve intensos",95:"Trovoada",96:"Trovoada com granizo",99:"Trovoada com granizo intenso"}};
         const fallback = {it:"Meteo non disponibile",en:"Weather unavailable",es:"Tiempo no disponible",fr:"Météo indisponible",de:"Wetter nicht verfügbar",pt:"Meteorologia indisponível"}[linguaProfilo()] || "Meteo non disponibile";
         const cond = linguaProfilo() === "it" ? (m.condizione || condizioni.it[String(m.codice_meteo)] || fallback) : ((condizioni[linguaProfilo()] || condizioni.it)[String(m.codice_meteo)] || fallback);
@@ -5600,7 +5711,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) {
       meteoTxt = e.message || "Meteo non disponibile.";
     }
-    sezioni.push(elM("p", "🌤️ " + meteoTxt));
+    const condizioneEl = $("meteoCondizione");
+    if (condizioneEl && $("cartaMeteo") && !$("cartaMeteo").hidden) condizioneEl.textContent = meteoTxt;
+    else sezioni.push(elM("p", "🌤️ " + meteoTxt));
     righeTesto.push(meteoTxt);
 
     const fineOggi = new Date(oggi);
@@ -5611,6 +5724,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const txtProm = diOggi.length
       ? b.oggi + diOggi.map((p) => p.testo + " (" + fmtData(p.scadenza) + ")").join("; ") + "."
       : b.nessuno;
+    const barraProm = $("barraPromemoria");
+    if (barraProm) {
+      const fattiOggi = dati.promemoria.filter((p) => p.fatto && p.scadenza <= fineOggi.getTime()).length;
+      const totaleOggi = fattiOggi + diOggi.length;
+      barraProm.hidden = totaleOggi === 0;
+      if (totaleOggi > 0) {
+        $("testoBarraPromemoria").textContent = ui("promemoriaOggi");
+        $("riempimentoPromemoria").style.width = Math.round((fattiOggi / totaleOggi) * 100) + "%";
+        $("testoBarraPromemoriaSotto").textContent = fattiOggi + " " + ui("coseFatte") + " " + totaleOggi + " — " + ui("ottimoSignore");
+      }
+    }
     sezioni.push(elM("p", "⏰ " + txtProm));
     righeTesto.push(txtProm);
     if (prossimi.length) {
@@ -5698,6 +5822,11 @@ document.addEventListener("DOMContentLoaded", () => {
       box.replaceChildren(elM("p", dati.carte.length
         ? "Flashcard totali: " + dati.carte.length + " · da ripassare ora: " + daFare.length + ". Se le sai, le rivedrai tra qualche giorno; se non le sai, le rivedrai tra 10 minuti."
         : "Non hai ancora flashcard. Creale dallo Studio: carica un PDF o una foto dei tuoi appunti e scegli «Sintesi + flashcard + quiz»."));
+      const grande = $("iniziaRipassoGrande");
+      if (grande) {
+        grande.hidden = !daFare.length;
+        grande.textContent = ui("iniziaRipasso") + " (" + daFare.length + ")";
+      }
       if (daFare.length) {
         box.appendChild(pulsante("▶ Inizia il ripasso (" + daFare.length + ")", () => {
           statoRipasso = { coda: daFare.slice(), indice: 0, girata: false, detto: "" };
@@ -5715,6 +5844,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const carta = r.coda[r.indice];
+    const grandeFaccia = $("iniziaRipassoGrande");
+    if (grandeFaccia) grandeFaccia.hidden = true;
     const faccia = pulsante(r.girata ? carta.retro : carta.fronte, () => {
       r.girata = !r.girata;
       disegnaRipasso();
