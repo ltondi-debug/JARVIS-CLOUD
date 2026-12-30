@@ -4303,7 +4303,7 @@ document.addEventListener("DOMContentLoaded", () => {
     for (let i = 0; i < ids.length; i += 10) {
       if (tokenScansione !== scansioneOrganizzaId) return null;
       const gruppo = ids.slice(i, i + 10);
-      const pagina = await Promise.all(grupo.map((id) => metadataMessaggio(id)));
+      const pagina = await Promise.all(gruppo.map((id) => metadataMessaggio(id)));
       messaggi.push(...pagina);
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
