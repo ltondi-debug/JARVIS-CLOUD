@@ -73,6 +73,19 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertLess(pannello.index('pulsante("Applica "'), pannello.index('pulsante("✅ Organizza tutto"'))
         self.assertLess(pannello.index('pulsante("✅ Organizza tutto"'), pannello.index("Chiudi proposta"))
 
+    def test_gmail_modifica_richiede_permesso_e_verifica_in_gmail(self):
+        self.assertIn("async function assicuraGmailModifica(", self.html)
+        self.assertIn('prompt: "consent"', self.html)
+        self.assertIn("scopeModifica", self.html)
+        self.assertIn("async function verificaEtichettaInGmail(", self.html)
+        self.assertIn("verificato in Gmail", self.html)
+        self.assertIn("Ricollega Gmail con il permesso di modifica", self.html)
+        for nome in ("async function applicaCategoria(", "async function organizzaTutto("):
+            blocco = self.html.split(nome)[1].split("function organizzaEmail()")[0]
+            self.assertIn("assicuraGmailModifica()", blocco)
+            self.assertIn("verificaEtichettaInGmail(m, idCategoria)", blocco)
+            self.assertIn("(risposta.labelIds || []).includes(idCategoria)", blocco)
+
 
 if __name__ == "__main__":
     unittest.main()

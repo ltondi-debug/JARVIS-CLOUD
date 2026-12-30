@@ -3722,11 +3722,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const attuale = autenticazione.currentUser;
     const provider = providerGoogle();
     provider.addScope("https://www.googleapis.com/auth/gmail.modify");
+    provider.setCustomParameters({ prompt: "consent" });
     let esito;
     if (!attuale) esito = await autenticazione.signInWithPopup(provider);
     else if (attuale.providerData.some((d) => d.providerId === "google.com")) esito = await attuale.reauthenticateWithPopup(provider);
     else esito = await attuale.linkWithPopup(provider);
-    tokenGmail = { valore: esito.credential.accessToken, scadenza: Date.now() + 55 * 60 * 1000, uid: esito.user.uid };
+    tokenGmail = { valore: esito.credential.accessToken, scadenza: Date.now() + 55 * 60 * 1000, uid: esito.user.uid, scopeModifica: true };
+    etichetteGmail = null;
+  }
+
+  async function assicuraGmailModifica() {
+    if (!autenticazione) {
+      avvisa("Per organizzare in Gmail devi prima configurare l'accesso Google (FIREBASE_CONFIG).");
+      return false;
+    }
+    if (!tokenGmail || tokenGmail.scadenza < Date.now() || !tokenGmail.scopeModifica) {
+      avvisa("Collego Gmail con il permesso per applicare le etichette: accetta la richiesta di Google.");
+      await collegaGmail();
+    }
+    return true;
   }
 
   async function gmail(percorso, corpo) {
@@ -3739,8 +3753,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/" + percorso, opzioni);
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) tokenGmail = null;
-      throw new Error("Gmail ha risposto " + res.status + ". Controlla API e permessi, poi riapri la posta.");
+      let dettaglio = "";
+      try {
+        const corpoErrore = await res.json();
+        dettaglio = (((corpoErrore.error || {}).details || [])[0] || {}).errorDescription || (corpoErrore.error || {}).message || "";
+      } catch (e) { /* corpo errore non leggibile */ }
+      if (res.status === 401 || res.status === 403) {
+        tokenGmail = null;
+        etichetteGmail = null;
+        throw new Error("Gmail non ha accettato la modifica (errore " + res.status + (dettaglio ? ": " + dettaglio : "") + "). Chiudi la posta, riaprila e accetta il permesso Gmail per applicare le etichette.");
+      }
+      throw new Error("Gmail ha risposto " + res.status + (dettaglio ? ": " + dettaglio : "") + ". Riprova tra poco.");
     }
     return res.json();
   }
@@ -4112,10 +4135,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return creata.id;
   }
 
+  async function verificaEtichettaInGmail(m, idCategoria) {
+    const letto = await gmail("messages/" + m.id + "?format=metadata");
+    return (letto.labelIds || []).includes(idCategoria);
+  }
+
   async function applicaCategoria(categoria, messaggi, bottone) {
     let idCategoria = categoria.etichetta;
     try {
-      if (!(await assicuraGmail())) return;
+      if (!(await assicuraGmailModifica())) return;
       idCategoria = await idEtichetta(categoria);
     } catch (e) {
       erroreGmail(e);
@@ -4131,13 +4159,16 @@ document.addEventListener("DOMContentLoaded", () => {
     let fatte = 0;
     try {
       for (const m of daApplicare) {
-        await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+        const risposta = await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+        if (!(risposta.labelIds || []).includes(idCategoria)) throw new Error("Gmail ha risposto alla modifica, ma l'etichetta \"" + categoria.nome + "\" non risulta applicata. Ricollega Gmail con il permesso di modifica e riprova.");
+        const confermata = await verificaEtichettaInGmail(m, idCategoria);
+        if (!confermata) throw new Error("Gmail non mostra ancora l'etichetta \"" + categoria.nome + "\" dopo la modifica. Ricollega Gmail con il permesso di modifica e riprova.");
         m.labelIds = (m.labelIds || []).concat(idCategoria);
         fatte++;
       }
       disegnaElenco();
       nascondiProposta();
-      avvisa(fatte + " email organizzate in " + categoria.nome + ".");
+      avvisa(fatte + " email organizzate in Gmail in " + categoria.nome + " (verificato in Gmail).");
     } catch (e) {
       if (fatte) {
         disegnaElenco();
@@ -4175,7 +4206,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let fatte = 0;
     const dettagli = [];
     try {
-      if (!(await assicuraGmail())) return;
+      if (!(await assicuraGmailModifica())) return;
       for (const categoria of CATEGORIE_EMAIL) {
         const messaggi = gruppi.get(categoria.nome) || [];
         if (!messaggi.length) continue;
@@ -4183,7 +4214,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const daApplicare = messaggi.filter((m) => !(m.labelIds || []).includes(idCategoria));
         let fatteCategoria = 0;
         for (const m of daApplicare) {
-          await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+          const risposta = await gmail("messages/" + m.id + "/modify", { addLabelIds: [idCategoria] });
+          if (!(risposta.labelIds || []).includes(idCategoria)) throw new Error("Gmail ha risposto alla modifica, ma l'etichetta \"" + categoria.nome + "\" non risulta applicata. Ricollega Gmail con il permesso di modifica e riprova.");
+          const confermata = await verificaEtichettaInGmail(m, idCategoria);
+          if (!confermata) throw new Error("Gmail non mostra ancora l'etichetta \"" + categoria.nome + "\" dopo la modifica. Ricollega Gmail con il permesso di modifica e riprova.");
           m.labelIds = (m.labelIds || []).concat(idCategoria);
           fatteCategoria++;
           fatte++;
@@ -4192,7 +4226,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       disegnaElenco();
       nascondiProposta();
-      avvisa("Organizzate " + fatte + (fatte === 1 ? " email" : " email") + " in tutto (" + dettagli.join(", ") + ").");
+      avvisa("Organizzate in Gmail " + fatte + (fatte === 1 ? " email" : " email") + " in tutto (" + dettagli.join(", ") + ", verificato in Gmail).");
     } catch (e) {
       if (fatte) {
         disegnaElenco();
