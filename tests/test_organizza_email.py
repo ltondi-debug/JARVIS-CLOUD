@@ -29,6 +29,20 @@ class OrganizzaEmailTest(unittest.TestCase):
         self.assertNotIn("/trash", blocco)
         self.assertNotIn('"INBOX"', blocco)
 
+    def test_apertura_email_mostra_caricamento_e_testo(self):
+        blocco = self.html.split("async function apriEmail(")[1].split("function chiediModello(")[0]
+        self.assertIn("Sto aprendo l'email…", blocco)
+        self.assertIn('?format=full', blocco)
+        self.assertIn("testoEmail(m)", blocco)
+        self.assertIn("Non riesco a leggere il testo di questa email", blocco)
+        self.assertIn("Non sono riuscito ad aprire questa email", blocco)
+
+    def test_lista_decodifica_intestazioni_e_ripristina_scroll(self):
+        self.assertIn("function decodificaIntestazione(", self.html)
+        self.assertIn("intestazioneEmailDecodificata(m, \"from\")", self.html)
+        self.assertIn("dataset.scrollLista", self.html)
+        self.assertIn("#emailTesto.caricamento", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()

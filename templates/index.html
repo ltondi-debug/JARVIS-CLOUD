@@ -754,9 +754,11 @@ footer {
 #elencoPosta { display: flex; flex-direction: column; gap: 8px; }
 #elencoPosta button { width: 100%; padding: 12px 14px; text-align: left; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
 #elencoPosta button.nonletta { border-color: var(--neon2); font-weight: 700; }
-#emailOggetto { color: var(--neon); overflow-wrap: anywhere; }
-#emailDa { color: var(--muto); font-size: .84rem; overflow-wrap: anywhere; }
-#emailTesto { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
+#elencoPosta button:focus-visible, #vistaEmail button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+#emailOggetto { color: var(--neon); overflow-wrap: anywhere; margin: 4px 0 2px; line-height: 1.35; }
+#emailDa { color: var(--muto); font-size: .84rem; overflow-wrap: anywhere; margin: 0 0 6px; line-height: 1.5; }
+#emailTesto { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.65; margin: 0; padding: 14px; border: 1px solid var(--bordo); border-radius: 12px; background: var(--bg2); min-height: 120px; }
+#emailTesto.caricamento { color: var(--muto); }
 #propostaOrganizza { border: 1px solid var(--neon2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg2); }
 #propostaOrganizza h3 { margin: 0; color: var(--neon); font-size: 1rem; }
 #propostaOrganizza p { margin: 0; color: var(--muto); font-size: .86rem; line-height: 1.5; }
@@ -3727,6 +3729,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const intestazioneEmail = (m, nome) => ((m.payload.headers || []).find((h) => h.name.toLowerCase() === nome) || {}).value || "";
 
+  function decodificaIntestazione(valore) {
+    if (!valore) return "";
+    return valore.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (intero, charset, codifica, contenuto) => {
+      try {
+        if (codifica.toLowerCase() === "q") {
+          const bytes = contenuto.replace(/_/g, " ").replace(/=([0-9A-Fa-f]{2})/g, (_, esadecimale) => String.fromCharCode(parseInt(esadecimale, 16)));
+          return new TextDecoder(charset || "utf-8").decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+        }
+        const binario = atob(contenuto);
+        return new TextDecoder(charset || "utf-8").decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
+      } catch (e) {
+        return intero;
+      }
+    }).replace(/\s+/g, " ").trim();
+  }
+
+  const intestazioneEmailDecodificata = (m, nome) => decodificaIntestazione(intestazioneEmail(m, nome));
+
   function decodifica(dati) {
     const binario = atob(dati.replace(/-/g, "+").replace(/_/g, "/"));
     return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
@@ -3778,7 +3798,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function disegnaElenco() {
     $("elencoPosta").replaceChildren(...elencoEmail.map((m) => pulsante(
-      ((m.labelIds || []).includes("STARRED") ? "⭐ " : "") + intestazioneEmail(m, "from") + "\n" + (intestazioneEmail(m, "subject") || "(senza oggetto)"),
+      ((m.labelIds || []).includes("STARRED") ? "⭐ " : "") + (intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)") + "\n" + (intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)"),
       () => apriEmail(m.id),
       (m.labelIds || []).includes("UNREAD") ? "nonletta" : ""
     )));
@@ -3817,6 +3837,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function mostraElenco() {
     $("vistaEmail").hidden = true;
     $("vistaElenco").hidden = false;
+    if (elencoEmail.length) $("vistaElenco").scrollTop = $("vistaElenco").dataset.scrollLista ? Number($("vistaElenco").dataset.scrollLista) || 0 : 0;
   }
 
   function aggiornaStatoEmail() {
@@ -3939,19 +3960,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function apriEmail(id) {
     const numero = ricercaCorrente;
+    $("vistaElenco").dataset.scrollLista = String($("vistaElenco").scrollTop || 0);
+    emailAperta = null;
+    $("emailOggetto").textContent = "Sto aprendo l'email…";
+    $("emailDa").textContent = "";
+    const testo = $("emailTesto");
+    testo.textContent = "Sto aprendo l'email…";
+    testo.classList.add("caricamento");
+    $("emailAllegati").replaceChildren();
+    $("vistaElenco").hidden = true;
+    $("vistaEmail").hidden = false;
+    $("vistaEmail").scrollTop = 0;
     try {
       const m = await gmail("messages/" + id + "?format=full");
       if (numero !== ricercaCorrente) return;
       emailAperta = m;
-      $("emailOggetto").textContent = intestazioneEmail(m, "subject") || "(senza oggetto)";
-      $("emailDa").textContent = "Da: " + intestazioneEmail(m, "from") + " · " + intestazioneEmail(m, "date");
-      $("emailTesto").textContent = testoEmail(m);
+      $("emailOggetto").textContent = intestazioneEmailDecodificata(m, "subject") || "(senza oggetto)";
+      $("emailDa").textContent = "Da: " + (intestazioneEmailDecodificata(m, "from") || "(mittente sconosciuto)") + " · " + intestazioneEmailDecodificata(m, "date");
+      const contenuto = testoEmail(m);
+      testo.textContent = contenuto || "Non riesco a leggere il testo di questa email. Prova ad aprirla direttamente in Gmail.";
+      testo.classList.remove("caricamento");
       aggiornaStatoEmail();
       $("emailAllegati").replaceChildren(...allegatiPdf(m.payload, []).map((parte) => pulsante("📎 Riassumi " + parte.filename, (b) => riassumiAllegato(m, parte, b))));
-      $("vistaElenco").hidden = true;
-      $("vistaEmail").hidden = false;
       $("vistaEmail").scrollTop = 0;
     } catch (e) {
+      if (numero !== ricercaCorrente) return;
+      $("emailOggetto").textContent = "Email non aperta";
+      $("emailDa").textContent = "";
+      testo.textContent = "Non sono riuscito ad aprire questa email. Torna alla lista e riprova.";
+      testo.classList.remove("caricamento");
       erroreGmail(e);
     }
   }
