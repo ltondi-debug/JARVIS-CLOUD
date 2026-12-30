@@ -88,6 +88,54 @@ class GuideRapideTest(unittest.TestCase):
         # la risposta non deve essere la guida moto.
         self.assertNotIn('non ha consumato quota', res.get_data(as_text=True))
 
+    def test_conto_alla_rovescia_inizio_2027(self):
+        # Il 30 dicembre 2026 all'inizio del 2027 mancano 2 giorni di calendario.
+        from datetime import datetime
+        adesso = datetime.fromisoformat('2026-12-30T21:00:00+01:00')
+        testo = jarvis._testo_data_ora(
+            "Quanti giorni mancano all'inizio del 2027?", adesso=adesso)
+        self.assertIsNotNone(testo)
+        self.assertIn('2 giorni', testo)
+        self.assertIn("l'inizio del 2027", testo)
+        self.assertNotIn('continua', testo.lower())
+        # Il 31 dicembre ne manca 1: il conto e dinamico, non e un testo fisso.
+        adesso2 = datetime.fromisoformat('2026-12-31T10:00:00+01:00')
+        testo2 = jarvis._testo_data_ora(
+            "Quanti giorni mancano all'inizio del 2027?", adesso=adesso2)
+        self.assertIn('1 giorno', testo2)
+        self.assertNotIn('2 giorni', testo2)
+
+    def test_data_e_ora_oggi(self):
+        from datetime import datetime
+        adesso = datetime.fromisoformat('2026-12-30T21:05:00+01:00')
+        oggi = jarvis._testo_data_ora('Che giorno è oggi?', adesso=adesso)
+        self.assertIn('30 dicembre 2026', oggi)
+        ora = jarvis._testo_data_ora('Che ora è?', adesso=adesso)
+        self.assertIn('21:05', ora)
+        domani = jarvis._testo_data_ora('Che giorno è domani?', adesso=adesso)
+        self.assertIn('31 dicembre 2026', domani)
+
+    def test_conto_alla_rovescia_non_chiama_il_modello(self):
+        from datetime import datetime, timedelta, timezone
+        # Fisso la data del server al 30/12/2026 per il test, cosi il risultato
+        # atteso resta 2 giorni anche quando la suite gira in un altro giorno.
+        con_roma = datetime(2026, 12, 30, 21, 0, tzinfo=jarvis.ZoneInfo('Europe/Rome')) if jarvis.ZoneInfo else datetime(2026, 12, 30, 21, 0, tzinfo=timezone.utc)
+        with patch.object(jarvis, '_ora_roma', return_value=con_roma), \
+                patch.object(jarvis, 'crea_completamento') as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': "Quanti giorni mancano all'inizio del 2027?"}],
+                'modello': 'openai/gpt-oss-20b', 'appunti': '', 'lingua': 'it'
+            })
+        self.assertEqual(res.status_code, 200)
+        testo = res.get_data(as_text=True)
+        self.assertIn('2 giorni', testo)
+        self.assertNotIn('continua', testo.lower())
+        crea.assert_not_called()
+
+    def test_data_spiegazione_non_intercettata(self):
+        self.assertIsNone(jarvis._risposta_rapida(
+            "Spiegami come si calcolano i giorni che mancano a una data"))
+
 
 if __name__ == '__main__':
     unittest.main()

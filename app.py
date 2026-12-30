@@ -12,7 +12,8 @@ import urllib.request
 import queue
 import threading
 import time
-from datetime import datetime, timezone
+import unicodedata
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 try:
     from zoneinfo import ZoneInfo
@@ -1498,6 +1499,138 @@ def _e_inaccessible_boot_device(domanda):
     return codice_o_nome and contesto_errore
 
 
+_MESI = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4,
+    "maggio": 5, "giugno": 6, "luglio": 7, "agosto": 8,
+    "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
+}
+
+_NOME_MESE = (
+    "", "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+    "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre",
+)
+
+_GIORNI_SETTIMANA = (
+    "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
+)
+
+
+def _senza_accenti(testo):
+    """Rimuove gli accenti: i mesi e le parole chiave si cercano in forma semplice."""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", testo or "")
+        if not unicodedata.combining(c)
+    )
+
+
+def _ora_roma(adesso=None):
+    """Data/ora corrente nel fuso Europe/Rome, con ripiego UTC."""
+    if adesso is not None:
+        return adesso
+    try:
+        return datetime.now(ZoneInfo("Europe/Rome")) if ZoneInfo else datetime.now(timezone.utc)
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
+def _data_da_domanda(oggi, domanda):
+    """Data obiettivo da frasi come 'inizio del 2027' o '1 gennaio 2027'; None se assente."""
+    q = _senza_accenti(domanda)
+    anni = [int(a) for a in re.findall(r"\b(20\d{2}|21\d{2})\b", q)]
+    anno_domanda = anni[0] if anni else None
+    if any(p in q for p in (
+        "inizio del", "inizio dell'", "inizio di", "beginning of",
+        "principios de", "debut de", "anfang", "inicio de",
+    )):
+        anno = anno_domanda if anno_domanda is not None else oggi.year + 1
+        return date(anno, 1, 1), f"l'inizio del {anno}"
+    m = re.search(r"\b(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+(20\d{2}|21\d{2}))?\b", q)
+    if m:
+        giorno = int(m.group(1))
+        mese = _MESI.get(m.group(2))
+        anno = int(m.group(3)) if m.group(3) else oggi.year
+        if mese:
+            try:
+                return date(anno, mese, giorno), f"il {giorno} {_NOME_MESE[mese]} {anno}"
+            except ValueError:
+                return None
+    m = re.search(r"\b(\d{1,2})[/-](\d{1,2})(?:[/-](20\d{2}|21\d{2}))?\b", q)
+    if m:
+        giorno, mese = int(m.group(1)), int(m.group(2))
+        anno = int(m.group(3)) if m.group(3) else oggi.year
+        try:
+            return date(anno, mese, giorno), f"il {giorno} {_NOME_MESE[mese]} {anno}"
+        except (ValueError, IndexError):
+            return None
+    if anno_domanda is not None and any(p in q for p in ("capodanno", "anno nuovo")):
+        return date(anno_domanda, 1, 1), f"il Capodanno {anno_domanda}"
+    return None
+
+
+def _testo_data_ora(domanda, lingua="it", adesso=None):
+    """Risposta breve e locale per data/ora/conto alla rovescia; None se la domanda e altra."""
+    q = _senza_accenti(_normalizza_domanda(domanda or ""))
+    if not q:
+        return None
+    # Domande di spiegazione/confronto sulle date restano al modello.
+    if any(p in q for p in (
+        "spiegami", "come funziona", "differenza", "perche", "perché",
+        "che cosa e", "cos'e", "cosa e", "storia di", "calendario perpetuo",
+    )):
+        return None
+    adesso = _ora_roma(adesso)
+    oggi = adesso.date()
+    codice_lingua = _lingua_scelta(lingua)
+    # Solo italiano per ora: nelle altre lingue il percorso normale resta
+    # disponibile, senza restituire testo misto in chat.
+    if codice_lingua != "it":
+        return None
+    # Conto alla rovescia verso una data.
+    e_conto = any(p in q for p in (
+        "quanti giorni mancano", "quanto manca", "quanti giorni restano",
+        "giorni alla", "giorni al", "giorni a", "mancano all", "manca all",
+        "mancano al", "manca al", "countdown", "days until", "days left",
+    ))
+    data_obiettivo = _data_da_domanda(oggi, q) if e_conto else None
+    if e_conto and data_obiettivo:
+        obiettivo, descrizione = data_obiettivo
+        differenza = (obiettivo - oggi).days
+        if differenza > 1:
+            return f"Mancano {differenza} giorni a {descrizione}: oggi è il {oggi.day} {_NOME_MESE[oggi.month]} {oggi.year}."
+        if differenza == 1:
+            return f"Manca 1 giorno a {descrizione} (domani)."
+        if differenza == 0:
+            return f"È oggi: {descrizione}."
+        if differenza == -1:
+            return f"{descrizione.capitalize()} è stato ieri."
+        return f"{descrizione.capitalize()} è passato da {-differenza} giorni."
+    # Data di oggi.
+    if any(p in q for p in (
+        "che giorno e oggi", "che giorno è oggi", "che data e oggi",
+        "che data è oggi", "data di oggi", "oggi che giorno",
+        "what day is it", "what is today's date", "what is the date today",
+        "que dia es hoy", "fecha de hoy", "quel jour sommes-nous",
+        "welcher tag ist heute", "que dia e hoje",
+    )):
+        return f"Oggi è {_GIORNI_SETTIMANA[oggi.weekday()]} {oggi.day} {_NOME_MESE[oggi.month]} {oggi.year}."
+    # Ora corrente.
+    if any(p in q for p in (
+        "che ora e", "che ora è", "l'ora attuale", "ora attuale",
+        "dimmi l'ora", "dimmi che ora", "what time is it", "current time",
+        "que hora es", "hora actual", "quelle heure est-il",
+        "wie viel uhr ist es", "que horas sao", "horas de agora",
+    )):
+        return f"È ora {adesso:%H:%M}, ora di Roma."
+    # Domani / dopodomani / ieri.
+    m = re.search(r"\b(domani|dopodomani|ieri)\b", q)
+    if m and any(p in q for p in ("che giorno", "che data", "giorno e", "data e", "quando e", "quando è")):
+        offset = {"domani": 1, "dopodomani": 2, "ieri": -1}[m.group(1)]
+        target = oggi + timedelta(days=offset)
+        etichetta = {"domani": "Domani", "dopodomani": "Dopodomani", "ieri": "Ieri"}[m.group(1)]
+        return f"{etichetta} è {_GIORNI_SETTIMANA[target.weekday()]} {target.day} {_NOME_MESE[target.month]} {target.year}."
+    return None
+
+
 def _risposta_rapida(testo, prima_risposta=True, lingua="it"):
     """Cerca una guida fissa per le domande piu comuni; None se non c'e corrispondenza."""
     domanda = _normalizza_domanda(testo)
@@ -1508,6 +1641,10 @@ def _risposta_rapida(testo, prima_risposta=True, lingua="it"):
             saluto = _saluto_orario(lingua=codice_lingua)
             return f"{saluto}, signore. {presentazione}" if codice_lingua == "it" else f"{saluto}. {presentazione}"
         return presentazione
+    # Data/ora/conto alla rovescia: calcolo locale, risposta breve senza modello.
+    data_ora = _testo_data_ora(domanda, lingua=codice_lingua)
+    if data_ora:
+        return data_ora
     # Le guide predefinite sono italiane: nelle altre lingue usa il percorso
     # normale con istruzioni localizzate, senza restituire testo misto.
     if codice_lingua != "it":
