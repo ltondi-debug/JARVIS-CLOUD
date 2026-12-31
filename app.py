@@ -56,7 +56,7 @@ def _client_chat():
 # Su OpenRouter i modelli attuali esistono ma sono a pagamento; per restare
 # nel piano Free l'adulto puo impostare questi nomi (variabili d'ambiente,
 # valori predefiniti gratuiti verificati nel catalogo OpenRouter):
-#   OPENROUTER_MODELLO_TESTO  (predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free)
+#   OPENROUTER_MODELLO_TESTO  (predefinito: nvidia/nemotron-3-ultra-550b-a55b:free)
 #   OPENROUTER_MODELLO_VISIONE (predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free)
 # Nota: qwen/qwen3.8-27b esiste su OpenRouter solo a pagamento (nessuna
 # variante :free nel catalogo), quindi non viene impostato: niente crediti.
@@ -64,10 +64,14 @@ def _client_chat():
 # successo: per JARVIS conta piu la stabilita della dimensione, quindi il
 # modello principale e ora Nemotron Nano Omni gratuito (testo+immagini,
 # ragionamento, strumenti); Gemma resta solo come ripiego piu indietro.
-# Lo stesso modello gratuito fa testo e foto, cosi le prove difficili
-# misurano un unico modello; le variabili d'ambiente possono comunque
-# riportare testo e foto a modelli diversi senza toccare il codice.
-OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip() or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+# Prove comparative del 31/12/2026 (4 domande, criteri velocita + completezza
+# + stabilita): Ultra 550B gratuito ha risposto completo 4/4 con primo testo
+# a 1,1-3,5 s nelle domande in streaming e nessun vuoto; Lightning si e
+# bloccato dopo 61 s sulla domanda sulle applicazioni; Intellect-4 e stato
+# lento (fino a 29,7 s) e incompleto una volta. Su approvazione di Lorenzo
+# Ultra diventa quindi il principale per il TESTO. Ultra accetta solo testo:
+# le foto restano a Nemotron Nano Omni (testo+immagini), invariato.
+OPENROUTER_MODELLO_TESTO = os.environ.get("OPENROUTER_MODELLO_TESTO", "nvidia/nemotron-3-ultra-550b-a55b:free").strip() or "nvidia/nemotron-3-ultra-550b-a55b:free"
 OPENROUTER_MODELLO_VISIONE = os.environ.get("OPENROUTER_MODELLO_VISIONE", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip() or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
 
 
@@ -93,6 +97,7 @@ def _modello_visione_effettivo():
 # d'ambiente sopra possono cambiare il modello principale, ma il ripiego
 # resta sempre gratuito.
 OPENROUTER_FALLBACK_TESTO = (
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "particle-ai/particle-1:free",
     "z-ai/glm-5.3:free",
     "google/gemma-4-31b-it:free",
