@@ -143,6 +143,36 @@ class PercorsoVeloceTest(unittest.TestCase):
             for m in messaggi_finali if isinstance(m, dict)
         ))
 
+    def test_flusso_interrotto_senza_length_non_mostra_coda_a_meta_parola(self):
+        # Regressione Linux: il flusso si interrompe senza finish_reason=length
+        # (interruzione provider/riserva) a meta frase ("**kernel").
+        # La coda incompleta NON deve mai essere mostrata: la risposta chiude
+        # pulita all'ultima frase completa, niente parola tagliata.
+        completo = (
+            "Buon pomeriggio. Linux non è un singolo sistema operativo come lo "
+            "intendiamo comunemente parlando di Windows o macOS; "
+            "tecnicamente, Linux è un **kernel"
+        )
+
+        def mock_crea(max_tokens=None, **kwargs):
+            if kwargs.get("stream"):
+                return iter([_chunk(completo)])
+            return _risposta("non doveva partire la chiamata non-streaming")
+
+        with patch.object(jarvis, "crea_completamento", side_effect=mock_crea):
+            res = self.client.post("/chat", json={
+                "cronologia": [{"role": "user", "content": "cos e linux"}],
+                "modello": "openrouter/free", "livello": "superiori", "lingua": "it", "appunti": "",
+            }, headers={"Accept": "text/event-stream"})
+            corpo = res.get_data(as_text=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn("**kernel", corpo)
+        self.assertNotIn("tecnicamente, Linux è un", corpo)
+        self.assertIn("Buon pomeriggio.", corpo)
+        self.assertIn("Windows o macOS", corpo)
+        self.assertNotIn("scrivi continua", corpo.lower())
+        self.assertNotIn("Errore API", corpo)
+
 
 if __name__ == "__main__":
     unittest.main()

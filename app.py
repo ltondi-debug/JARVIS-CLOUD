@@ -1031,7 +1031,7 @@ def _chiudi_coda_tronca(testo):
     if not isinstance(testo, str) or len(testo.strip()) < 200:
         return testo or ""
     pulito = testo.rstrip()
-    if pulito.endswith((".", "!", "?", "…", ":", "```")):
+    if pulito.endswith((".", "!", "?", "…", "```")):
         return pulito
     # Markdown rimasto aperto alla fine (corsivo/grassetto/codice): via.
     pulito = re.sub(r"[*_`]+$", "", pulito).rstrip()
@@ -1049,6 +1049,74 @@ def _chiudi_coda_tronca(testo):
     return pulito
 
 
+def _parte_completa_della_coda(coda):
+    """Dalla coda interrotta salva solo la parte gia completa: fino all'ultimo
+    segno di fine frase/clausola presente nella coda. Il frammento dopo
+    (es. '; tecnicamente, Linux è un **kernel') si scarta, mai mostrato."""
+    pulita = re.sub(r"[*_`]+$", "", (coda or "").rstrip()).rstrip()
+    separatori = (". ", "! ", "? ", ".\n", "!\n", "?\n", "; ", ";\n")
+    tagli = [pulita.rfind(segno) for segno in separatori]
+    taglio = max(tagli)
+    if taglio >= 0:
+        parte = pulita[:taglio + 1]
+        if parte.rstrip().endswith((".", "!", "?")):
+            return parte + " "
+        return parte.rstrip(" ,;:") + ". "
+    # Nessun segno completo: taglio prima del markdown rimasto aperto.
+    aperto = max(pulita.rfind("**"), pulita.rfind("`"))
+    if aperto > 0:
+        parte = pulita[:aperto].rstrip(" ,;:")
+        return (parte + ". ") if parte else ""
+    return ""
+
+
+def _coda_finale_da_inviare(coda, scritto_totale, gia_inviato, motivo=None):
+    """Decide cosa inviare a fine flusso per la coda trattenuta.
+
+    Mai rilasciare la coda grezza se il flusso si e interrotto a meta parola
+    (nessun finish_reason=length: interruzione del provider/riserva).
+    - Se la coda finisce con un segno di fine frase, e completa: via intera.
+    - Se il totale e corto (<200 caratteri) e il flusso e finito regolarmente
+      (motivo presente, niente markdown aperto), la coda e tutto cio che c'e:
+      via intera, anche senza punto finale.
+    - Se invece il flusso si e interrotto senza segnale di fine (motivo None)
+      oppure la coda ha markdown aperto ("**kernel" senza chiusura), la coda
+      e un frammento incompleto: se qualcosa di completo e gia uscito, si
+      scarta; se non e uscito nulla, si invia ripulita dai marcatori aperti.
+    - Altrimenti si invia solo la parte pulita in piu rispetto a quanto gia
+      mostrato: _chiudi_coda_tronca sul totale, tagliato a quanto gia uscito.
+      Se non aggiunge nulla, la coda incompleta si scarta e la risposta
+      mostrata chiude pulita all'ultima frase completa.
+    """
+    if not coda:
+        return ""
+    coda_pulita = coda.rstrip()
+    if coda_pulita.endswith((".", "!", "?", "…", "```")):
+        return coda
+    markdown_aperto = bool(
+        re.search(r"(\*\*[^*\n]*|`[^`\n]*)$", coda_pulita)
+        or re.search(r"[*_`]+$", coda_pulita)
+    )
+    totale = scritto_totale or ""
+    if len(totale.strip()) < 200:
+        if motivo is None or markdown_aperto:
+            return _parte_completa_della_coda(coda)
+        if markdown_aperto:
+            return coda.replace("**", "").replace("`", "")
+        return coda
+    pulito_totale = _chiudi_coda_tronca(totale)
+    # Quanto gia uscito potrebbe includere il saluto originale, mentre il
+    # totale qui e gia ripulito dai saluti: si confronta solo la lunghezza,
+    # cosi a fine flusso si invia al massimo la differenza pulita.
+    extra = len(pulito_totale) - len(gia_inviato or "")
+    if extra <= 0:
+        return ""
+    candidata = coda[:extra]
+    if markdown_aperto and not candidata.rstrip().endswith((".", "!", "?", "…")):
+        return ""
+    return candidata
+
+
 def _pezzo_pronto_da_inviare(coda, nuovo_pezzo):
     """Holdback streaming: trattiene l'ultima frase incompleta finche non
     arriva un segno di fine frase. Ritorna (pezzo_da_inviare, nuova_coda).
@@ -1060,10 +1128,9 @@ def _pezzo_pronto_da_inviare(coda, nuovo_pezzo):
     if taglio >= 0:
         fine = taglio + 1
         return unito[:fine], unito[fine:]
-    if len(unito) > 400:
-        spazio = unito.rfind(" ")
-        if spazio > 200:
-            return unito[:spazio + 1], unito[spazio + 1:]
+    # Senza un segno di fine frase si trattiene tutto, anche oltre i 400
+    # caratteri: rilasciare fino all'ultimo spazio mostrerebbe una frase
+    # incompleta se il flusso poi si interrompe (caso Linux "**kernel").
     return "", unito
 
 LINGUE_SUPPORTATE = {
@@ -1771,6 +1838,59 @@ _SALUTI_BREVI = {
 _NOMI_SALUTO = ("jarvis", "j.a.r.v.i.s.", "j a r v i s", "signore")
 
 
+_COME_STA = {
+    "it": ("come sta", "come stai", "come va", "tutto bene"),
+    "en": ("how are you", "how is it going", "how are things"),
+    "es": ("como esta", "como estas", "que tal", "como va"),
+    "fr": ("comment allez vous", "comment vas tu", "comment va", "ca va"),
+    "de": ("wie geht es", "wie gehts", "wie geht es dir", "wie geht es ihnen"),
+    "pt": ("como esta", "como voce esta", "tudo bem", "como vai"),
+}
+_COME_STA_RISPOSTE = {
+    "en": ("I'm fine, thank you. How can I help you?", "How can I help you?"),
+    "es": ("Estoy bien, gracias. ¿En qué puedo ayudarle?", "¿En qué puedo ayudarle?"),
+    "fr": ("Je vais bien, merci. Comment puis-je vous aider ?", "Comment puis-je vous aider ?"),
+    "de": ("Mir geht es gut, danke. Wie kann ich Ihnen helfen?", "Wie kann ich Ihnen helfen?"),
+    "pt": ("Estou bem, obrigado. Como posso ajudar?", "Como posso ajudar?"),
+}
+
+
+def _risposta_come_sta(domanda, prima_risposta=True, lingua="it"):
+    """Domanda di stato pura ('come sta', 'come va'): risposta immediata
+    senza modello e senza consumare quota. Solo la domanda pura, senza
+    oggetto ('come sta la moto?' resta al modello)."""
+    codice = _lingua_scelta(lingua)
+    testo = _senza_accenti(re.sub(r"[.!?;,]+$", "", (domanda or "").strip()).strip())
+    testo = re.sub(r"\s+", " ", testo)
+    varianti = list(_COME_STA.get(codice, ())) + [
+        v for cod, valori in _COME_STA.items() if cod != codice for v in valori
+    ]
+    resto = None
+    for variante in sorted(varianti, key=len, reverse=True):
+        if testo == variante:
+            resto = ""
+            break
+        if testo.startswith(variante + " "):
+            resto = testo[len(variante):].strip(" ,")
+            break
+    if resto is None or (resto and resto not in _NOMI_SALUTO):
+        return None
+    if codice == "it":
+        if prima_risposta:
+            return f"{_saluto_orario(lingua=codice)}, signore. Sto bene, grazie. Come posso aiutarla?"
+        return "Sto bene, grazie, signore. Come posso aiutarla?"
+    bene, offerta = _COME_STA_RISPOSTE.get(codice, _COME_STA_RISPOSTE["en"])
+    if prima_risposta:
+        return f"{_saluto_orario(lingua=codice)}. {bene}"
+    return offerta
+
+
+def _messaggio_riserva_vuota():
+    """Testo gentile in chat quando anche la riserva non risponde: mai
+    'Errore API: il modello di riserva...' davanti a Lorenzo."""
+    return "Mi scusi, signore: al momento i servizi gratuiti non rispondono. Riprovi tra poco."
+
+
 def _risposta_saluto_breve(domanda, prima_risposta=True, lingua="it"):
     """Saluto brevissimo ('ciao', 'ciao JARVIS'): risposta immediata senza
     modello e senza consumare quota. Solo saluto puro, niente altro:
@@ -1818,6 +1938,9 @@ def _risposta_rapida(testo, prima_risposta=True, lingua="it"):
     saluto_breve = _risposta_saluto_breve(domanda, prima_risposta=prima_risposta, lingua=codice_lingua)
     if saluto_breve:
         return saluto_breve
+    come_sta = _risposta_come_sta(domanda, prima_risposta=prima_risposta, lingua=codice_lingua)
+    if come_sta:
+        return come_sta
     if _e_presentazione(domanda):
         presentazione = PRESENTAZIONE_PER_LINGUA[codice_lingua]
         if prima_risposta:
@@ -1870,6 +1993,8 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
             buffer_saluto = ""
             saluto_sistemato = False
             coda_frase = ""
+            scritto_pulito = ""
+            gia_inviato = ""
             for chunk in flusso:
                 if not chunk.choices:
                     continue
@@ -1885,20 +2010,28 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                         buffer_saluto = ""
                         saluto_sistemato = True
                         if pezzo_da_inviare:
+                            scritto_pulito += pezzo_da_inviare
                             pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo_da_inviare)
                             if pronto:
+                                gia_inviato += pronto
                                 yield pronto
                     continue
+                scritto_pulito += pezzo
                 pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo)
                 if pronto:
+                    gia_inviato += pronto
                     yield pronto
             if not saluto_sistemato and buffer_saluto:
                 pulito_saluto = _pulisci_saluti(buffer_saluto, prima_risposta, lingua=lingua)
+                scritto_pulito += pulito_saluto
                 pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito_saluto)
                 if pronto:
+                    gia_inviato += pronto
                     yield pronto
             if motivo != "length" and coda_frase:
-                yield coda_frase
+                finale = _coda_finale_da_inviare(coda_frase, scritto_pulito, gia_inviato, motivo=motivo)
+                if finale:
+                    yield finale
                 coda_frase = ""
         except Exception:
             if tentativo == 0:
@@ -1911,12 +2044,17 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                 # mostrare il vuoto all'utente.
                 buffer2 = ""
                 sistemato2 = False
+                coda2 = ""
+                scritto2_pulito = ""
+                gia2_inviato = ""
                 try:
                     flusso = crea_completamento(max_tokens=max_tokens, model=modello, messages=messaggi, stream=True)
+                    motivo2 = None
                     for chunk in flusso:
                         if not chunk.choices:
                             continue
                         pezzo = chunk.choices[0].delta.content or ""
+                        motivo2 = chunk.choices[0].finish_reason or motivo2
                         scritto += pezzo
                         if not sistemato2:
                             buffer2 += pezzo
@@ -1925,15 +2063,32 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                                 buffer2 = ""
                                 sistemato2 = True
                                 if pulito:
-                                    yield pulito
+                                    scritto2_pulito += pulito
+                                    pronto2, coda2 = _pezzo_pronto_da_inviare(coda2, pulito)
+                                    if pronto2:
+                                        gia2_inviato += pronto2
+                                        yield pronto2
                             continue
-                        yield pezzo
+                        scritto2_pulito += pezzo
+                        pronto2, coda2 = _pezzo_pronto_da_inviare(coda2, pezzo)
+                        if pronto2:
+                            gia2_inviato += pronto2
+                            yield pronto2
                     if not sistemato2 and buffer2:
-                        yield _pulisci_saluti(buffer2, prima_risposta, lingua=lingua)
+                        pulito2 = _pulisci_saluti(buffer2, prima_risposta, lingua=lingua)
+                        scritto2_pulito += pulito2
+                        pronto2, coda2 = _pezzo_pronto_da_inviare(coda2, pulito2)
+                        if pronto2:
+                            gia2_inviato += pronto2
+                            yield pronto2
+                    if coda2:
+                        finale2 = _coda_finale_da_inviare(coda2, scritto2_pulito, gia2_inviato, motivo=motivo2)
+                        if finale2:
+                            yield finale2
                 except Exception:
                     pass
                 if not scritto.strip():
-                    yield "Errore API: il modello non ha restituito testo. Riprova tra poco."
+                    yield _messaggio_riserva_vuota()
             return
         if tentativo == 0 and scritto.strip():
             # Tagliata per lunghezza al primo giro: faccio chiudere la frase
@@ -2303,6 +2458,8 @@ def chat():
                     motivo_rapido = None
                     pezzi_tools = []
                     coda_frase = ""
+                    scritto_pulito_rapido = ""
+                    gia_inviato_rapido = ""
                     for chunk in flusso:
                         if not chunk.choices:
                             continue
@@ -2322,17 +2479,23 @@ def chat():
                                 buffer_saluto = ""
                                 saluto_sistemato = True
                                 if pulito:
+                                    scritto_pulito_rapido += pulito
                                     pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito)
                                     if pronto:
+                                        gia_inviato_rapido += pronto
                                         yield pronto
                             continue
+                        scritto_pulito_rapido += pezzo
                         pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo)
                         if pronto:
+                            gia_inviato_rapido += pronto
                             yield pronto
                     if not saluto_sistemato and buffer_saluto:
                         pulito_saluto = _pulisci_saluti(buffer_saluto, _prima_risposta, lingua=lingua)
+                        scritto_pulito_rapido += pulito_saluto
                         pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito_saluto)
                         if pronto:
+                            gia_inviato_rapido += pronto
                             yield pronto
                     if motivo_rapido == "length" and scritto_rapido.strip():
                         # Tagliata per lunghezza: la coda incompleta resta
@@ -2340,7 +2503,9 @@ def chat():
                         # chiude pulita all'ultima frase completa.
                         return
                     if coda_frase:
-                        yield coda_frase
+                        finale_rapida = _coda_finale_da_inviare(coda_frase, scritto_pulito_rapido, gia_inviato_rapido, motivo=motivo_rapido)
+                        if finale_rapida:
+                            yield finale_rapida
                         coda_frase = ""
                     if not scritto_rapido.strip() and pezzi_tools:
                         # Il modello vuole uno strumento (capita con Ultra
@@ -2467,7 +2632,10 @@ def chat():
                 yield _pulisci_saluti(msg_ai.content or "", _prima_risposta, lingua=lingua)
 
         except Exception as e:
-            yield f"Errore API: {str(e)}"
+            if "modello di riserva non ha restituito testo" in str(e):
+                yield _messaggio_riserva_vuota()
+            else:
+                yield f"Errore API: {str(e)}"
 
     if _accepts_event_stream(request.headers.get("Accept")):
         risposta_sse = Response(_sse_stream(genera), mimetype="text/event-stream")

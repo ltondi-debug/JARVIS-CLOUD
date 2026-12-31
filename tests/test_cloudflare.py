@@ -202,7 +202,10 @@ class CloudflareRipiegoTest(unittest.TestCase):
         with patch.object(jarvis, 'crea_completamento', side_effect=_chunk_vuoto):
             testo = "".join(jarvis.flusso_completo(
                 "openai/gpt-oss-20b", [{"role": "user", "content": "ciao"}]))
-        self.assertIn("Errore API", testo)
+        # Niente "Errore API: il modello di riserva..." davanti a Lorenzo:
+        # messaggio gentile, mai vuoto.
+        self.assertNotIn("Errore API", testo)
+        self.assertIn("Mi scusi, signore", testo)
         self.assertTrue(testo.strip())
 
     def test_appunti_da_foto_in_errore_usa_ripiego_cloudflare(self):

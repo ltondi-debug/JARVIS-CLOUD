@@ -59,6 +59,41 @@ class GuideRapideTest(unittest.TestCase):
         self.assertIsNone(jarvis._risposta_rapida("Come funziona la batteria di una moto?"))
         self.assertIsNone(jarvis._risposta_rapida("Che differenza c'e tra schermo blu e schermo nero?"))
 
+    def test_come_sta_puro_risposta_immediata_senza_modello(self):
+        # "come sta" puro: risposta rapida da maggiordomo, nessuna chiamata modello.
+        for testo in ("come sta", "Come sta?", "come stai JARVIS", "come va"):
+            risposta = jarvis._risposta_rapida(testo)
+            self.assertIsNotNone(risposta, testo)
+            self.assertIn("Sto bene, grazie", risposta)
+        with patch.object(jarvis, 'crea_completamento') as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'come sta'}],
+                'modello': 'openrouter/free', 'appunti': ''
+            })
+        self.assertEqual(res.status_code, 200)
+        corpo = res.get_data(as_text=True)
+        self.assertIn('Sto bene, grazie', corpo)
+        self.assertNotIn('Errore API', corpo)
+        crea.assert_not_called()
+        # Con un oggetto ("come sta la moto?") NON deve intercettare: passa al modello.
+        self.assertIsNone(jarvis._risposta_rapida("come sta la moto?"))
+        self.assertIsNone(jarvis._risposta_rapida("Come sta il PC?"))
+
+    def test_errore_riserva_vuota_in_chat_senza_errore_api(self):
+        # Anche se la riserva risponde vuota, in chat arriva un messaggio
+        # gentile, mai "Errore API: Il modello di riserva non ha restituito testo".
+        with patch.object(jarvis, 'crea_completamento',
+                           side_effect=RuntimeError("Il modello di riserva non ha restituito testo. Riprova tra poco.")):
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'Spiegami Python in modo lungo'}],
+                'modello': 'openai/gpt-oss-20b',
+            })
+        self.assertEqual(res.status_code, 200)
+        corpo = res.get_data(as_text=True)
+        self.assertIn('Mi scusi, signore', corpo)
+        self.assertNotIn('Errore API', corpo)
+        self.assertNotIn('modello di riserva', corpo)
+
     def test_guida_rapida_non_chiama_il_modello(self):
         with patch.object(jarvis, 'crea_completamento') as crea:
             res = self.client.post('/chat', json={
