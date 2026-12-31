@@ -1046,6 +1046,27 @@ html[data-effetti="no"] #nucleo span { animation: none !important; }
   #schermoPosta .posta-toolbar button, #schermoBriefing .pulsanti button { flex: 1 1 100%; }
   #schermoPosta #formCerca button { flex: 0 0 auto; }
 }
+/* Invito "Tutto JARVIS" e benvenuto compatto su telefono: la panoramica si vede subito */
+main { touch-action: pan-y; }
+.pan-vai { display: inline-flex; align-items: center; justify-content: center; margin: 14px auto 0; min-height: 48px; padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(var(--neon2-rgb), 0.45); background: rgba(var(--neon2-rgb), 0.12); color: var(--testo); font-weight: 700; font-size: 1rem; line-height: 1.3; cursor: pointer; max-width: 100%; white-space: normal; overflow-wrap: break-word; text-align: center; }
+.pan-vai:hover { border-color: var(--bordo-forte); background: rgba(var(--neon2-rgb), 0.18); }
+@media (max-width: 900px) {
+  .benvenuto:has(#nucleo) { margin-top: 0; }
+  .benvenuto { padding: 4px 4px 14px; }
+  #nucleo:not(.mini) { width: 96px; height: 96px; margin: 0 auto 10px; }
+  .benvenuto .saluto-titolo { margin: 10px 0 8px; }
+  .benvenuto .sotto-titolo { line-height: 1.45; margin-bottom: 14px; }
+  .pan-vai { margin-top: 0; }
+  .benvenuto .scorciatoie { margin-top: 16px; gap: 10px; }
+  .benvenuto .scorciatoia { padding: 12px 14px; gap: 3px; }
+  .benvenuto .scorciatoia .icona { font-size: 1.2rem; }
+  .panoramica { margin-top: 18px; scroll-margin-top: 12px; }
+}
+@media (max-width: 560px) {
+  #nucleo:not(.mini) { width: 84px; height: 84px; }
+  .benvenuto .saluto-titolo { font-size: 1.55rem; }
+  .benvenuto .scorciatoia { padding: 10px 12px; }
+}
 </style>
 </head>
 <body>
@@ -1869,12 +1890,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const PAN_TXT = {
-    it:{panTitolo:"Tutto JARVIS, in un colpo d’occhio",panSotto:"Stesso JARVIS di sempre — chat con voce, studio, email e briefing — con un’interfaccia più pulita, grande su iPad e leggibile su telefono.",panNavChat:"💬 Chat",panNavStudio:"📚 Studio",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"stile Shortwave",panEmailEx1T:"Scuola — verifica di matematica 📝",panEmailEx1D:"La prof conferma la verifica di giovedì…",panEmailEx1Tag:"📚 Scuola · 4",panEmailEx2T:"Ordine in arrivo 🚚",panEmailEx2D:"Il pacco è in consegna oggi pomeriggio…",panEmailEx2Tag:"🛒 Ordini · 2",panOrganizza:"Organizza le mie email",panOrganizzaTutto:"✅ Organizza tutto",panMeteoCarica:"Carico il meteo…",panMeteoErr:"Meteo non disponibile",panNessunProm:"Nessun promemoria per oggi.",panApriBriefing:"Apri il briefing",panStudioT:"Studio & Ripasso",panFlashEsempio:"Qual è la capitale della Francia?",panDaRivedereVuoto:"Da rivedere: niente in scadenza oggi."},
-    en:{panTitolo:"All of JARVIS at a glance",panSotto:"The same JARVIS as always — chat with voice, study, email and briefing — with a cleaner interface, big on iPad and readable on phone.",panNavChat:"💬 Chat",panNavStudio:"📚 Study",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave style",panEmailEx1T:"School — math test 📝",panEmailEx1D:"The teacher confirms Thursday’s test…",panEmailEx1Tag:"📚 School · 4",panEmailEx2T:"Order on its way 🚚",panEmailEx2D:"The parcel arrives this afternoon…",panEmailEx2Tag:"🛒 Orders · 2",panOrganizza:"Organize my emails",panOrganizzaTutto:"✅ Organize everything",panMeteoCarica:"Loading the weather…",panMeteoErr:"Weather unavailable",panNessunProm:"No reminders for today.",panApriBriefing:"Open the briefing",panStudioT:"Study & Review",panFlashEsempio:"What is the capital of France?",panDaRivedereVuoto:"To review: nothing due today."},
-    es:{panTitolo:"Todo JARVIS de un vistazo",panSotto:"El mismo JARVIS de siempre — chat con voz, estudio, correo y resumen — con una interfaz más limpia, grande en iPad y legible en el teléfono.",panNavChat:"💬 Chat",panNavStudio:"📚 Estudio",panNavEmail:"📁 Correo",panNavBriefing:"☀️ Resumen",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escuela — examen de matemáticas 📝",panEmailEx1D:"La profesora confirma el examen del jueves…",panEmailEx1Tag:"📚 Escuela · 4",panEmailEx2T:"Pedido en camino 🚚",panEmailEx2D:"El paquete llega hoy por la tarde…",panEmailEx2Tag:"🛒 Pedidos · 2",panOrganizza:"Organizar mis correos",panOrganizzaTutto:"✅ Organizar todo",panMeteoCarica:"Cargando el tiempo…",panMeteoErr:"Tiempo no disponible",panNessunProm:"Sin recordatorios para hoy.",panApriBriefing:"Abrir el resumen",panStudioT:"Estudio y repaso",panFlashEsempio:"¿Cuál es la capital de Francia?",panDaRivedereVuoto:"Para repasar: nada vence hoy."},
-    fr:{panTitolo:"Tout JARVIS en un coup d’œil",panSotto:"Le même JARVIS qu’avant — discussion vocale, études, e-mails et briefing — avec une interface plus claire, grande sur iPad et lisible sur téléphone.",panNavChat:"💬 Discussion",panNavStudio:"📚 Études",panNavEmail:"📁 E-mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"style Shortwave",panEmailEx1T:"École — interrogation de maths 📝",panEmailEx1D:"La prof confirme l’interrogation de jeudi…",panEmailEx1Tag:"📚 École · 4",panEmailEx2T:"Commande en route 🚚",panEmailEx2D:"Le colis arrive cet après-midi…",panEmailEx2Tag:"🛒 Commandes · 2",panOrganizza:"Organiser mes e-mails",panOrganizzaTutto:"✅ Tout organiser",panMeteoCarica:"Chargement de la météo…",panMeteoErr:"Météo indisponible",panNessunProm:"Aucun rappel pour aujourd’hui.",panApriBriefing:"Ouvrir le briefing",panStudioT:"Études et révision",panFlashEsempio:"Quelle est la capitale de la France ?",panDaRivedereVuoto:"À revoir : rien d’échéance aujourd’hui."},
-    de:{panTitolo:"Alles JARVIS auf einen Blick",panSotto:"Derselbe JARVIS wie immer — Chat mit Stimme, Lernen, E-Mails und Briefing — mit einer saubereren Oberfläche, groß auf dem iPad und gut lesbar auf dem Handy.",panNavChat:"💬 Chat",panNavStudio:"📚 Lernen",panNavEmail:"📁 E-Mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave-Stil",panEmailEx1T:"Schule — Mathetest 📝",panEmailEx1D:"Die Lehrerin bestätigt den Test am Donnerstag…",panEmailEx1Tag:"📚 Schule · 4",panEmailEx2T:"Bestellung unterwegs 🚚",panEmailEx2D:"Das Paket kommt heute Nachmittag an…",panEmailEx2Tag:"🛒 Bestellungen · 2",panOrganizza:"Meine E-Mails organisieren",panOrganizzaTutto:"✅ Alles organisieren",panMeteoCarica:"Wetter wird geladen…",panMeteoErr:"Wetter nicht verfügbar",panNessunProm:"Keine Erinnerungen für heute.",panApriBriefing:"Briefing öffnen",panStudioT:"Lernen & Wiederholung",panFlashEsempio:"Was ist die Hauptstadt von Frankreich?",panDaRivedereVuoto:"Zu wiederholen: heute nichts fällig."},
-    pt:{panTitolo:"Todo o JARVIS num relance",panSotto:"O mesmo JARVIS de sempre — conversa com voz, estudo, e-mail e resumo — com uma interface mais limpa, grande no iPad e legível no telemóvel.",panNavChat:"💬 Conversa",panNavStudio:"📚 Estudo",panNavEmail:"📁 E-mail",panNavBriefing:"☀️ Resumo",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escola — teste de matemática 📝",panEmailEx1D:"A professora confirma o teste de quinta-feira…",panEmailEx1Tag:"📚 Escola · 4",panEmailEx2T:"Encomenda a caminho 🚚",panEmailEx2D:"A encomenda chega hoje à tarde…",panEmailEx2Tag:"🛒 Encomendas · 2",panOrganizza:"Organizar os meus e-mails",panOrganizzaTutto:"✅ Organizar tudo",panMeteoCarica:"A carregar o tempo…",panMeteoErr:"Tempo indisponível",panNessunProm:"Sem lembretes para hoje.",panApriBriefing:"Abrir o resumo",panStudioT:"Estudo e revisão",panFlashEsempio:"Qual é a capital de França?",panDaRivedereVuoto:"Para rever: nada vence hoje."}
+    it:{panVai:"Tutto JARVIS \u2193",panTitolo:"Tutto JARVIS, in un colpo d’occhio",panSotto:"Stesso JARVIS di sempre — chat con voce, studio, email e briefing — con un’interfaccia più pulita, grande su iPad e leggibile su telefono.",panNavChat:"💬 Chat",panNavStudio:"📚 Studio",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"stile Shortwave",panEmailEx1T:"Scuola — verifica di matematica 📝",panEmailEx1D:"La prof conferma la verifica di giovedì…",panEmailEx1Tag:"📚 Scuola · 4",panEmailEx2T:"Ordine in arrivo 🚚",panEmailEx2D:"Il pacco è in consegna oggi pomeriggio…",panEmailEx2Tag:"🛒 Ordini · 2",panOrganizza:"Organizza le mie email",panOrganizzaTutto:"✅ Organizza tutto",panMeteoCarica:"Carico il meteo…",panMeteoErr:"Meteo non disponibile",panNessunProm:"Nessun promemoria per oggi.",panApriBriefing:"Apri il briefing",panStudioT:"Studio & Ripasso",panFlashEsempio:"Qual è la capitale della Francia?",panDaRivedereVuoto:"Da rivedere: niente in scadenza oggi."},
+    en:{panVai:"All of JARVIS \u2193",panTitolo:"All of JARVIS at a glance",panSotto:"The same JARVIS as always — chat with voice, study, email and briefing — with a cleaner interface, big on iPad and readable on phone.",panNavChat:"💬 Chat",panNavStudio:"📚 Study",panNavEmail:"📁 Email",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave style",panEmailEx1T:"School — math test 📝",panEmailEx1D:"The teacher confirms Thursday’s test…",panEmailEx1Tag:"📚 School · 4",panEmailEx2T:"Order on its way 🚚",panEmailEx2D:"The parcel arrives this afternoon…",panEmailEx2Tag:"🛒 Orders · 2",panOrganizza:"Organize my emails",panOrganizzaTutto:"✅ Organize everything",panMeteoCarica:"Loading the weather…",panMeteoErr:"Weather unavailable",panNessunProm:"No reminders for today.",panApriBriefing:"Open the briefing",panStudioT:"Study & Review",panFlashEsempio:"What is the capital of France?",panDaRivedereVuoto:"To review: nothing due today."},
+    es:{panVai:"Todo JARVIS \u2193",panTitolo:"Todo JARVIS de un vistazo",panSotto:"El mismo JARVIS de siempre — chat con voz, estudio, correo y resumen — con una interfaz más limpia, grande en iPad y legible en el teléfono.",panNavChat:"💬 Chat",panNavStudio:"📚 Estudio",panNavEmail:"📁 Correo",panNavBriefing:"☀️ Resumen",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escuela — examen de matemáticas 📝",panEmailEx1D:"La profesora confirma el examen del jueves…",panEmailEx1Tag:"📚 Escuela · 4",panEmailEx2T:"Pedido en camino 🚚",panEmailEx2D:"El paquete llega hoy por la tarde…",panEmailEx2Tag:"🛒 Pedidos · 2",panOrganizza:"Organizar mis correos",panOrganizzaTutto:"✅ Organizar todo",panMeteoCarica:"Cargando el tiempo…",panMeteoErr:"Tiempo no disponible",panNessunProm:"Sin recordatorios para hoy.",panApriBriefing:"Abrir el resumen",panStudioT:"Estudio y repaso",panFlashEsempio:"¿Cuál es la capital de Francia?",panDaRivedereVuoto:"Para repasar: nada vence hoy."},
+    fr:{panVai:"Tout JARVIS \u2193",panTitolo:"Tout JARVIS en un coup d’œil",panSotto:"Le même JARVIS qu’avant — discussion vocale, études, e-mails et briefing — avec une interface plus claire, grande sur iPad et lisible sur téléphone.",panNavChat:"💬 Discussion",panNavStudio:"📚 Études",panNavEmail:"📁 E-mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"style Shortwave",panEmailEx1T:"École — interrogation de maths 📝",panEmailEx1D:"La prof confirme l’interrogation de jeudi…",panEmailEx1Tag:"📚 École · 4",panEmailEx2T:"Commande en route 🚚",panEmailEx2D:"Le colis arrive cet après-midi…",panEmailEx2Tag:"🛒 Commandes · 2",panOrganizza:"Organiser mes e-mails",panOrganizzaTutto:"✅ Tout organiser",panMeteoCarica:"Chargement de la météo…",panMeteoErr:"Météo indisponible",panNessunProm:"Aucun rappel pour aujourd’hui.",panApriBriefing:"Ouvrir le briefing",panStudioT:"Études et révision",panFlashEsempio:"Quelle est la capitale de la France ?",panDaRivedereVuoto:"À revoir : rien d’échéance aujourd’hui."},
+    de:{panVai:"Alles JARVIS \u2193",panTitolo:"Alles JARVIS auf einen Blick",panSotto:"Derselbe JARVIS wie immer — Chat mit Stimme, Lernen, E-Mails und Briefing — mit einer saubereren Oberfläche, groß auf dem iPad und gut lesbar auf dem Handy.",panNavChat:"💬 Chat",panNavStudio:"📚 Lernen",panNavEmail:"📁 E-Mails",panNavBriefing:"☀️ Briefing",panEmailBadge:"Shortwave-Stil",panEmailEx1T:"Schule — Mathetest 📝",panEmailEx1D:"Die Lehrerin bestätigt den Test am Donnerstag…",panEmailEx1Tag:"📚 Schule · 4",panEmailEx2T:"Bestellung unterwegs 🚚",panEmailEx2D:"Das Paket kommt heute Nachmittag an…",panEmailEx2Tag:"🛒 Bestellungen · 2",panOrganizza:"Meine E-Mails organisieren",panOrganizzaTutto:"✅ Alles organisieren",panMeteoCarica:"Wetter wird geladen…",panMeteoErr:"Wetter nicht verfügbar",panNessunProm:"Keine Erinnerungen für heute.",panApriBriefing:"Briefing öffnen",panStudioT:"Lernen & Wiederholung",panFlashEsempio:"Was ist die Hauptstadt von Frankreich?",panDaRivedereVuoto:"Zu wiederholen: heute nichts fällig."},
+    pt:{panVai:"Todo o JARVIS \u2193",panTitolo:"Todo o JARVIS num relance",panSotto:"O mesmo JARVIS de sempre — conversa com voz, estudo, e-mail e resumo — com uma interface mais limpa, grande no iPad e legível no telemóvel.",panNavChat:"💬 Conversa",panNavStudio:"📚 Estudo",panNavEmail:"📁 E-mail",panNavBriefing:"☀️ Resumo",panEmailBadge:"estilo Shortwave",panEmailEx1T:"Escola — teste de matemática 📝",panEmailEx1D:"A professora confirma o teste de quinta-feira…",panEmailEx1Tag:"📚 Escola · 4",panEmailEx2T:"Encomenda a caminho 🚚",panEmailEx2D:"A encomenda chega hoje à tarde…",panEmailEx2Tag:"🛒 Encomendas · 2",panOrganizza:"Organizar os meus e-mails",panOrganizzaTutto:"✅ Organizar tudo",panMeteoCarica:"A carregar o tempo…",panMeteoErr:"Tempo indisponível",panNessunProm:"Sem lembretes para hoje.",panApriBriefing:"Abrir o resumo",panStudioT:"Estudo e revisão",panFlashEsempio:"Qual é a capital de França?",panDaRivedereVuoto:"Para rever: nada vence hoje."}
   };
   const panTxt = (k) => (PAN_TXT[linguaProfilo()] || PAN_TXT.it)[k] || PAN_TXT.it[k] || k;
   const ui = (k) => (UI_EXTRA[linguaProfilo()] || UI_EXTRA.it)[k] || UI_EXTRA.it[k] || k;
@@ -2607,6 +2628,7 @@ document.addEventListener("DOMContentLoaded", () => {
       benvenuto.innerHTML =
         '<span class="saluto-titolo"></span>' +
         '<p class="sotto-titolo"></p>' +
+        '<button type="button" class="pan-vai" id="panVai"></button>' +
         '<div class="scorciatoie">' +
         '<button type="button" class="scorciatoia" data-scelta="upload"><span class="icona">📎</span><span class="titolo"></span><span class="descr"></span></button>' +
         '<button type="button" class="scorciatoia" data-scelta="briefing"><span class="icona">☀️</span><span class="titolo"></span><span class="descr"></span></button>' +
@@ -2662,6 +2684,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Sezione panoramica Anteprima B: testi, dati reali e pulsanti collegati
       contenitore.appendChild(benvenuto);
       const panSet = (id, testo) => { const el = $(id); if (el) el.textContent = testo; };
+      panSet("panVai", panTxt("panVai"));
       panSet("panNavChat", panTxt("panNavChat"));
       panSet("panNavStudio", panTxt("panNavStudio"));
       panSet("panNavEmail", panTxt("panNavEmail"));
@@ -2746,6 +2769,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (ePan2) { panSet("panMeteoCondizione", panTxt("panMeteoErr")); }
       })();
       const panCollega = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
+      panCollega("panVai", () => { const panSec = $("panoramicaHome"); if (panSec) panSec.scrollIntoView({ behavior: "smooth", block: "start" }); });
       panCollega("panNavChat", () => { const sc = $("scorri"); if (sc) sc.scrollTo({ top: 0, behavior: "smooth" }); });
       panCollega("panNavStudio", () => apriSchermoMaggiordomo("schermoRipasso"));
       panCollega("panNavEmail", () => apriPosta());
@@ -4928,6 +4952,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("saltaAccesso").addEventListener("click", () => {
     saltato = true;
     mostraIngresso(false);
+    $("modalePassword").hidden = true;
   });
   $("conGoogle").addEventListener("click", () => prova(() => autenticazione.signInWithPopup(providerGoogle())));
   $("conTelefono").addEventListener("click", () => {
@@ -5291,7 +5316,8 @@ document.addEventListener("DOMContentLoaded", () => {
   aggiornaAvatar();
   aggiornaContestoEmail();
   avviaAccount();
-  if (RICHIEDE_PWD === true && !leggi(CHIAVI.password, "")) richiediPassword();
+  // La password serve solo per le funzioni protette: all'apertura non deve bloccare la home.
+  // Viene chiesta al momento giusto dalle singole funzioni (invia, briefing, email...).
 
   // === Maggiordomo: memoria, promemoria, briefing e ripasso a ripetizione scaglionata ===
   const elM = (tag, testo, classe) => {
