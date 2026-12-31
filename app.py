@@ -1004,7 +1004,8 @@ REGOLE_ACCURATEZZA = (
 REGOLE_ACCURATEZZA_BREVE = (
     "ACCURATEZZA (risposta rapida):\n"
     "- Rispondi prima alla domanda, in modo completo ma proporzionato, con frasi concluse. "
-    "Se non serve altro, niente digressioni.\n"
+    "Se non serve altro, niente digressioni. Se la risposta sta per diventare lunga, "
+    "concludi le frasi e chiudi in modo completo prima del limite: mai fermarti a meta parola o a meta frase.\n"
     "- Non inventare dati, nomi, date, citazioni o link. Se un fatto è incerto, dillo. "
     "Distingui fatti, ipotesi e opinioni.\n"
     "- Se usi risultati web forniti, cita le fonti vicine alle affermazioni; non fingere di aver letto "
@@ -1017,8 +1018,53 @@ MAX_RISPOSTA = 3000
 MAX_RISPOSTA_BREVE = 800
 # Domande esplicative medie (es. "come si fa a guadagnare dalle applicazioni"):
 # spazio sufficiente per una risposta completa, senza arrivare al limite massimo.
-MAX_RISPOSTA_MEDIA = 1400
+# A 1400 token la risposta sulle applicazioni si chiudeva a meta parola
+# ("recensioni 1 stella, *"): con 2000 c'e margine per finire le frasi.
+MAX_RISPOSTA_MEDIA = 2000
 MAX_STORICO = 7000
+
+
+def _chiudi_coda_tronca(testo):
+    """Se la risposta finisce a meta frase/parola (limite token), taglia la
+    coda incompleta all'ultimo segno di fine frase e chiude con un punto.
+    Testo gia completo o troppo corto: invariato."""
+    if not isinstance(testo, str) or len(testo.strip()) < 200:
+        return testo or ""
+    pulito = testo.rstrip()
+    if pulito.endswith((".", "!", "?", "…", ":", "```")):
+        return pulito
+    # Markdown rimasto aperto alla fine (corsivo/grassetto/codice): via.
+    pulito = re.sub(r"[*_`]+$", "", pulito).rstrip()
+    if pulito.endswith((".", "!", "?", "…")):
+        return pulito
+    tagli = [pulito.rfind(segno) for segno in (". ", "! ", "? ", ".\n", "!\n", "?\n")]
+    taglio = max(tagli)
+    if taglio >= 120:
+        return pulito[:taglio + 1]
+    # Nessuna frase completa recente (es. una sola frase lunghissima tagliata):
+    # taglio all'ultimo spazio e chiudo con un punto, senza parola a meta.
+    spazio = pulito.rfind(" ")
+    if spazio >= 120:
+        return pulito[:spazio].rstrip(" ,;:") + "."
+    return pulito
+
+
+def _pezzo_pronto_da_inviare(coda, nuovo_pezzo):
+    """Holdback streaming: trattiene l'ultima frase incompleta finche non
+    arriva un segno di fine frase. Ritorna (pezzo_da_inviare, nuova_coda).
+    Cosi una risposta tagliata per lunghezza non mostra mai una coda a
+    meta parola; a fine flusso la coda si decide con _chiudi_coda_tronca."""
+    unito = coda + (nuovo_pezzo or "")
+    tagli = [unito.rfind(segno) for segno in (". ", "! ", "? ", ".\n", "!\n", "?\n", ".\r", "!\r", "?\r")]
+    taglio = max(tagli)
+    if taglio >= 0:
+        fine = taglio + 1
+        return unito[:fine], unito[fine:]
+    if len(unito) > 400:
+        spazio = unito.rfind(" ")
+        if spazio > 200:
+            return unito[:spazio + 1], unito[spazio + 1:]
+    return "", unito
 
 LINGUE_SUPPORTATE = {
     "it": "italiano (Italian)",
@@ -1769,6 +1815,7 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
             flusso = crea_completamento(max_tokens=max_tokens, model=modello, messages=messaggi, stream=True)
             buffer_saluto = ""
             saluto_sistemato = False
+            coda_frase = ""
             for chunk in flusso:
                 if not chunk.choices:
                     continue
@@ -1784,11 +1831,21 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                         buffer_saluto = ""
                         saluto_sistemato = True
                         if pezzo_da_inviare:
-                            yield pezzo_da_inviare
+                            pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo_da_inviare)
+                            if pronto:
+                                yield pronto
                     continue
-                yield pezzo
+                pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo)
+                if pronto:
+                    yield pronto
             if not saluto_sistemato and buffer_saluto:
-                yield _pulisci_saluti(buffer_saluto, prima_risposta, lingua=lingua)
+                pulito_saluto = _pulisci_saluti(buffer_saluto, prima_risposta, lingua=lingua)
+                pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito_saluto)
+                if pronto:
+                    yield pronto
+            if motivo != "length" and coda_frase:
+                yield coda_frase
+                coda_frase = ""
         except Exception:
             if tentativo == 0:
                 raise
@@ -1824,12 +1881,19 @@ def flusso_completo(modello, messaggi, prima_risposta=True, max_tokens=MAX_RISPO
                 if not scritto.strip():
                     yield "Errore API: il modello non ha restituito testo. Riprova tra poco."
             return
-        messaggi += [
-            {"role": "assistant", "content": scritto},
-            {"role": "user", "content": "Continua esattamente dal punto in cui ti sei interrotto, senza ripetere nulla e senza premesse."},
-        ]
-        prima_risposta = False
-    yield "\n\n*Risposta troppo lunga: scrivi \"continua\" per avere il resto.*"
+        if tentativo == 0 and scritto.strip():
+            # Tagliata per lunghezza al primo giro: faccio chiudere la frase
+            # invece di chiedere all'utente di scrivere "continua".
+            messaggi += [
+                {"role": "assistant", "content": scritto},
+                {"role": "user", "content": "Chiudi in modo completo e pulito: termina l'ultima frase iniziata e concludi la risposta in poche righe, senza ripetere nulla e senza aggiungere nuovi argomenti."},
+            ]
+            prima_risposta = False
+            continue
+        # Secondo giro tagliato: la coda incompleta non e mai stata
+        # inviata (holdback), quindi la risposta mostrata chiude pulita
+        # all'ultima frase completa. Niente "continua", niente backspace.
+        return
 
 
 # Il percorso SSE usa un numero finito di worker e una coda finita: una richiesta
@@ -2184,6 +2248,7 @@ def chat():
                     scritto_rapido = ""
                     motivo_rapido = None
                     pezzi_tools = []
+                    coda_frase = ""
                     for chunk in flusso:
                         if not chunk.choices:
                             continue
@@ -2203,11 +2268,26 @@ def chat():
                                 buffer_saluto = ""
                                 saluto_sistemato = True
                                 if pulito:
-                                    yield pulito
+                                    pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito)
+                                    if pronto:
+                                        yield pronto
                             continue
-                        yield pezzo
+                        pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pezzo)
+                        if pronto:
+                            yield pronto
                     if not saluto_sistemato and buffer_saluto:
-                        yield _pulisci_saluti(buffer_saluto, _prima_risposta, lingua=lingua)
+                        pulito_saluto = _pulisci_saluti(buffer_saluto, _prima_risposta, lingua=lingua)
+                        pronto, coda_frase = _pezzo_pronto_da_inviare(coda_frase, pulito_saluto)
+                        if pronto:
+                            yield pronto
+                    if motivo_rapido == "length" and scritto_rapido.strip():
+                        # Tagliata per lunghezza: la coda incompleta resta
+                        # trattenuta e non viene mai mostrata. La risposta
+                        # chiude pulita all'ultima frase completa.
+                        return
+                    if coda_frase:
+                        yield coda_frase
+                        coda_frase = ""
                     if not scritto_rapido.strip() and pezzi_tools:
                         # Il modello vuole uno strumento (capita con Ultra
                         # sulla sonda "17 + 25?"): ricostruisco le chiamate
