@@ -106,6 +106,43 @@ class PercorsoVeloceTest(unittest.TestCase):
         self.assertTrue(jarvis._domanda_veloce("Come si fa a guadagnare soldi dalle applicazioni?"))
         self.assertFalse(jarvis._domanda_veloce("Aiutami con un esercizio in Python: somma due numeri"))
 
+    def test_tool_calcolo_in_streaming_viene_eseguito_e_continuato(self):
+        # Regressione Ultra: sulla sonda il modello chiede calcola_espressione
+        # in streaming senza testo. Il percorso veloce deve eseguire il tool
+        # e continuare la conversazione, mai mostrare l'errore secco.
+        def _chunk_tool(nome, argomenti, fine=None):
+            return SimpleNamespace(choices=[SimpleNamespace(
+                delta=SimpleNamespace(content="", tool_calls=[
+                    SimpleNamespace(index=0, id="call_1", function=SimpleNamespace(name=nome, arguments=argomenti)),
+                ]),
+                finish_reason=fine,
+            )])
+
+        chiamate = []
+
+        def mock_crea(max_tokens=None, **kwargs):
+            chiamate.append(kwargs)
+            if kwargs.get("stream") and kwargs.get("tools"):
+                return iter([_chunk_tool("calcola_espressione", '{"espressione": "17 + 25"}', fine="tool_calls")])
+            if kwargs.get("stream"):
+                return iter([_chunk("Il risultato è 42.", fine="stop")])
+            return _risposta("non doveva partire la chiamata non-streaming")
+
+        with patch.object(jarvis, "crea_completamento", side_effect=mock_crea):
+            res = self.client.post("/chat", json={
+                "cronologia": [{"role": "user", "content": "17 + 25?"}],
+                "modello": "openrouter/free", "livello": "superiori", "lingua": "it", "appunti": "",
+            }, headers={"Accept": "text/event-stream"})
+            corpo = res.get_data(as_text=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Il risultato è 42.", corpo)
+        self.assertNotIn("ha chiesto uno strumento", corpo)
+        messaggi_finali = chiamate[-1]["messages"]
+        self.assertTrue(any(
+            m.get("role") == "tool" and m.get("content") == "42"
+            for m in messaggi_finali if isinstance(m, dict)
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

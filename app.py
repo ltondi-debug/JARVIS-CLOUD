@@ -2209,9 +2209,62 @@ def chat():
                     if not saluto_sistemato and buffer_saluto:
                         yield _pulisci_saluti(buffer_saluto, _prima_risposta, lingua=lingua)
                     if not scritto_rapido.strip() and pezzi_tools:
-                        # Il modello vuole uno strumento: accumula gli argomenti
-                        # e fallisce in modo leggibile, senza una seconda attesa.
-                        yield "Errore API: il modello ha chiesto uno strumento ma non ha restituito testo. Riprova tra poco."
+                        # Il modello vuole uno strumento (capita con Ultra
+                        # sulla sonda "17 + 25?"): ricostruisco le chiamate
+                        # dai pezzi in streaming, le eseguo qui e faccio
+                        # continuare la stessa conversazione senza tools.
+                        # Se la ricostruzione non riesce, ripiego comunque
+                        # a flusso_completo senza tools: mai un errore secco.
+                        chiamate = {}
+                        for pezzo_tool in pezzi_tools:
+                            indice = getattr(pezzo_tool, "index", 0) or 0
+                            dati = chiamate.setdefault(indice, {
+                                "id": getattr(pezzo_tool, "id", None) or "",
+                                "nome": "",
+                                "argomenti": "",
+                            })
+                            if getattr(pezzo_tool, "id", None):
+                                dati["id"] = pezzo_tool.id
+                            funzione = getattr(pezzo_tool, "function", None)
+                            if funzione is not None:
+                                if getattr(funzione, "name", None):
+                                    dati["nome"] = funzione.name
+                                if getattr(funzione, "arguments", None):
+                                    dati["argomenti"] += funzione.arguments
+                        messaggi_tool = list(messaggi_invio)
+                        for indice in sorted(chiamate):
+                            dati = chiamate[indice]
+                            if not dati["nome"]:
+                                continue
+                            messaggi_tool.append({
+                                "role": "assistant",
+                                "content": None,
+                                "tool_calls": [{
+                                    "id": dati["id"] or f"call_{indice}",
+                                    "type": "function",
+                                    "function": {
+                                        "name": dati["nome"],
+                                        "arguments": dati["argomenti"] or "{}",
+                                    },
+                                }],
+                            })
+                            try:
+                                argomenti = json.loads(dati["argomenti"] or "{}")
+                            except Exception:
+                                argomenti = {}
+                            if dati["nome"] == "calcola_espressione":
+                                risultato = calcola_espressione(argomenti.get("espressione", ""))
+                            elif dati["nome"] == "cerca_sul_web":
+                                risultato = cerca_sul_web(argomenti.get("query", ""))
+                            else:
+                                risultato = "Strumento non disponibile."
+                            messaggi_tool.append({
+                                "role": "tool",
+                                "tool_call_id": dati["id"] or f"call_{indice}",
+                                "name": dati["nome"],
+                                "content": risultato,
+                            })
+                        yield from flusso_completo(modello, messaggi_tool, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat, lingua=lingua)
                         return
                     if not scritto_rapido.strip():
                         yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat, lingua=lingua)
