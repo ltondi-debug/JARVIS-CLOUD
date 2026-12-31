@@ -1067,6 +1067,40 @@ main { touch-action: pan-y; }
   .benvenuto .saluto-titolo { font-size: 1.55rem; }
   .benvenuto .scorciatoia { padding: 10px 12px; }
 }
+
+/* Rework completo pagina Email vera (stesso stile Anteprima B): lista, dettaglio e organizzazione */
+#schermoPosta .posta-corpo { max-width: 860px; padding: 16px 16px 28px; gap: 14px; }
+#schermoPosta #formCerca input { font-size: 16px; }
+#schermoPosta .posta-filtri { display: flex; flex-wrap: wrap; gap: 8px; }
+#schermoPosta .posta-filtri button { flex: 1 1 auto; min-height: 48px; padding: 8px 16px; font-size: .92rem; line-height: 1.3; white-space: normal; }
+#schermoPosta .posta-toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+#schermoPosta .posta-toolbar button { flex: 1 1 180px; min-height: 52px; padding: 10px 16px; font-size: .98rem; line-height: 1.3; white-space: normal; overflow-wrap: break-word; }
+#schermoPosta #statoPosta { font-size: .92rem; line-height: 1.5; }
+#schermoPosta #elencoPosta { gap: 12px; }
+#schermoPosta #elencoPosta button.email-card { padding: 16px 18px; gap: 5px; line-height: 1.5; }
+#schermoPosta #elencoPosta button.email-card .email-mittente { font-size: 1rem; }
+#schermoPosta #elencoPosta button.email-card .email-oggetto { font-size: .98rem; }
+#schermoPosta #elencoPosta button.email-card .email-meta { font-size: .8rem; line-height: 1.4; }
+#schermoPosta #propostaOrganizza { padding: 18px; gap: 12px; }
+#schermoPosta #propostaOrganizza h3 { font-size: 1.12rem; line-height: 1.3; }
+#schermoPosta #propostaOrganizza p { font-size: .95rem; line-height: 1.55; }
+#schermoPosta #propostaOrganizza .rigaCategoria { padding: 14px 16px; gap: 12px; align-items: center; }
+#schermoPosta #propostaOrganizza .rigaCategoria button { flex: 0 0 auto; min-height: 50px; padding: 10px 18px; font-weight: 700; line-height: 1.3; }
+#schermoPosta #propostaOrganizza button.organizza-tutto { width: 100%; min-height: 56px; font-size: 1.05rem; border-radius: 14px; }
+#schermoPosta #vistaEmail .posta-toolbar button { flex: 1 1 150px; }
+#schermoPosta #emailOggetto { font-size: 1.35rem; line-height: 1.35; margin-top: 6px; }
+#schermoPosta #emailDa { font-size: .95rem; line-height: 1.55; }
+#schermoPosta #emailCategoria { font-size: .9rem; line-height: 1.5; }
+#schermoPosta #emailTesto { font-size: 1.02rem; line-height: 1.65; padding: 18px; }
+#schermoPosta #emailAllegati { display: flex; flex-wrap: wrap; gap: 8px; }
+#schermoPosta #emailAllegati button { flex: 1 1 200px; min-height: 48px; padding: 10px 14px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #schermoPosta .posta-corpo { padding: 12px 12px 24px; }
+  #schermoPosta .posta-toolbar button, #schermoPosta #vistaEmail .posta-toolbar button { flex: 1 1 100%; }
+  #schermoPosta #propostaOrganizza .rigaCategoria button { flex: 1 1 100%; }
+  #schermoPosta #formCerca button { flex: 0 0 auto; }
+  #schermoPosta #emailOggetto { font-size: 1.2rem; }
+}
 </style>
 </head>
 <body>
@@ -4797,7 +4831,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const haEmailDaOrganizzare = CATEGORIE_EMAIL.some((categoria) => (gruppi.get(categoria.nome) || []).length);
     if (haEmailDaOrganizzare) {
       const tutto = pulsante("✅ Organizza tutto", (b) => organizzaTutto(gruppi, b, messaggi.length));
-      tutto.className = "attivo";
+      tutto.className = "attivo organizza-tutto";
       pannello.appendChild(tutto);
       const notaTutto = document.createElement("p");
       notaTutto.textContent = "“Organizza tutto” applica insieme tutte le categorie qui sopra dopo una sola conferma. Le categorie vuote vengono saltate.";
