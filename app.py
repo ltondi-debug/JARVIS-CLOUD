@@ -1028,8 +1028,27 @@ def _chiudi_coda_tronca(testo):
     """Se la risposta finisce a meta frase/parola (limite token), taglia la
     coda incompleta all'ultimo segno di fine frase e chiude con un punto.
     Testo gia completo o troppo corto: invariato."""
-    if not isinstance(testo, str) or len(testo.strip()) < 200:
+    if not isinstance(testo, str) or not testo.strip():
         return testo or ""
+    if len(testo.strip()) < 200:
+        # Testo corto: completo solo se finisce con un segno di fine frase.
+        # Se finisce con virgola/punto e virgola/due punti o markdown aperto,
+        # e un frammento interrotto (caso riserva: "...è fondamentale fare ,"):
+        # si taglia all'ultima frase completa, mai mostrato a meta.
+        pulito_corto = testo.rstrip()
+        if pulito_corto.endswith((".", "!", "?", "…", "```")):
+            return pulito_corto
+        pulito_corto = re.sub(r"[*_`]+$", "", pulito_corto).rstrip()
+        if pulito_corto.endswith((".", "!", "?", "…")):
+            return pulito_corto
+        tagli_corti = [pulito_corto.rfind(segno) for segno in (". ", "! ", "? ", ".\n", "!\n", "?\n", "; ", ";\n")]
+        taglio_corto = max(tagli_corti)
+        if taglio_corto >= 0:
+            parte_corta = pulito_corto[:taglio_corto + 1].rstrip(" ,;:")
+            if not parte_corta:
+                return pulito_corto
+            return parte_corta if parte_corta.endswith((".", "!", "?")) else parte_corta + "."
+        return pulito_corto
     pulito = testo.rstrip()
     if pulito.endswith((".", "!", "?", "…", "```")):
         return pulito
@@ -1099,7 +1118,9 @@ def _coda_finale_da_inviare(coda, scritto_totale, gia_inviato, motivo=None):
     )
     totale = scritto_totale or ""
     if len(totale.strip()) < 200:
-        if motivo is None or markdown_aperto:
+        coda_stripped = coda_pulita
+        finisce_incompleta = coda_stripped.endswith((",", ";", ":", "(", "[", "e", "o", "a", "di", "che", "per", "con", "un", "una"))
+        if motivo is None or markdown_aperto or finisce_incompleta:
             return _parte_completa_della_coda(coda)
         if markdown_aperto:
             return coda.replace("**", "").replace("`", "")
@@ -2629,7 +2650,11 @@ def chat():
                 # risposta tagliata: la rigenero in streaming con la continuazione
                 yield from flusso_completo(modello, messaggi_invio, prima_risposta=_prima_risposta, max_tokens=_max_tokens_chat, lingua=lingua)
             else:
-                yield _pulisci_saluti(msg_ai.content or "", _prima_risposta, lingua=lingua)
+                # Anche qui niente frammento interrotto in chat: se il testo
+                # finisce a meta frase (virgola, parola tronca, markdown
+                # aperto) si chiude pulito all'ultima frase completa.
+                testo_pulito = _pulisci_saluti(msg_ai.content or "", _prima_risposta, lingua=lingua)
+                yield _chiudi_coda_tronca(testo_pulito)
 
         except Exception as e:
             if "modello di riserva non ha restituito testo" in str(e):

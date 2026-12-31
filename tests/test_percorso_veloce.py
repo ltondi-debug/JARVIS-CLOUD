@@ -173,6 +173,37 @@ class PercorsoVeloceTest(unittest.TestCase):
         self.assertNotIn("scrivi continua", corpo.lower())
         self.assertNotIn("Errore API", corpo)
 
+    def test_frammento_con_virgola_finale_non_streaming_non_arriva_in_chat(self):
+        # Regressione 31 dic 14:25 Roma: la riserva risponde in non-streaming
+        # "stop" con un frammento che finisce a virgola
+        # ("...è fondamentale fare ,"). Quel frammento NON deve mai arrivare
+        # in chat: resta solo la frase completa prima della virgola.
+        frammento = (
+            "Certamente, Lorenzo. Per un tecnico informatico con i suoi "
+            "interessi, è fondamentale fare ,"
+        )
+
+        def mock_crea(max_tokens=None, **kwargs):
+            return _risposta(frammento)
+
+        with patch.object(jarvis, "crea_completamento", side_effect=mock_crea):
+            res = self.client.post("/chat", json={
+                "cronologia": [{"role": "user", "content": "Spiegami Python in modo lungo e completo"}],
+                "modello": "openrouter/free", "livello": "superiori", "lingua": "it", "appunti": "",
+            })
+            corpo = res.get_data(as_text=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn("è fondamentale fare", corpo)
+        self.assertNotIn("fare ,", corpo)
+        self.assertIn("Certamente, Lorenzo.", corpo)
+        self.assertTrue(corpo.strip().endswith("."), corpo)
+        self.assertNotIn("Errore API", corpo)
+
+    def test_chiudi_coda_corto_con_virgola_taglia_alla_frase_completa(self):
+        testo = "Certamente, Lorenzo. Per un tecnico, è fondamentale fare ,"
+        chiuso = jarvis._chiudi_coda_tronca(testo)
+        self.assertEqual(chiuso, "Certamente, Lorenzo.")
+
 
 if __name__ == "__main__":
     unittest.main()
