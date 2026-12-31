@@ -1760,10 +1760,64 @@ def _testo_data_ora(domanda, lingua="it", adesso=None):
     return None
 
 
+_SALUTI_BREVI = {
+    "it": ("ciao", "salve", "buongiorno", "buon pomeriggio", "buonasera", "buona sera"),
+    "en": ("hello", "hi", "good morning", "good afternoon", "good evening"),
+    "es": ("hola", "buenos dias", "buenas tardes", "buenas noches"),
+    "fr": ("bonjour", "salut", "bonsoir"),
+    "de": ("hallo", "guten morgen", "guten tag", "guten abend"),
+    "pt": ("ola", "bom dia", "boa tarde", "boa noite"),
+}
+_NOMI_SALUTO = ("jarvis", "j.a.r.v.i.s.", "j a r v i s", "signore")
+
+
+def _risposta_saluto_breve(domanda, prima_risposta=True, lingua="it"):
+    """Saluto brevissimo ('ciao', 'ciao JARVIS'): risposta immediata senza
+    modello e senza consumare quota. Solo saluto puro, niente altro:
+    una domanda vera accanto al saluto passa al percorso normale."""
+    codice = _lingua_scelta(lingua)
+    testo = re.sub(r"[.!?;,]+$", "", (domanda or "").strip()).strip()
+    testo = re.sub(r"\s+", " ", testo)
+    saluti = _SALUTI_BREVI.get(codice, _SALUTI_BREVI["it"])
+    # Accetta anche i saluti nelle altre lingue principali: un 'hello' con
+    # interfaccia italiana resta comunque solo un saluto.
+    tutti = list(saluti) + [s for cod, valori in _SALUTI_BREVI.items() if cod != codice for s in valori]
+    for saluto in sorted(tutti, key=len, reverse=True):
+        if testo == saluto:
+            resto = ""
+            break
+        if testo.startswith(saluto + " "):
+            resto = testo[len(saluto):].strip(" ,")
+            break
+    else:
+        return None
+    if resto and resto not in _NOMI_SALUTO:
+        return None
+    saluto_orario = _saluto_orario(lingua=codice)
+    if codice == "it":
+        if prima_risposta:
+            return f"{saluto_orario}, signore. Come posso aiutarla?"
+        return "Salve, signore. Come posso aiutarla?"
+    offerte = {
+        "en": "How can I help you?",
+        "es": "¿En qué puedo ayudarle?",
+        "fr": "Comment puis-je vous aider ?",
+        "de": "Wie kann ich Ihnen helfen?",
+        "pt": "Como posso ajudar?",
+    }
+    offerta = offerte.get(codice, "Come posso aiutarla?")
+    if prima_risposta:
+        return f"{saluto_orario}. {offerta}"
+    return offerta
+
+
 def _risposta_rapida(testo, prima_risposta=True, lingua="it"):
     """Cerca una guida fissa per le domande piu comuni; None se non c'e corrispondenza."""
     domanda = _normalizza_domanda(testo)
     codice_lingua = _lingua_scelta(lingua)
+    saluto_breve = _risposta_saluto_breve(domanda, prima_risposta=prima_risposta, lingua=codice_lingua)
+    if saluto_breve:
+        return saluto_breve
     if _e_presentazione(domanda):
         presentazione = PRESENTAZIONE_PER_LINGUA[codice_lingua]
         if prima_risposta:

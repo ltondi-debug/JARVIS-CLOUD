@@ -34,7 +34,23 @@ class GuideRapideTest(unittest.TestCase):
 
     def test_domanda_generica_non_ha_guida_rapida(self):
         self.assertIsNone(jarvis._risposta_rapida("Dimmi una barzelletta"))
-        self.assertIsNone(jarvis._risposta_rapida("ciao"))
+
+    def test_saluto_breve_risposta_immediata_senza_modello(self):
+        # 'ciao' puro: risposta rapida server-side, nessuna chiamata modello.
+        for testo in ("ciao", "Ciao!", "ciao JARVIS", "salve"):
+            risposta = jarvis._risposta_rapida(testo)
+            self.assertIsNotNone(risposta, testo)
+            self.assertIn("Come posso aiutarla?", risposta)
+        with patch.object(jarvis, 'crea_completamento') as crea:
+            res = self.client.post('/chat', json={
+                'cronologia': [{'role': 'user', 'content': 'ciao'}],
+                'modello': 'openrouter/free', 'appunti': ''
+            })
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('Come posso aiutarla?', res.get_data(as_text=True))
+        crea.assert_not_called()
+        # Saluto + domanda vera: deve passare al modello, non alla scorciatoia.
+        self.assertIsNone(jarvis._risposta_rapida("ciao, come si fa a guadagnare dalle app?"))
 
     def test_spiegazione_non_usa_guida_rapida(self):
         # Le domande di spiegazione devono passare al modello (livello superiori/medie).
