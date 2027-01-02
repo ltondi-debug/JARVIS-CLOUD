@@ -18,6 +18,7 @@ def risposta(testo):
 class PromptTest(unittest.TestCase):
     def setUp(self):
         self.client = jarvis.app.test_client()
+        jarvis._reset_limiti_ip()
 
     def test_chat_conserva_modello_e_istruzioni(self):
         with patch.object(jarvis, 'crea_completamento', return_value=risposta('Risposta di prova')) as crea:

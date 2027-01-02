@@ -1,6 +1,7 @@
 import os
 import io
 import json
+import ipaddress
 import ast
 import operator
 import base64
@@ -560,6 +561,148 @@ def verifica_password(dati=None):
     if not APP_PASSWORD:
         return True
     return _estrai_password_richiesta(dati) == APP_PASSWORD
+
+
+# --- Limite per IP sulla chat ospite (fix di emergenza, 2 gen 2027) ---
+# La quota gratuita OpenRouter e condivisa (~50 richieste/giorno per tutti i
+# visitatori): senza un tetto, un singolo ospite puo bruciarla per tutti.
+# Il limite conta SOLO le richieste che arrivano davvero al modello (le
+# risposte rapide server-side: saluti, "come sta", date e guide fisse non
+# consumano quota e restano libere) e vale solo per gli ospiti, cioe per le
+# richieste senza password dell'app valida. Contatore in memoria per
+# processo (Gunicorn ha un solo worker): si azzera ai riavvii/deploy, e un
+# limite onesto da dichiarare, non una protezione inviolabile. I valori si
+# possono regolare da Render senza toccare il codice; con
+# JARVIS_LIMITE_IP_ATTIVO=0 il limite si spegne del tutto.
+def _int_da_env(nome, predefinito, minimo, massimo):
+    try:
+        valore = int(os.environ.get(nome, "").strip())
+    except (TypeError, ValueError):
+        valore = predefinito
+    return max(minimo, min(massimo, valore))
+
+
+LIMITE_IP_ATTIVO = (os.environ.get("JARVIS_LIMITE_IP_ATTIVO", "1").strip() != "0")
+LIMITE_IP_GIORNO = _int_da_env("JARVIS_LIMITE_IP_GIORNO", 20, 1, 200)
+LIMITE_IP_MINUTO = _int_da_env("JARVIS_LIMITE_IP_MINUTO", 5, 1, 100)
+_conteggi_ip = {}
+_lock_limiti_ip = threading.Lock()
+
+
+def _chiave_ip(valore):
+    """Normalizza un indirizzo IP in chiave di conteggio, o None se invalido."""
+    testo = str(valore or "").strip()
+    if not testo:
+        return None
+    try:
+        indirizzo = ipaddress.ip_address(testo)
+    except ValueError:
+        return None
+    if indirizzo.version == 6:
+        # Raggruppa per /64: stessa rete domestica/m/condivisa, un solo tetto,
+        # e niente aggiramento cambiando il suffisso dell'indirizzo.
+        rete = ipaddress.IPv6Network(f"{indirizzo}/64", strict=False)
+        return rete.network_address.compressed
+    return indirizzo.compressed
+
+
+def _estrazione_chiave_ip(x_forwarded_for="", x_real_ip="", remote_addr=""):
+    """Estrae la chiave IP del visitatore dietro il proxy di Render.
+
+    Render aggiunge l'IP reale del client in coda a X-Forwarded-For, mentre
+    le voci scritte dal client (eventuali) stanno prima: si prende quindi
+    l'ULTIMA voce valida della catena. Senza XFF si prova X-Real-IP, poi
+    l'indirizzo remoto visto dal server.
+    """
+    if x_forwarded_for:
+        for parte in reversed(str(x_forwarded_for).split(",")):
+            chiave = _chiave_ip(parte)
+            if chiave:
+                return chiave
+    chiave = _chiave_ip(x_real_ip)
+    if chiave:
+        return chiave
+    return _chiave_ip(remote_addr) or "sconosciuto"
+
+
+def _ip_cliente():
+    return _estrazione_chiave_ip(
+        request.headers.get("X-Forwarded-For", ""),
+        request.headers.get("X-Real-IP", ""),
+        request.remote_addr or "",
+    )
+
+
+def _reset_limiti_ip():
+    """Azzera i conteggi (usato dai test e dai riavvii del processo)."""
+    with _lock_limiti_ip:
+        _conteggi_ip.clear()
+
+
+def _limite_ip_consentito(chiave=None, adesso=None):
+    """Registra una richiesta al modello se sotto i tetti; ritorna (ok, motivo).
+
+    Le richieste gia bloccate non vengono registrate: un visitatore oltre
+    il tetto non prolunga da solo il proprio blocco al minuto.
+    """
+    if adesso is None:
+        adesso = time.time()
+    if chiave is None:
+        chiave = _ip_cliente()
+    with _lock_limiti_ip:
+        accessi = [t for t in _conteggi_ip.get(chiave, []) if t > adesso - 86400]
+        nel_minuto = sum(1 for t in accessi if t > adesso - 60)
+        if len(accessi) >= LIMITE_IP_GIORNO:
+            _conteggi_ip[chiave] = accessi
+            return False, "giorno"
+        if nel_minuto >= LIMITE_IP_MINUTO:
+            _conteggi_ip[chiave] = accessi
+            return False, "minuto"
+        accessi.append(adesso)
+        _conteggi_ip[chiave] = accessi
+        if len(_conteggi_ip) > 5000:
+            # Pulizia pigra: via le chiavi senza accessi recenti.
+            for vecchia in list(_conteggi_ip.keys()):
+                if vecchia != chiave and not _conteggi_ip[vecchia]:
+                    del _conteggi_ip[vecchia]
+        return True, ""
+
+
+def _messaggio_limite_ip(lingua="it", motivo="giorno"):
+    if _lingua_scelta(lingua) == "en":
+        if motivo == "minuto":
+            return ("I'm sorry, sir: too many requests in a short time from this "
+                    "device. Please wait a minute and try again.")
+        return ("I'm sorry, sir: you've reached today's guest limit from this "
+                "device. The free quota is shared by all visitors, so please "
+                "try again later or tomorrow.")
+    if motivo == "minuto":
+        return ("Mi scusi, signore: troppe richieste in poco tempo da questo "
+                "dispositivo. Attenda un minuto e riprovi.")
+    return ("Mi scusi, signore: ha raggiunto il limite giornaliero per gli "
+            "ospiti da questo dispositivo. La quota gratuita è condivisa da "
+            "tutti i visitatori: riprovi più tardi o domani.")
+
+
+def _controllo_limite_ip(dati, lingua="it"):
+    """Gate della chat: None se la richiesta puo partire, altrimenti la
+    risposta educata da mostrare senza chiamare il modello."""
+    if not LIMITE_IP_ATTIVO:
+        return None
+    # Ospite = nessuna password dell'app valida fornita. Se APP_PASSWORD e
+    # impostata, chi ha dato la password giusta e' autenticato e non e'
+    # limitato; chi l'ha sbagliata ha gia ricevuto 401 prima di arrivare qui.
+    if APP_PASSWORD and _estrai_password_richiesta(dati) == APP_PASSWORD:
+        return None
+    consentito, motivo = _limite_ip_consentito()
+    if consentito:
+        return None
+    attesa = "60" if motivo == "minuto" else "3600"
+    return Response(
+        _messaggio_limite_ip(lingua, motivo),
+        mimetype="text/plain",
+        headers={"Retry-After": attesa},
+    )
 
 
 def _verifica_token_firebase():
@@ -2335,6 +2478,10 @@ def chat():
     testo_appunti = appunti_browser[:4000] if appunti_inviati else leggi_appunti_default()
 
     if studio:
+        # Lo studio chiama il modello: vale lo stesso limite per gli ospiti.
+        blocco = _controllo_limite_ip(dati, lingua)
+        if blocco is not None:
+            return blocco
         return genera_studio(modello, testo_pdf, storico_browser, lingua=lingua)
 
     _prima_risposta = not any(
@@ -2365,6 +2512,11 @@ def chat():
         guida = _risposta_rapida(_ultima_domanda_chat, prima_risposta=_prima_risposta, lingua=lingua)
         if guida:
             return Response(guida, mimetype="text/plain")
+    # Limite per IP degli ospiti: solo dopo le guide rapide (che non
+    # consumano quota) e prima di qualsiasi chiamata al modello.
+    blocco = _controllo_limite_ip(dati, lingua)
+    if blocco is not None:
+        return blocco
 
     istruzioni = (
         "Sei J.A.R.V.I.S., un assistente IA personale generale creato da uno studente. "

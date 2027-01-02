@@ -24,6 +24,7 @@ def _risposta(testo):
 class PercorsoVeloceTest(unittest.TestCase):
     def setUp(self):
         self.client = jarvis.app.test_client()
+        jarvis._reset_limiti_ip()
 
     def test_domanda_semplice_streaming_immediato_e_prompt_leggero(self):
         chiamate = []

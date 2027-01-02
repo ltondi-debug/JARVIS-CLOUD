@@ -9,6 +9,7 @@ import app as jarvis
 class GuideRapideTest(unittest.TestCase):
     def setUp(self):
         self.client = jarvis.app.test_client()
+        jarvis._reset_limiti_ip()
 
     def test_risposta_rapida_moto_non_parte(self):
         guida = jarvis._risposta_rapida("La moto non parte, cosa controllo?")

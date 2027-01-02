@@ -10,6 +10,7 @@ import app as jarvis
 class ChatProviderErrorsTest(unittest.TestCase):
     def setUp(self):
         self.client = jarvis.app.test_client()
+        jarvis._reset_limiti_ip()
 
     def test_studio_risposta_provider_vuota_e_errore_leggibile_502(self):
         risposta_vuota = SimpleNamespace(choices=[])

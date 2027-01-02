@@ -12,6 +12,7 @@ import app as jarvis
 
 class SseContract20261227Test(unittest.TestCase):
     def setUp(self):
+        jarvis._reset_limiti_ip()
         self._semaphore_originale = jarvis._sse_worker_slots
         jarvis._sse_worker_slots = threading.BoundedSemaphore(jarvis.SSE_WORKER_LIMIT)
 
