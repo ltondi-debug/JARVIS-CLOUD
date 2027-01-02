@@ -921,7 +921,7 @@ def quota_openrouter():
     )
     try:
         with urllib.request.urlopen(richiesta, timeout=15) as risposta_http:
-            dati = json.loads(ratio_http.read().decode("utf-8", errors="replace"))
+            dati = json.loads(risposta_http.read().decode("utf-8", errors="replace"))
     except Exception as errore:
         return jsonify({"errore": f"lettura non riuscita: {type(errore).__name__}"}), 502
     chiave = (dati or {}).get("data") or {}
