@@ -97,23 +97,36 @@ class LimiteIpChatTest(unittest.TestCase):
             self.assertEqual(crea.call_count, 3)
 
     def test_estrazione_ip_dietro_proxy_render(self):
-        # Render aggiunge l'IP reale in coda a X-Forwarded-For: vince l'ultima
-        # voce valida, cosi un valore scritto dal client non falsifica la chiave.
-        chiave = jarvis._estrazione_chiave_ip(
-            "203.0.113.9, 198.51.100.23", "", "192.0.2.1")
-        self.assertEqual(chiave, "198.51.100.23")
+        # Dietro Render l'ultima voce di XFF cambia a ogni richiesta (nodi
+        # del proxy): il conteggio usa TUTTE le voci valide della catena,
+        # cosi la voce vera del visitatore accumula comunque.
+        chiavi = jarvis._chiavi_ip_da("203.0.113.9, 198.51.100.23", "", "192.0.2.1")
+        self.assertIn("203.0.113.9", chiavi)
+        self.assertIn("198.51.100.23", chiavi)
+        # Con XFF valido l'indirizzo remoto (proxy condiviso) NON entra:
+        # mescolerebbe i conteggi di visitatori diversi.
+        self.assertNotIn("192.0.2.1", chiavi)
         # XFF interamente invalido: si ripiega su X-Real-IP, poi su remote_addr.
-        self.assertEqual(
-            jarvis._estrazione_chiave_ip("non-un-ip", "198.51.100.7", "192.0.2.1"),
-            "198.51.100.7")
-        self.assertEqual(
-            jarvis._estrazione_chiave_ip("", "", "192.0.2.44"), "192.0.2.44")
-        self.assertEqual(jarvis._estrazione_chiave_ip("", "", ""), "sconosciuto")
+        chiavi = jarvis._chiavi_ip_da("non-un-ip", "198.51.100.7", "192.0.2.1")
+        self.assertEqual(chiavi, ["198.51.100.7"])
+        self.assertEqual(jarvis._chiavi_ip_da("", "", "192.0.2.44"), ["192.0.2.44"])
+        self.assertEqual(jarvis._chiavi_ip_da("", "", ""), ["sconosciuto"])
         # IPv6 raggruppato per /64: due indirizzi della stessa rete condividono il tetto.
         self.assertEqual(jarvis._chiave_ip("2001:db8:abcd:12::1"),
                          jarvis._chiave_ip("2001:db8:abcd:12:ffff::99"))
         self.assertNotEqual(jarvis._chiave_ip("2001:db8:abcd:12::1"),
                             jarvis._chiave_ip("2001:db8:abcd:13::1"))
+        # Regressione dal vivo: con la catena che cambia a ogni richiesta,
+        # la voce del visitatore presente in entrambe fa scattare il tetto.
+        with patch.object(jarvis, "LIMITE_IP_GIORNO", 1), \
+             patch.object(jarvis, "LIMITE_IP_MINUTO", 100):
+            ok1, _ = jarvis._limite_ip_consentito(
+                jarvis._chiavi_ip_da("203.0.113.1, 198.51.100.23, 10.0.0.1", "", ""), adesso=2000.0)
+            ok2, motivo = jarvis._limite_ip_consentito(
+                jarvis._chiavi_ip_da("203.0.113.2, 198.51.100.23, 10.0.0.2", "", ""), adesso=2001.0)
+            self.assertTrue(ok1)
+            self.assertFalse(ok2)
+            self.assertEqual(motivo, "giorno")
 
     def test_finestra_al_minuto_e_rientro_dopo_un_minuto(self):
         with patch.object(jarvis, "LIMITE_IP_GIORNO", 100), \

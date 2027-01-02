@@ -599,38 +599,62 @@ def _chiave_ip(valore):
     except ValueError:
         return None
     if indirizzo.version == 6:
-        # Raggruppa per /64: stessa rete domestica/m/condivisa, un solo tetto,
+        # Raggruppa per /64: stessa rete domestica/condivisa, un solo tetto,
         # e niente aggiramento cambiando il suffisso dell'indirizzo.
         rete = ipaddress.IPv6Network(f"{indirizzo}/64", strict=False)
         return rete.network_address.compressed
     return indirizzo.compressed
 
 
-def _estrazione_chiave_ip(x_forwarded_for="", x_real_ip="", remote_addr=""):
-    """Estrae la chiave IP del visitatore dietro il proxy di Render.
+def _chiavi_ip_da(x_forwarded_for="", x_real_ip="", remote_addr=""):
+    """Chiavi di conteggio candidate per un visitatore dietro Render.
 
-    Render aggiunge l'IP reale del client in coda a X-Forwarded-For, mentre
-    le voci scritte dal client (eventuali) stanno prima: si prende quindi
-    l'ULTIMA voce valida della catena. Senza XFF si prova X-Real-IP, poi
-    l'indirizzo remoto visto dal server.
+    Prova dal vivo (2 gen 2027) con tetto giornaliero=1: la seconda
+    richiesta passava al modello. Causa: dietro il proxy di Render
+    l'ultima voce di X-Forwarded-For cambia a ogni richiesta (sono i
+    nodi del proxy, non il visitatore), quindi una chiave sola non
+    accumulava mai. Ora, se X-Forwarded-For ha voci valide, il
+    conteggio registra la richiesta sotto TUTTE quelle voci (al
+    massimo le prime 4 e le ultime 4): la voce vera del visitatore,
+    aggiunta da Render in coda, e sempre nella catena e accumula
+    comunque, mentre eventuali voci false scritte dal client prima
+    di quella vera non possono far sparire il conteggio reale. Se una
+    qualsiasi chiave candidata e oltre il tetto, la richiesta si
+    ferma. Senza XFF valido si usa X-Real-IP; solo in ultima istanza
+    l'indirizzo remoto (che dietro un proxy e condiviso da molti
+    visitatori e non deve mai mescolare i loro conteggi).
     """
+    chiavi = []
+
+    def _aggiungi(valore):
+        chiave = _chiave_ip(valore)
+        if chiave and chiave not in chiavi:
+            chiavi.append(chiave)
+
     if x_forwarded_for:
-        for parte in reversed(str(x_forwarded_for).split(",")):
-            chiave = _chiave_ip(parte)
-            if chiave:
-                return chiave
-    chiave = _chiave_ip(x_real_ip)
-    if chiave:
-        return chiave
-    return _chiave_ip(remote_addr) or "sconosciuto"
+        voci = [p.strip() for p in str(x_forwarded_for).split(",") if p.strip()]
+        for parte in (voci[:4] + voci[-4:]):
+            _aggiungi(parte)
+    if chiavi:
+        return chiavi
+    _aggiungi(x_real_ip)
+    if chiavi:
+        return chiavi
+    _aggiungi(remote_addr)
+    return chiavi or ["sconosciuto"]
 
 
-def _ip_cliente():
-    return _estrazione_chiave_ip(
+def _chiavi_ip_cliente():
+    return _chiavi_ip_da(
         request.headers.get("X-Forwarded-For", ""),
         request.headers.get("X-Real-IP", ""),
         request.remote_addr or "",
     )
+
+
+def _estrazione_chiave_ip(x_forwarded_for="", x_real_ip="", remote_addr=""):
+    """Prima chiave candidata (compatibilita con le prove esistenti)."""
+    return _chiavi_ip_da(x_forwarded_for, x_real_ip, remote_addr)[0]
 
 
 def _reset_limiti_ip():
@@ -639,31 +663,42 @@ def _reset_limiti_ip():
         _conteggi_ip.clear()
 
 
-def _limite_ip_consentito(chiave=None, adesso=None):
+def _limite_ip_consentito(chiavi=None, adesso=None):
     """Registra una richiesta al modello se sotto i tetti; ritorna (ok, motivo).
 
-    Le richieste gia bloccate non vengono registrate: un visitatore oltre
-    il tetto non prolunga da solo il proprio blocco al minuto.
+    Accetta una chiave singola o l'elenco delle chiavi candidate: la
+    richiesta e bloccata se una qualsiasi chiave e oltre il tetto
+    giornaliero o quello al minuto, altrimenti viene registrata sotto
+    tutte le chiavi. Le richieste gia bloccate non vengono registrate:
+    un visitatore oltre il tetto non prolunga da solo il proprio
+    blocco al minuto.
     """
     if adesso is None:
         adesso = time.time()
-    if chiave is None:
-        chiave = _ip_cliente()
+    if chiavi is None:
+        chiavi = _chiavi_ip_cliente()
+    if isinstance(chiavi, str):
+        chiavi = [chiavi]
+    chiavi = list(dict.fromkeys(_chiave_ip(c) or "sconosciuto" for c in chiavi))
     with _lock_limiti_ip:
-        accessi = [t for t in _conteggi_ip.get(chiave, []) if t > adesso - 86400]
-        nel_minuto = sum(1 for t in accessi if t > adesso - 60)
-        if len(accessi) >= LIMITE_IP_GIORNO:
-            _conteggi_ip[chiave] = accessi
-            return False, "giorno"
-        if nel_minuto >= LIMITE_IP_MINUTO:
-            _conteggi_ip[chiave] = accessi
-            return False, "minuto"
-        accessi.append(adesso)
-        _conteggi_ip[chiave] = accessi
+        puliti = {}
+        for chiave in chiavi:
+            puliti[chiave] = [t for t in _conteggi_ip.get(chiave, []) if t > adesso - 86400]
+        motivo = ""
+        if any(len(puliti[c]) >= LIMITE_IP_GIORNO for c in chiavi):
+            motivo = "giorno"
+        elif any(sum(1 for t in puliti[c] if t > adesso - 60) >= LIMITE_IP_MINUTO for c in chiavi):
+            motivo = "minuto"
+        for chiave in chiavi:
+            _conteggi_ip[chiave] = puliti[chiave]
+        if motivo:
+            return False, motivo
+        for chiave in chiavi:
+            _conteggi_ip[chiave].append(adesso)
         if len(_conteggi_ip) > 5000:
             # Pulizia pigra: via le chiavi senza accessi recenti.
             for vecchia in list(_conteggi_ip.keys()):
-                if vecchia != chiave and not _conteggi_ip[vecchia]:
+                if vecchia not in chiavi and not _conteggi_ip[vecchia]:
                     del _conteggi_ip[vecchia]
         return True, ""
 
