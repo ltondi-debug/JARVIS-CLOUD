@@ -937,6 +937,15 @@ def quota_openrouter():
         "remaining": rimanente,
         "reset": reset,
         "is_free_tier": chiave.get("is_free_tier"),
+        "usage_daily": chiave.get("usage_daily"),
+        "limit_daily": chiave.get("limit_daily"),
+        "reset_daily": chiave.get("reset_daily"),
+        "remaining_daily": (
+            chiave.get("limit_daily") - chiave.get("usage_daily")
+            if isinstance(chiave.get("limit_daily"), (int, float))
+            and isinstance(chiave.get("usage_daily"), (int, float))
+            else None
+        ),
     })
 
 
