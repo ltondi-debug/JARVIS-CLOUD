@@ -908,47 +908,6 @@ def ping():
     return "ok", 200
 
 
-@app.route("/quota-openrouter", methods=["GET"])
-def quota_openrouter():
-    # Controllo temporaneo (2 gen 2027): legge solo i numeri di quota con la
-    # chiave gia presente su Render. Non stampa mai la chiave e non chiama
-    # nessun modello. Da rimuovere dopo la lettura.
-    if not OPENROUTER_API_KEY:
-        return jsonify({"errore": "chiave assente"}), 503
-    richiesta = urllib.request.Request(
-        "https://openrouter.ai/api/v1/key",
-        headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"},
-    )
-    try:
-        with urllib.request.urlopen(richiesta, timeout=15) as risposta_http:
-            dati = json.loads(risposta_http.read().decode("utf-8", errors="replace"))
-    except Exception as errore:
-        return jsonify({"errore": f"lettura non riuscita: {type(errore).__name__}"}), 502
-    chiave = (dati or {}).get("data") or {}
-    usato = chiave.get("usage")
-    limite = chiave.get("limit")
-    rimanente = chiave.get("remaining")
-    reset = chiave.get("reset")
-    if rimanente is None and isinstance(usato, (int, float)) and isinstance(limite, (int, float)):
-        rimanente = limite - usato
-    return jsonify({
-        "used": usato,
-        "limit": limite,
-        "remaining": rimanente,
-        "reset": reset,
-        "is_free_tier": chiave.get("is_free_tier"),
-        "usage_daily": chiave.get("usage_daily"),
-        "limit_daily": chiave.get("limit_daily"),
-        "reset_daily": chiave.get("reset_daily"),
-        "remaining_daily": (
-            chiave.get("limit_daily") - chiave.get("usage_daily")
-            if isinstance(chiave.get("limit_daily"), (int, float))
-            and isinstance(chiave.get("usage_daily"), (int, float))
-            else None
-        ),
-    })
-
-
 @app.route("/verifica-accesso", methods=["POST"])
 def verifica_accesso():
     dati = request.get_json(silent=True) or {}
